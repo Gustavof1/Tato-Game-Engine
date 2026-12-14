@@ -1,6 +1,7 @@
 #pragma once
 #include <filesystem>
 #include <string>
+#include <vector>
 
 struct lua_State;
 namespace tato
@@ -13,6 +14,7 @@ class Script
 {
 public:
     Script();
+    static std::vector<std::string> bindings();
     ~Script();
     Script(const Script&) = delete;
     Script& operator=(const Script&) = delete;
@@ -24,7 +26,9 @@ public:
     const std::string& error() const { return failure; }
 
 private:
+    void close();
     void call(const char* name, const float* dt = nullptr);
+    Context* live = nullptr;
     lua_State* state = nullptr;
     std::string failure;
 };

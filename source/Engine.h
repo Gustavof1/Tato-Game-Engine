@@ -4,6 +4,7 @@
 #include "Localization.h"
 #include "Platform/Input.h"
 #include "Scene/Scene.h"
+#include "Storage/Storage.h"
 
 namespace tato
 {
@@ -19,6 +20,7 @@ struct Context
     Localization& localization;
     std::string nextScene;
     bool quit = false;
+    Storage storage;
 };
 
 // Optional native hooks run before the corresponding Lua callbacks.

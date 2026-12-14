@@ -36,6 +36,7 @@ struct Vertex
     Vector3 position;
     Vector3 normal;
     Vector2 uv;
+    Influences skin{};
 };
 
 // All shapes share a single layout, so a custom mesh uses exactly the same
@@ -47,6 +48,15 @@ std::unique_ptr<Part> upload(const std::vector<Vertex>& vertices,
         throw std::runtime_error("Mesh exceeds the OpenGL draw count limit");
 
     auto part = std::make_unique<Part>();
+    if (vertices.empty()) throw std::runtime_error("Cannot upload an empty mesh");
+    Vector3 lo = vertices.front().position, hi = lo;
+    for (const auto& vertex : vertices)
+    {
+        lo = glm::min(lo, vertex.position);
+        hi = glm::max(hi, vertex.position);
+    }
+    part->center = (hi + lo) * 0.5f;
+    part->extents = (hi - lo) * 0.5f;
     part->count = static_cast<GLsizei>(indices.size());
     glGenVertexArrays(1, &part->vao);
     glBindVertexArray(part->vao);
@@ -67,6 +77,14 @@ std::unique_ptr<Part> upload(const std::vector<Vertex>& vertices,
     glEnableVertexAttribArray(2);
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride,
                           reinterpret_cast<void*>(offsetof(Vertex, uv)));
+    // Joint IDs are integer attributes. Normalizing them as colors would
+    // silently redirect vertices to the wrong bones on larger rigs.
+    glEnableVertexAttribArray(3);
+    glVertexAttribIPointer(3, 4, GL_INT, stride,
+        reinterpret_cast<void*>(offsetof(Vertex, skin) + offsetof(Influences, indices)));
+    glEnableVertexAttribArray(4);
+    glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, stride,
+        reinterpret_cast<void*>(offsetof(Vertex, skin) + offsetof(Influences, weights)));
     glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     return part;
@@ -103,7 +121,8 @@ Model primitive(Shape shape)
         face(-0.5f * y,  x,  z, -y);
     }
     Model result;
-    result.push_back(upload(vertices, indices));
+    result.parts.push_back(upload(vertices, indices));
+    result.placements.emplace_back();
     return result;
 }
 
@@ -159,19 +178,6 @@ Resources::Resources(const fs::path& project)
 {
 }
 
-fs::path Resources::resolve(const std::string& name) const
-{
-    const fs::path file = fs::u8path(name);
-    if (name.empty() || file.has_root_path() || name.find('\0') != std::string::npos)
-        throw std::runtime_error("Expected a project-relative asset path: " + name);
-    // Canonicalization resolves symlinks before checking the directory boundary.
-    const auto path = fs::canonical(root / file);
-    const auto relative = path.lexically_relative(root);
-    if (relative.empty() || *relative.begin() == ".." || !fs::is_regular_file(path))
-        throw std::runtime_error("Asset must be a file inside the project: " + name);
-    return path;
-}
-
 const Model& Resources::model(const Visual& visual)
 {
     switch (visual.shape)
@@ -191,22 +197,25 @@ GLuint Resources::texture(const std::string& name)
 {
     if (name.empty()) return 0;
     auto& entry = textures[name];
-    if (!entry.id) entry.id = loadImage(IMG_Load(resolve(name).u8string().c_str()), name);
+    if (!entry.id) entry.id = loadImage(IMG_Load(resolveFile(root, name).u8string().c_str()), name);
     return entry.id;
 }
 
 Model Resources::import(const std::string& name)
 {
-    // Bake the node hierarchy into a static mesh. Assimp's conversion also
-    // puts UV (0,0) at the first row of a decoded SDL image.
-    Assimp::Importer importer;
-    const auto path = resolve(name);
-    const aiScene* scene = importer.ReadFile(path.u8string(),
-        aiProcess_Triangulate | aiProcess_JoinIdenticalVertices | aiProcess_GenSmoothNormals |
-        aiProcess_PreTransformVertices | aiProcess_ConvertToLeftHanded);
-    if (!scene) throw std::runtime_error(name + ": " + importer.GetErrorString());
-
+    const auto path = resolveFile(root, name);
+    ModelData data(path);
+    const auto* scene = data.source;
     Model result;
+    result.rig = data.rig;
+    result.placements = std::move(data.placements);
+    result.parts.resize(scene->mNumMeshes);
+    if (result.rig)
+    {
+        Animator rest;
+        rest.bind(result.rig);
+        result.restPose = rest.pose();
+    }
     for (unsigned int i = 0; i < scene->mNumMeshes; ++i)
     {
         const aiMesh& mesh = *scene->mMeshes[i];
@@ -219,6 +228,7 @@ Model Resources::import(const std::string& name)
             const auto n = mesh.HasNormals() ? mesh.mNormals[v] : aiVector3D(0, 1, 0);
             const auto uv = mesh.HasTextureCoords(0) ? mesh.mTextureCoords[0][v] : aiVector3D();
             vertices.push_back({{p.x, p.y, p.z}, {n.x, n.y, n.z}, {uv.x, uv.y}});
+            if (mesh.HasBones()) vertices.back().skin = data.weights[i][v];
         }
         for (unsigned int f = 0; f < mesh.mNumFaces; ++f)
         {
@@ -256,9 +266,9 @@ Model Resources::import(const std::string& name)
                 }
             }
         }
-        result.push_back(std::move(part));
+        part->bones = std::move(data.bones[i]);
+        result.parts[i] = std::move(part);
     }
-    if (result.empty()) throw std::runtime_error(name + ": no triangle geometry");
     return result;
 }
 }

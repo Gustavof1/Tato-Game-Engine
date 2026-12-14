@@ -4,8 +4,14 @@ Use a native machine for each target. Run the commands in the project root.
 The presets expect a 64-bit desktop with an OpenGL 3.3 core driver, a C++17
 compiler and CMake 3.28 or newer. The first configure needs internet access
 to GitHub and lua.org. [Dependencies.cmake](../cmake/Dependencies.cmake)
-fetches source archives into the build tree and verifies SHA-256 hashes.
+fetches nine source archives into the build tree and verifies SHA-256 hashes.
 Downloads and intermediate objects are reused on subsequent builds.
+
+The same presets build Assimp 6.0.5 and ozz-animation 0.15.0. Assimp
+imports glTF, GLB and OBJ. Ozz builds and samples embedded animation tracks
+in memory. No separate conversion tool, SDK installation or preprocessed
+animation file is required. See the [animation guide](../source/Animation/README.md)
+for export limits and [shader guide](../shaders/README.md) for GPU skinning.
 
 ## Windows x64
 
@@ -53,6 +59,22 @@ The trailing `.` selects the current folder as the project root. You can supply
 another root containing both `assets/` and `shaders/`. Without an argument,
 the launcher looks beside the executable, which is the installed layout.
 
+The [inspection commands](../source/Tools/README.md) use the current
+working directory as their project root. Pass a flag in place of the
+trailing `.`. They print JSON to standard output and return 0 on success
+or 1 on failure. They work without opening a window or executing Lua.
+
+| Arguments after the executable | Result |
+| --- | --- |
+| `--api` | Registered Lua function names |
+| `--inspect` | Checks `assets/scene.json`, the entry script's syntax, models, clip names, attachment links and explicit texture paths. Lists entities and audio cues. |
+| `--inspect assets/next.json` | Checks a different project-relative scene |
+| `--inspect-model assets/models/rig.glb` | Reports model geometry counts, joint names, clips and durations |
+
+The last two rows use example paths. Replace them with your own files.
+Inspection leaves shader compilation, texture decoding, Lua imports and
+runtime behavior to the graphical application.
+
 | Change | Action |
 | --- | --- |
 | Scene, script, shader, image or model | Save it and press F5 in the app. |
@@ -62,15 +84,26 @@ the launcher looks beside the executable, which is the installed layout.
 | Hash mismatch | Check the URL and archive against the pinned source before updating the hash. |
 | Missing assets or black window | Check the root argument, filename case and console output. Verify a desktop OpenGL 3.3 context is available. |
 
-Each FetchContent dependency can also use an already extracted source tree,
-for example `-DFETCHCONTENT_SOURCE_DIR_ASSIMP=/absolute/path/to/assimp`. Use
-the versions in [THIRD_PARTY.md](../THIRD_PARTY.md). A local override skips the
-archive download and its hash check. For a fully offline configure, supply all
-eight source directories using the identifiers in the dependency file.
+For an offline configure, provide all nine extracted source trees as
+configure options. Use `-DFETCHCONTENT_SOURCE_DIR_OZZ=/absolute/path/to/ozz-animation`
+for example. The suffixes are `SDL2`, `SDL2_IMAGE`, `ASSIMP`, `OZZ`, `JOLT`,
+`GLEW`, `GLM`, `LUA` and `IMGUI`. Point each option to the root of the
+corresponding archive, including Jolt's root above `Build/`. A local override
+skips the download and hash check. Match the pins in
+[THIRD_PARTY.md](../THIRD_PARTY.md). The other two direct dependencies,
+miniaudio and nlohmann/json, ship as [headers](../vendor/README.md).
+
+The automatic download applies [AssimpSkin.cmake](../cmake/AssimpSkin.cmake)
+to the extracted Assimp importer. A local source override skips that step.
+For offline builds, use a private copy of the pinned Assimp sources, change
+into its root and run `cmake -P /absolute/path/to/Tato/cmake/AssimpSkin.cmake`
+before configuration. The script edits only the glTF 2 importer in that copy.
 
 ## Deploy a game
 
-Choose the executable name with `TATO_APP_NAME` and the window title in the scene.
+Choose a unique, stable `TATO_APP_NAME` without a filename extension. It sets
+both the executable name and the [per-user storage directory](../source/Storage/README.md).
+Changing the window title in the scene preserves the same saves.
 Use a fresh staging directory for each release so removed assets cannot persist.
 The following commands produce a folder with the executable, runtime assets,
 shaders, third-party credits and notices. Replace `MyGame` with the desired filename.
@@ -93,6 +126,13 @@ cmake --install build-linux --config Release --component Runtime --prefix dist/l
 ./dist/linux/MyGame
 ```
 
+The `Runtime` component installs `assets/` and `shaders/` beside the
+executable, excluding Markdown and `*.schema.json` in those directories.
+Keep the whole shader set, including disabled effects. The renderer links
+all programs when loading a scene. Include any external glTF buffers and
+textures under `assets/` with the same relative paths and letter case.
+The install also includes `THIRD_PARTY.md` and `notices/`.
+
 Distribute the entire staging folder. Content is copied in editable form, including
 Lua. Keep secrets out of the tree. Retain executable permissions on Linux, for
 example by using a tar archive. Windows machines need the matching
@@ -114,3 +154,19 @@ with `cmake --preset windows -DTATO_TOOLS=ON -DTATO_APP_NAME=Tato` or use
    Try an invalid field, verify the previous scene stays visible, then undo and reload.
 3. Check the installed copy away from the checkout with no arguments. The preview
    should work. F1 and F5 should be inactive with tools disabled.
+
+### Optional feature checks in a game checkout
+
+- Inspect a GLB with two clips, then use its actual clip and joint names
+  in the [scene example](../source/Scene/README.md#animation-and-joint-attachments).
+  Pause and seek in F1. The marker and shadow should follow the same pose.
+  Duplicate the entity, change only one clip and check independent playback.
+- Try an unknown clip or joint during F5. Confirm the old scene stays
+  usable and the error identifies the offending reference. Correct it and
+  reload. Check `--inspect` returns a successful JSON report.
+- Enable fog, FXAA and shadows. Resize the window, then check that
+  [UI buttons](UI.md) still line up with the pointer and controller focus.
+- Query overlap with a sensor, then verify the same body can move through
+  it. Play a cue, fade its voice and confirm F5 stops the old voice.
+- Use a disposable save slot. Save two different strings, relaunch and
+  confirm the second string loads. Test backup recovery on a copy only.

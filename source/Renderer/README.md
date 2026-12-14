@@ -1,21 +1,23 @@
 # Renderer
 
 `Renderer.h` defines the scene-facing `Visual` and `Camera` types. One renderer
-owns one shader program and a cache of models and textures. Keep its lifetime
+owns the shader programs, render targets and a cache of models and textures. Keep its lifetime
 inside that of the current SDL2 OpenGL 3.3 core context. Initialize GLEW and
 SDL_image before calling `initialize(root, error)`.
 
-Call `prepare(visual, error)` while loading a scene to catch broken paths and
-decode assets before publishing the scene. A new renderer gets a fresh
+Call `prepare(visual, error, &entity.animator)` while loading a scene to catch
+broken paths, decode assets and bind the requested pose. A new renderer gets a fresh
 cache so reloads see edits to shaders and images under the same filenames.
-Between `begin` and `end`, submit all 3D draws first and sprites last. The host
+When `beginShadow(camera, environment)` returns true, draw the visible
+world geometry from the sun's perspective. Call `begin` for the camera pass,
+submit all 3D draws first and sprites last, then call `end`. The host
 draws its own tools and swaps the window after `end`.
 
 | Shape | Geometry and coordinates |
 | --- | --- |
 | `Cube` | Centered unit box with a separate normal and UV square for each face |
 | `Plane` | Centered unit square in XZ, lit from the +Y side |
-| `Mesh` | Static triangle model in authored units, transformed about its authored origin |
+| `Mesh` | Rigid or skinned triangle model in authored units, transformed about its authored origin |
 | `Sprite` | Centered XY quad with a pixel-space transform, drawn in submission order |
 
 The world is left-handed, with +Y up and +Z forward. Positive `orthoHeight`
@@ -32,15 +34,31 @@ Use project-relative paths such as `assets/models/prop.glb` and
 including any OBJ material libraries. Treat model bundles as trusted input.
 Assimp resolves format-specific sidecars while parsing the model.
 
-`Resources.cpp` bakes node transforms, generates missing normals and reads
-base color or diffuse maps from UV channel 0. SDL_image decodes embedded
+[ModelData.cpp](ModelData.cpp) imports triangle data through Assimp, generates
+missing normals and preserves the hierarchy. Both the [inspection commands](../Tools/README.md)
+and live renderer use it. [Resources.cpp](Resources.cpp) uploads the geometry
+and reads base color or diffuse maps from UV channel 0. SDL_image decodes embedded
 and external images. A visual's texture overrides the imported map and its
 RGBA color multiplies the material tint. Materials still need valid texture
 references at import. The straightforward depth pass suits opaque and cutout
 geometry. Blended 3D surfaces receive no automatic depth sorting.
 
-To add animation, preserve the imported hierarchy in place of the static
-pretransform step and provide skinned vertex data and a matching vertex shader.
+## Passes and animation
+
+The [animator](../Animation/README.md) produces a model-space pose per entity.
+Rigid parts use the placed node matrix. Weighted vertices use up to four
+joint matrices multiplied by the corresponding per-mesh inverse binds. The
+palette uses an OpenGL texture buffer so larger skeletons fit on GL 3.3.
+The surface shader uses the same pose and transparent cutouts for both passes.
+The renderer culls rigid parts by their local bounding boxes. Deforming meshes
+skip that optimization because their pose can exceed the bind-pose bounds.
+
+Set a positive `environment.shadowDistance` to request one 2048 × 2048 sun
+depth map around the camera target. Smaller regions give finer detail.
+World particles receive lighting but do not cast shadows. The [environment
+pass](Environment.cpp) resolves optional effects before sprites and UI. See
+[shaders](../../shaders/README.md) for light controls and texture units.
+
 To add new material inputs, change the material read in `Resources::import`,
 the `Part` data and the corresponding uniforms in `Renderer.cpp` together.
 

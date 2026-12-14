@@ -67,8 +67,30 @@ block(PROPAGATE sdl2_SOURCE_DIR sdl2_image_SOURCE_DIR assimp_SOURCE_DIR jolt_SOU
     FetchContent_Declare(assimp
         URL https://github.com/assimp/assimp/archive/refs/tags/v6.0.5.tar.gz
         URL_HASH SHA256=EDF3749559C2B7D1F758FFB66FC5BEC62186221E623B7F2E8969F17EE46ECB6F
+        PATCH_COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_LIST_DIR}/AssimpSkin.cmake"
         EXCLUDE_FROM_ALL)
     FetchContent_MakeAvailable(assimp)
+
+    # Assimp handles file interchange. Ozz builds runtime tracks in memory
+    # and samples/blends them, so artists need no external conversion tools.
+    foreach(feature tools fbx gltf data samples howtos tests)
+        set(ozz_build_${feature} OFF)
+    endforeach()
+    set(ozz_build_msvc_rt_dll ON)
+    FetchContent_Declare(ozz
+        URL https://github.com/guillaumeblanc/ozz-animation/archive/refs/tags/0.15.0.tar.gz
+        URL_HASH SHA256=9E84C87BCBC9DC57FE028E64C9D0344972E88841DF138E2519E0A8970C5AFDE1
+        EXCLUDE_FROM_ALL)
+    FetchContent_MakeAvailable(ozz)
+    # Upstream sets -Werror or /WX unconditionally, including on newer
+    # compilers. Keep warnings visible without promoting them to errors.
+    foreach(lib ozz_base ozz_animation ozz_animation_offline)
+        if(MSVC)
+            target_compile_options(${lib} PRIVATE /WX-)
+        else()
+            target_compile_options(${lib} PRIVATE -Wno-error)
+        endif()
+    endforeach()
 
     # Jolt publishes CPU flags to its consumers. Target baseline x86-64
     # (SSE2) so distributing the executable does not require AVX or SSE4.

@@ -44,9 +44,97 @@ V vectorField(const Json& object, const char* key, V fallback)
     return fallback;
 }
 
+float scalar(const Json& data, const char* key, float fallback)
+{
+    if (!data.contains(key)) return fallback;
+    const auto& value = data.at(key);
+    require(value.is_number() && std::isfinite(value.get<float>()), std::string("Invalid number for ") + key);
+    return value.get<float>();
+}
+
+Environment readEnvironment(const Json& data)
+{
+    fields(data, {"sunDirection", "sunColor", "ambient", "sunIntensity", "shadowDistance", "lights",
+                  "fogDensity", "fogColor", "sky", "horizon", "zenith", "exposure",
+                  "gamma", "vignette", "toneMapping", "fxaa"});
+    auto color = [](const Json& object, const char* key, Vector3 fallback) {
+        const auto rgb = vectorField(object, key, fallback);
+        require(glm::all(glm::greaterThanEqual(rgb, Vector3(0))), std::string("Negative color in ") + key);
+        return rgb;
+    };
+    Environment env;
+    env.sunDirection = vectorField(data, "sunDirection", env.sunDirection);
+    const float length = glm::length(env.sunDirection);
+    require(std::isfinite(length) && length > 0, "sunDirection must be nonzero");
+    env.sunColor = color(data, "sunColor", env.sunColor);
+    env.ambient = color(data, "ambient", env.ambient);
+    env.fogColor = color(data, "fogColor", env.fogColor);
+    env.horizon = color(data, "horizon", env.horizon);
+    env.zenith = color(data, "zenith", env.zenith);
+    env.sunIntensity = scalar(data, "sunIntensity", env.sunIntensity);
+    env.shadowDistance = scalar(data, "shadowDistance", env.shadowDistance);
+    require(env.shadowDistance >= 0 && env.shadowDistance <= 10000, "shadowDistance must be in [0, 10000]");
+    env.fogDensity = scalar(data, "fogDensity", env.fogDensity);
+    env.exposure = scalar(data, "exposure", env.exposure);
+    env.gamma = scalar(data, "gamma", env.gamma);
+    env.vignette = scalar(data, "vignette", env.vignette);
+    env.sky = data.value("sky", false);
+    env.fxaa = data.value("fxaa", false);
+    env.toneMapping = data.value("toneMapping", false);
+    require(env.gamma > 0 && env.exposure >= 0 && env.sunIntensity >= 0 && env.fogDensity >= 0
+            && env.vignette >= 0 && env.vignette <= 1, "Out-of-range environment parameter");
+    if (data.contains("lights"))
+    {
+        const auto& list = data.at("lights");
+        require(list.is_array() && list.size() <= Environment::MaxLights, "Expected up to eight point lights");
+        for (const auto& item : list)
+        {
+            fields(item, {"position", "color", "intensity", "radius"});
+            PointLight light;
+            light.position = vectorField(item, "position", light.position);
+            light.color = color(item, "color", light.color);
+            light.intensity = scalar(item, "intensity", light.intensity);
+            light.radius = scalar(item, "radius", light.radius);
+            require(light.intensity >= 0 && light.radius > 0, "Invalid point light");
+            env.lights.push_back(light);
+        }
+    }
+    return env;
+}
+
+Collider readCollider(const Json& entity, const Vector3& scale)
+{
+    Collider c;
+    c.halfExtents = vectorField(entity, "halfExtents", scale * 0.5f);
+    if (entity.contains("collider"))
+    {
+        const auto& data = entity.at("collider");
+        fields(data, {"shape", "radius", "halfHeight", "mass", "friction", "restitution",
+                      "gravityFactor", "sensor", "lockRotation", "continuous"});
+        const auto shape = data.value("shape", "box");
+        if (shape == "sphere") c.shape = ColliderShape::Sphere;
+        else if (shape == "capsule") c.shape = ColliderShape::Capsule;
+        else require(shape == "box", "Unknown collider shape");
+        require(shape == "box" || !entity.contains("halfExtents"), "Only boxes take halfExtents");
+        require(shape != "box" || !data.contains("radius"), "Boxes cannot have a radius");
+        require(shape == "capsule" || !data.contains("halfHeight"), "Only capsules take halfHeight");
+        c.radius = scalar(data, "radius", c.radius);
+        c.halfHeight = scalar(data, "halfHeight", c.halfHeight);
+        c.mass = scalar(data, "mass", c.mass);
+        c.friction = scalar(data, "friction", c.friction);
+        c.restitution = scalar(data, "restitution", c.restitution);
+        c.gravityFactor = scalar(data, "gravityFactor", c.gravityFactor);
+        c.sensor = data.value("sensor", false);
+        c.lockRotation = data.value("lockRotation", false);
+        c.continuous = data.value("continuous", false);
+    }
+    require(c.valid(), "Invalid collider dimensions or material");
+    return c;
+}
+
 Visual readVisual(const Json& data)
 {
-    fields(data, {"shape", "color", "mesh", "texture"});
+    fields(data, {"shape", "color", "mesh", "texture", "animation", "sheet"});
     Visual v;
     const auto shape = data.at("shape").get<std::string>();
     if (shape == "cube") v.shape = Shape::Cube;
@@ -60,13 +148,40 @@ Visual readVisual(const Json& data)
     require(v.shape == Shape::Mesh ? relativePath(std::filesystem::u8path(v.mesh)) : v.mesh.empty(),
             "Only a mesh shape takes a relative mesh path");
     require(v.texture.empty() || relativePath(std::filesystem::u8path(v.texture)), "Expected a relative texture path");
+    if (data.contains("animation"))
+    {
+        require(v.shape == Shape::Mesh, "Only meshes support skeletal animation");
+        const auto& anim = data.at("animation");
+        fields(anim, {"clip", "speed", "loop", "paused"});
+        Playback p;
+        p.clip = anim.value("clip", "");
+        p.speed = scalar(anim, "speed", p.speed);
+        p.loop = anim.value("loop", true);
+        p.paused = anim.value("paused", false);
+        require(p.speed >= 0, "Animation speed cannot be negative");
+        v.animation = p;
+    }
+    if (data.contains("sheet"))
+    {
+        const auto& sheet = data.at("sheet");
+        fields(sheet, {"columns", "rows", "fps", "loop"});
+        require(!v.texture.empty(), "A sheet requires a texture");
+        for (auto key : {"columns", "rows"})
+            require(sheet.at(key).is_number_integer() && sheet.at(key) >= 1 && sheet.at(key) <= 4096,
+                    "Expected an integer sheet dimension from 1 to 4096");
+        v.columns = sheet.at("columns").get<int>();
+        v.rows = sheet.at("rows").get<int>();
+        v.fps = scalar(sheet, "fps", 0);
+        v.repeat = sheet.value("loop", true);
+        require(v.fps >= 0, "Negative sheet fps");
+    }
     return v;
 }
 
 bool attach(Entity& entity, PhysicsWorld& physics, std::string& error)
 {
     return entity.body == Body::None ||
-           physics.addBox(entity.actor, entity.body == Body::Dynamic, entity.halfExtents, error);
+           physics.addBody(entity.actor, entity.body == Body::Dynamic, entity.collider, error);
 }
 }
 
@@ -91,15 +206,18 @@ bool validCamera(const Camera& c)
 std::unique_ptr<Scene> Scene::load(const std::filesystem::path& file)
 {
     std::ifstream stream(file);
-    require(stream.good(), "Cannot open " + file.string());
+    require(stream.good(), "Cannot open " + file.u8string());
     const auto doc = Json::parse(stream);
-    fields(doc, {"$schema", "title", "script", "clearColor", "camera", "entities"});
+    fields(doc, {"$schema", "title", "script", "clearColor", "camera", "entities", "gravity", "environment"});
     auto scene = std::make_unique<Scene>();
     scene->title = doc.value("title", scene->title);
     scene->script = doc.value("script", "");
     require(scene->script.empty() || relativePath(std::filesystem::u8path(scene->script)),
             "Expected a relative script path");
     scene->clearColor = vectorField(doc, "clearColor", scene->clearColor);
+    scene->gravity = vectorField(doc, "gravity", scene->gravity);
+    require(std::isfinite(glm::length2(scene->gravity)), "Invalid gravity");
+    if (doc.contains("environment")) scene->environment = readEnvironment(doc.at("environment"));
     if (doc.contains("camera"))
     {
         const auto& data = doc.at("camera");
@@ -126,7 +244,8 @@ std::unique_ptr<Scene> Scene::load(const std::filesystem::path& file)
         auto& entity = scene->add(name);
         try
         {
-            fields(data, {"name", "position", "rotation", "scale", "visual", "visible", "body", "halfExtents"});
+            fields(data, {"name", "position", "rotation", "scale", "visual", "visible", "body",
+                          "halfExtents", "collider", "attachment"});
             auto& a = entity.actor;
             a.position = vectorField(data, "position", a.position);
             const auto angles = vectorField(data, "rotation", Vector3(0));
@@ -136,19 +255,25 @@ std::unique_ptr<Scene> Scene::load(const std::filesystem::path& file)
             entity.visible = data.value("visible", true);
             if (data.contains("visual")) entity.visual = readVisual(data.at("visual"));
             const auto type = data.value("body", "none");
+            if (data.contains("attachment"))
+            {
+                const auto& link = data.at("attachment");
+                fields(link, {"parent", "joint"});
+                require(type == "none" && entity.visual && entity.visual->shape != Shape::Sprite,
+                        "An attachment needs a world visual and no body");
+                entity.attachment = Attachment{link.at("parent").get<std::string>(),
+                                               link.at("joint").get<std::string>()};
+            }
             if (type == "none")
             {
-                require(!data.contains("halfExtents"), "halfExtents requires a body");
+                require(!data.contains("halfExtents") && !data.contains("collider"), "Collider requires a body");
                 continue;
             }
             require(type == "static" || type == "dynamic", "Unknown body type");
             require(++bodies <= 8192, "Too many physics bodies");
             entity.body = type == "static" ? Body::Static : Body::Dynamic;
-            entity.halfExtents = vectorField(data, "halfExtents", a.scale * 0.5f);
-            require(std::isfinite(glm::length2(a.position))
-                && glm::all(glm::greaterThanEqual(entity.halfExtents, Vector3(0.001f)))
-                && glm::all(glm::lessThanEqual(entity.halfExtents, Vector3(10000.0f))),
-                "Invalid box pose or size");
+            require(std::isfinite(glm::length2(a.position)), "Invalid body position");
+            entity.collider = readCollider(data, a.scale);
         }
         catch (const std::exception& e)
         {
@@ -174,8 +299,29 @@ Entity* Scene::find(const std::string& name) const
     return it == index.end() ? nullptr : it->second;
 }
 
+std::optional<Matrix4> Scene::world(const Entity& item) const
+{
+    if (!item.attachment) return item.actor.worldTransform();
+    // Resolve by name to avoid dangling pointers when a parent is removed.
+    // A single attachment level also prevents cycles in generated data.
+    const auto* parent = find(item.attachment->parent);
+    if (!parent || parent->attachment) return std::nullopt;
+    const int joint = parent->animator.joint(item.attachment->joint);
+    if (joint < 0) return std::nullopt;
+    return parent->actor.worldTransform() * parent->animator.pose().at(joint) * item.actor.worldTransform();
+}
+
+void Scene::validateAttachments() const
+{
+    for (const auto& item : ordered)
+        if (item->attachment && !world(*item))
+            throw std::runtime_error(item->actor.name + ": invalid attachment to " +
+                item->attachment->parent + "/" + item->attachment->joint);
+}
+
 bool Scene::attachBodies(PhysicsWorld& physics, std::string& error)
 {
+    physics.setGravity(gravity);
     for (auto& item : ordered)
         if (!attach(*item, physics, error)) return false;
     return true;
@@ -196,7 +342,9 @@ bool Scene::spawn(const Entity& source, const std::string& name, const Vector3& 
     entity.actor.scale = source.actor.scale;
     entity.visual = source.visual;
     entity.body = source.body;
-    entity.halfExtents = source.halfExtents;
+    entity.collider = source.collider;
+    entity.animator = source.animator;
+    entity.attachment = source.attachment;
     if (attach(entity, physics, error)) return true;
     remove(entity, physics);
     return false;
@@ -213,12 +361,21 @@ void Scene::remove(Entity& entity, PhysicsWorld& physics)
 
 void Scene::draw(Renderer& renderer, int width, int height) const
 {
-    renderer.begin(width, height, camera, clearColor);
-    // Preserve authoring order within each pass, especially for overlapping UI.
-    for (bool overlay : {false, true})
+    // Use identical poses, visibility and attachments in both world passes.
+    auto submit = [&](bool overlay)
+    {
         for (const auto& item : ordered)
             if (item->visible && item->visual && (item->visual->shape == Shape::Sprite) == overlay)
-                renderer.draw(*item->visual, item->actor.worldTransform());
+                if (const auto transform = world(*item))
+                    renderer.draw(*item->visual, *transform, &item->animator);
+    };
+    if (renderer.beginShadow(camera, environment)) submit(false);
+    renderer.begin(width, height, camera, clearColor, environment);
+    for (bool overlay : {false, true})
+    {
+        submit(overlay);
+        particles.draw(renderer, overlay);
+    }
     renderer.end();
 }
 }

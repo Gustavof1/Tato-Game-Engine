@@ -18,6 +18,12 @@
       "default": [0.04, 0.06, 0.1]
     },
     "camera": { "$ref": "#/$defs/camera" },
+    "environment": { "$ref": "#/$defs/environment" },
+    "gravity": {
+      "$ref": "#/$defs/vec3",
+      "description": "World acceleration in meters per second squared.",
+      "default": [0, -9.81, 0]
+    },
     "entities": {
       "type": "array",
       "description": "Names must be unique. Sprites draw after world objects in array order.",
@@ -32,7 +38,7 @@
       "type": "string",
       "description": "File relative to the project root. Use forward slashes for portability.",
       "minLength": 1,
-      "not": { "pattern": "^[A-Za-z]:|^[/\\\\]|(^|[/\\\\])\\.\\.([/\\\\]|$)|[/\\\\]$|[\\u0000\\r\\n]" }
+      "not": { "pattern": "^.:|^/|(^|/)\\.\\.(/|$)|/$|[\\\\\\u0000\\r\\n]" }
     },
     "optionalPath": {
       "oneOf": [{ "const": "" }, { "$ref": "#/$defs/path" }],
@@ -44,6 +50,64 @@
       "maxItems": 3,
       "items": { "type": "number" }
     },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "not": { "pattern": "\\u0000" }
+    },
+    "rgb": {
+      "$ref": "#/$defs/vec3",
+      "type": "array",
+      "items": { "type": "number", "minimum": 0 }
+    },
+    "light": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "position": { "$ref": "#/$defs/vec3", "default": [0, 0, 0] },
+        "color": { "$ref": "#/$defs/rgb", "default": [1, 1, 1] },
+        "intensity": { "type": "number", "minimum": 0, "default": 1 },
+        "radius": { "type": "number", "exclusiveMinimum": 0, "default": 10 }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sunDirection": {
+          "$ref": "#/$defs/vec3",
+          "description": "World direction toward the sun.",
+          "not": { "const": [0, 0, 0] },
+          "default": [-0.45, 0.8, -0.55]
+        },
+        "sunColor": { "$ref": "#/$defs/rgb", "default": [1, 1, 1] },
+        "sunIntensity": { "type": "number", "minimum": 0, "default": 0.62 },
+        "shadowDistance": {
+          "type": "number",
+          "description": "Directional shadow map half-width in meters around the camera target. Zero disables shadows.",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        },
+        "ambient": { "$ref": "#/$defs/rgb", "default": [0.38, 0.38, 0.38] },
+        "lights": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/light" },
+          "default": []
+        },
+        "fogDensity": { "type": "number", "minimum": 0, "default": 0 },
+        "fogColor": { "$ref": "#/$defs/rgb", "default": [0.6, 0.7, 0.8] },
+        "sky": { "type": "boolean", "default": false },
+        "horizon": { "$ref": "#/$defs/rgb", "default": [0.75, 0.84, 0.93] },
+        "zenith": { "$ref": "#/$defs/rgb", "default": [0.12, 0.3, 0.65] },
+        "exposure": { "type": "number", "minimum": 0, "default": 1 },
+        "gamma": { "type": "number", "exclusiveMinimum": 0, "default": 1 },
+        "vignette": { "type": "number", "minimum": 0, "maximum": 1, "default": 0 },
+        "toneMapping": { "type": "boolean", "default": false },
+        "fxaa": { "type": "boolean", "default": false }
+      }
+    },
     "camera": {
       "type": "object",
       "additionalProperties": false,
@@ -53,6 +117,7 @@
         "up": {
           "$ref": "#/$defs/vec3",
           "description": "Use a nonzero vector that is not parallel to the viewing direction.",
+          "not": { "const": [0, 0, 0] },
           "default": [0, 1, 0]
         },
         "fov": {
@@ -82,12 +147,65 @@
       "required": ["body"],
       "properties": { "body": { "enum": ["static", "dynamic"] } }
     },
+    "boxEntity": {
+      "description": "The collider defaults to a box when collider or shape is omitted.",
+      "type": "object",
+      "properties": {
+        "collider": { "type": "object", "properties": { "shape": { "const": "box" } } }
+      }
+    },
+    "length": { "type": "number", "minimum": 0.001, "maximum": 10000 },
+    "collider": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shape": { "enum": ["box", "sphere", "capsule"], "default": "box" },
+        "radius": { "$ref": "#/$defs/length", "default": 0.5 },
+        "halfHeight": {
+          "$ref": "#/$defs/length",
+          "description": "Half the cylinder height along local Y, excluding the two caps.",
+          "default": 0.5
+        },
+        "mass": {
+          "type": "number",
+          "description": "Kilograms. Zero lets Jolt calculate the mass from density.",
+          "anyOf": [{ "const": 0 }, { "minimum": 0.000001 }],
+          "maximum": 1000000,
+          "default": 0
+        },
+        "friction": { "type": "number", "minimum": 0, "maximum": 10, "default": 0.2 },
+        "restitution": { "type": "number", "minimum": 0, "maximum": 1, "default": 0 },
+        "gravityFactor": { "type": "number", "minimum": -100, "maximum": 100, "default": 1 },
+        "sensor": { "type": "boolean", "default": false },
+        "lockRotation": { "type": "boolean", "default": false },
+        "continuous": { "type": "boolean", "default": false }
+      },
+      "dependentSchemas": {
+        "radius": {
+          "required": ["shape"],
+          "properties": { "shape": { "enum": ["sphere", "capsule"] } }
+        },
+        "halfHeight": {
+          "required": ["shape"],
+          "properties": { "shape": { "const": "capsule" } }
+        }
+      }
+    },
+    "attachment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parent", "joint"],
+      "properties": {
+        "parent": { "$ref": "#/$defs/name", "description": "An unattached entity with a rig." },
+        "joint": { "$ref": "#/$defs/name", "description": "Exact name of a unique joint on the parent." }
+      }
+    },
     "entity": {
       "type": "object",
       "additionalProperties": false,
       "required": ["name"],
       "properties": {
-        "name": { "type": "string", "minLength": 1, "description": "Unique, case-sensitive ID." },
+        "name": { "$ref": "#/$defs/name", "description": "Unique, case-sensitive ID." },
         "position": {
           "$ref": "#/$defs/vec3",
           "description": "XYZ in meters, or a sprite center in pixels from the top left.",
@@ -106,17 +224,33 @@
         },
         "visual": { "$ref": "#/$defs/visual" },
         "visible": { "type": "boolean", "default": true },
+        "attachment": { "$ref": "#/$defs/attachment" },
         "body": { "enum": ["none", "static", "dynamic"], "default": "none" },
+        "collider": { "$ref": "#/$defs/collider" },
         "halfExtents": {
           "$ref": "#/$defs/vec3",
           "type": "array",
           "description": "Box half sizes in meters along local axes. Defaults to half the scale.",
-          "items": { "type": "number", "minimum": 0.001, "maximum": 10000 }
+          "items": { "$ref": "#/$defs/length" }
         }
       },
-      "dependentSchemas": { "halfExtents": { "$ref": "#/$defs/hasBody" } },
+      "dependentSchemas": {
+        "collider": { "$ref": "#/$defs/hasBody" },
+        "halfExtents": { "allOf": [{ "$ref": "#/$defs/hasBody" }, { "$ref": "#/$defs/boxEntity" }] },
+        "attachment": {
+          "required": ["visual"],
+          "properties": {
+            "body": { "const": "none" },
+            "visual": { "type": "object", "properties": { "shape": { "enum": ["mesh", "cube", "plane"] } } }
+          }
+        }
+      },
       "if": {
-        "allOf": [{ "$ref": "#/$defs/hasBody" }, { "not": { "required": ["halfExtents"] } }]
+        "allOf": [
+          { "$ref": "#/$defs/hasBody" },
+          { "$ref": "#/$defs/boxEntity" },
+          { "not": { "required": ["halfExtents"] } }
+        ]
       },
       "then": {
         "properties": {
@@ -125,6 +259,27 @@
             "items": { "type": "number", "minimum": 0.002, "maximum": 20000 }
           }
         }
+      }
+    },
+    "animation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clip": { "type": "string", "description": "Empty selects the first embedded clip.", "default": "" },
+        "speed": { "type": "number", "minimum": 0, "default": 1 },
+        "loop": { "type": "boolean", "default": true },
+        "paused": { "type": "boolean", "default": false }
+      }
+    },
+    "sheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["columns", "rows"],
+      "properties": {
+        "columns": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "rows": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "fps": { "type": "number", "minimum": 0, "default": 0 },
+        "loop": { "type": "boolean", "default": true }
       }
     },
     "visual": {
@@ -142,14 +297,19 @@
           "default": [1, 1, 1, 1]
         },
         "mesh": { "type": "string", "description": "Model file for the mesh shape." },
+        "animation": { "$ref": "#/$defs/animation" },
+        "sheet": { "$ref": "#/$defs/sheet" },
         "texture": {
           "$ref": "#/$defs/optionalPath",
           "description": "Image override. Omit to preserve imported textures or draw an untextured primitive."
         }
       },
+      "dependentSchemas": {
+        "sheet": { "required": ["texture"], "properties": { "texture": { "$ref": "#/$defs/path" } } }
+      },
       "if": { "properties": { "shape": { "const": "mesh" } } },
       "then": { "required": ["mesh"], "properties": { "mesh": { "$ref": "#/$defs/path" } } },
-      "else": { "properties": { "mesh": { "const": "" } } }
+      "else": { "properties": { "mesh": { "const": "" }, "animation": false } }
     }
   }
 }

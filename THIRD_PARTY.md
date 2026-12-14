@@ -6,18 +6,21 @@ The [BSD terms](notices/game-programming-in-cpp.txt) accompany the adapted code.
 The engine also reuses the project's GLM math helpers, localization manager and
 thread pool. The preview uses procedural geometry and solid colors.
 
-The two header libraries are included in the checkout. CMake downloads the
-remaining eight archives with pinned SHA-256 checksums. No system-wide install
-of these libraries is required. The operating system supplies OpenGL, native
-graphics and audio backends and the compiler runtime.
+## Direct dependencies
+
+Tato pins eleven direct libraries. The checkout includes two as headers.
+CMake downloads nine source archives and verifies their SHA-256 checksums.
+No system-wide install of these libraries is required. The operating system
+supplies OpenGL, native graphics and audio backends and the compiler runtime.
 
 | Library | Version | Integration | Notice |
 | --- | --- | --- | --- |
-| [SDL2](https://github.com/libsdl-org/SDL) | 2.32.2 | Sam Lantinga and contributors, window, events and controllers | [zlib](notices/SDL2.txt) |
+| [SDL2](https://github.com/libsdl-org/SDL) | 2.32.2 | Sam Lantinga and contributors, window, events, controllers, user data paths and CRC32 | [zlib](notices/SDL2.txt) |
 | [SDL_image](https://github.com/libsdl-org/SDL_image) | 2.8.8 | Sam Lantinga and contributors, image decoding | [zlib](notices/SDL2_image.txt) |
 | [GLEW](https://github.com/nigels-com/glew) | 2.2.0 | OpenGL extension loader | [GLEW, Mesa and Khronos](notices/GLEW.txt) |
 | [GLM](https://github.com/g-truc/glm) | 1.0.1 | G-Truc Creation, transforms and vector math | [MIT option](notices/glm.txt) |
-| [Assimp](https://github.com/assimp/assimp) | 6.0.5 | Assimp team, glTF and OBJ import | [BSD terms](notices/assimp.txt) |
+| [Assimp](https://github.com/assimp/assimp) | 6.0.5 | Assimp team, glTF and OBJ import. Tato adapts glTF skin loading for optional inverse binds, joint IDs, packed weights and shared meshes in `cmake/AssimpSkin.cmake`. | [BSD terms](notices/assimp.txt) |
+| [ozz-animation](https://github.com/guillaumeblanc/ozz-animation) | 0.15.0 | Guillaume Blanc, skeleton and clip construction, compression, sampling and blending | [MIT](notices/ozz-animation.txt) |
 | [Jolt Physics](https://github.com/jrouwe/JoltPhysics) | 5.3.0 | Jorrit Rouwe and contributors, rigid bodies | [MIT](notices/Jolt.txt) |
 | [Lua](https://www.lua.org/) | 5.4.7 | Lua.org and PUC-Rio, script VM | [MIT](notices/lua.txt) |
 | [Dear ImGui](https://github.com/ocornut/imgui) | 1.91.8 | Omar Cornut and contributors, inspector, overlay and backends | [MIT](notices/imgui.txt) |
@@ -30,6 +33,21 @@ Mikko Mononen's [NanoSVG](notices/nanosvg.txt) and Dominic Szablewski's
 Assimp dependency notices for zlib, RapidJSON, earcut.hpp, pugixml, utf8cpp,
 OpenDDL Parser and zip. Additional model formats and codecs may introduce
 more dependencies. Include their notices when enabling them.
+
+## Rendering references
+
+The renderer implements these techniques in GLSL for OpenGL 3.3.
+
+- Timothy Lottes, NVIDIA, [FXAA](https://developer.download.nvidia.com/assets/gamedev/files/sdk/11/FXAA_WhitePaper.pdf)
+  (2011) informed the directional edge filter in `resolve.frag`.
+- Scratchapixel's [Simulating the Color of the Sky](https://www.scratchapixel.com/lessons/procedural-generation-virtual-worlds/simulating-sky)
+  inspired the procedural gradient in `sky.frag`.
+- Joey de Vries, [LearnOpenGL](https://learnopengl.com), covers directional
+  shadow mapping and exposure tone mapping. William Reeves, David Salesin
+  and Robert Cook introduced percentage-closer filtering (1987), used to
+  soften shadow edges.
+
+## Distribution
 
 Keep this file and the notices directory with distributed builds. Check that
 any models, textures, fonts, sounds and scripts you add have the appropriate

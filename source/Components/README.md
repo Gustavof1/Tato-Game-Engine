@@ -37,3 +37,5 @@ next tick. Keep the reference returned by `addComponent` to toggle
 
 The [physics world](Physics/README.md) manages bodies centrally so Jolt can
 resolve contacts for the whole scene in one simulation step.
+The [particle pool](Particles/README.md) also belongs to the scene and
+updates short-lived effects without allocating individual actors.

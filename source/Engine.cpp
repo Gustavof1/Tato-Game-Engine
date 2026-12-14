@@ -1,6 +1,7 @@
 #include "Engine.h"
 #include "Platform/Window.h"
 #include "Scripting/Script.h"
+#include "Tools/PerfTimer.h"
 #include <imgui.h>
 #include <imgui_impl_sdl2.h>
 #include <algorithm>
@@ -40,6 +41,7 @@ struct Runtime
     std::unique_ptr<Session> active;
     std::string loadError;
     bool inspect = false;
+    float simulationMs = 0, physicsMs = 0, renderMs = 0;
 
     Runtime(const fs::path& path, Game& hooks, Window& display)
         : root(path), game(hooks), window(display) {}
@@ -49,6 +51,7 @@ struct Runtime
     bool load(const std::string& file)
     {
         auto next = std::make_unique<Session>();
+        AudioSystem::CueBank cues;
         try
         {
             next->file = file;
@@ -58,8 +61,10 @@ struct Runtime
             std::string error;
             if (!next->renderer.initialize(root, error)) throw std::runtime_error(error);
             for (const auto& item : next->scene->entities())
-                if (item->visual && !next->renderer.prepare(*item->visual, error))
+                if (item->visual && !next->renderer.prepare(*item->visual, error, &item->animator))
                     throw std::runtime_error(item->actor.name + ": " + error);
+            next->scene->validateAttachments();
+            cues = AudioSystem::loadCues(root);
             next->script.load(root, next->scene->script);
         }
         catch (const std::exception& error)
@@ -83,13 +88,14 @@ struct Runtime
             return false;
         }
         audio.stopAll();
+        audio.setCues(std::move(cues));
         active = std::move(next);
         loadError.clear();
         const auto manifest = root / "assets/localization/localization.json";
         if (fs::exists(manifest)) localization.Initialize(manifest.u8string());
         else localization = Localization{};
         SDL_SetWindowTitle(window.get(), active->scene->title.c_str());
-        active->context.emplace(Context{root, *active->scene, physics, audio, input, localization, {}, false});
+        active->context.emplace(Context{root, *active->scene, physics, audio, input, localization, {}, false, {}});
         game.start(*active->context);
         active->script.start(*active->context);
         return true;
@@ -97,12 +103,21 @@ struct Runtime
 
     void simulate()
     {
+        PerfTimer simulation(simulationMs, inspect);
+        active->scene->particles.update(static_cast<float>(tick));
         // App hooks may spawn or remove actors before the component traversal.
         game.update(*active->context, static_cast<float>(tick));
         active->script.update(static_cast<float>(tick));
         for (const auto& item : active->scene->entities())
+        {
             item->actor.update(static_cast<float>(tick));
-        physics.step(static_cast<float>(tick));
+            item->animator.update(static_cast<float>(tick));
+            if (item->visual) item->visual->advance(static_cast<float>(tick));
+        }
+        {
+            PerfTimer integration(physicsMs, inspect);
+            physics.step(static_cast<float>(tick));
+        }
         input.finishTick();
     }
 
@@ -125,6 +140,10 @@ struct Runtime
         if (ImGui::Begin("Tato inspector", &inspect))
         {
             ImGui::Text("%s  |  %.0f FPS", active->file.c_str(), ImGui::GetIO().Framerate);
+            const auto& stats = active->renderer.stats();
+            ImGui::Text("Simulation %.2f ms (physics %.2f)", simulationMs, physicsMs);
+            ImGui::Text("Scene CPU %.2f ms", renderMs);
+            ImGui::Text("Draws %u  Shadow %u  Culled %u", stats.draws, stats.shadowDraws, stats.culled);
             ImGui::TextUnformatted("Temporary changes. F5 reloads the file.");
             ImGui::ColorEdit3("Background", glm::value_ptr(active->scene->clearColor));
             for (const auto& item : active->scene->entities())
@@ -137,6 +156,25 @@ struct Runtime
                 {
                     ImGui::Checkbox("Visible", &item->visible);
                     ImGui::ColorEdit4("Tint", glm::value_ptr(item->visual->color));
+                }
+                // Scrubbing modifies the same per-entity clock used by Lua.
+                auto& player = item->animator;
+                if (!player.clips().empty())
+                {
+                    const std::string current = player.clip();
+                    if (ImGui::BeginCombo("Clip", current.empty() ? "(rest)" : current.c_str()))
+                    {
+                        for (const auto& name : player.clips())
+                            if (ImGui::Selectable(name.c_str(), current == name)) player.play(name);
+                        ImGui::EndCombo();
+                    }
+                    if (player.duration() > 0)
+                    {
+                        bool paused = player.paused();
+                        if (ImGui::Checkbox("Paused", &paused)) player.pause(paused);
+                        float seconds = player.time();
+                        if (ImGui::SliderFloat("Seconds", &seconds, 0, player.duration())) player.seek(seconds);
+                    }
                 }
                 ImGui::TreePop();
             }
@@ -151,7 +189,10 @@ struct Runtime
         audio.setListener(camera.eye, camera.target - camera.eye, camera.up);
         audio.update();
         const Vector2 size = input.size();
-        active->scene->draw(active->renderer, static_cast<int>(size.x), static_cast<int>(size.y));
+        {
+            PerfTimer sceneTime(renderMs, inspect);
+            active->scene->draw(active->renderer, static_cast<int>(size.x), static_cast<int>(size.y));
+        }
         game.draw(*active->context);
         active->script.draw();
         overlay();
@@ -168,6 +209,7 @@ struct Runtime
         auto previous = Clock::now();
         for (;;)
         {
+            simulationMs = physicsMs = renderMs = 0;
             bool reload = !active;
             SDL_Event event;
             while (SDL_PollEvent(&event))

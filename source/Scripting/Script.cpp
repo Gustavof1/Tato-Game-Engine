@@ -1,8 +1,9 @@
 #include "Script.h"
-#include "../Engine.h"
+#include "Bindings.h"
 #include <imgui.h>
 #include <SDL_log.h>
 #include <lua.hpp>
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <iterator>
@@ -10,16 +11,52 @@
 
 namespace tato
 {
-namespace
+namespace lua_api
 {
-// Lua stores one borrowed Context pointer per binding. The VM is closed
-// before its owning scene and the host services are released.
+#ifdef _WIN32
+// Lua's default file searcher uses narrow fopen. On Windows a UTF-8 project
+// path may contain characters outside the current code page. Try the normal
+// project module layout using wide native paths before Lua's own searchers.
+int projectModule(lua_State* L)
+{
+    const char* name = luaL_checkstring(L, 1);
+    const char* directory = lua_tostring(L, lua_upvalueindex(1));
+    try
+    {
+        std::string relative(name);
+        std::replace(relative.begin(), relative.end(), '.', '/');
+        auto file = std::filesystem::u8path(relative + ".lua");
+        if (!relativePath(file)) return 0;
+        file = std::filesystem::u8path(directory) / file;
+        std::ifstream input(file, std::ios::binary);
+        if (!input) return 0;
+        const auto path = file.generic_u8string();
+        const std::string code(std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{});
+        if (luaL_loadbufferx(L, code.data(), code.size(), ("@" + path).c_str(), "t") == LUA_OK)
+        {
+            lua_pushstring(L, path.c_str());
+            return 2;
+        }
+    }
+    catch (const std::exception& error)
+    {
+        lua_pushstring(L, error.what());
+    }
+    // lua_error can longjmp, so let the C++ temporaries go out of scope first.
+    return lua_error(L);
+}
+#endif
+
+// A Lua finalizer may still hold a function after the old scene has been
+// detached. Invalidate the shared pointer before closing the VM.
 Context& host(lua_State* L)
 {
-    return *static_cast<Context*>(lua_touserdata(L, lua_upvalueindex(1)));
+    auto* link = static_cast<Context**>(lua_touserdata(L, lua_upvalueindex(1)));
+    if (!link || !*link) luaL_error(L, "Scene no longer active");
+    return **link;
 }
 
-Entity& entity(lua_State* L, int index = 1)
+Entity& entity(lua_State* L, int index)
 {
     const char* name = luaL_checkstring(L, index);
     auto* item = host(L).scene.find(name);
@@ -95,7 +132,9 @@ const luaL_Reg api[] = {
     {"position", [](lua_State* L) { return push(L, entity(L).actor.position); }},
     {"set_position", [](lua_State* L) {
         auto& a = entity(L).actor;
-        a.position = xyz(L, 2);
+        const auto position = xyz(L, 2);
+        if (!std::isfinite(glm::length2(position))) return luaL_error(L, "Position out of range");
+        a.position = position;
         host(L).physics.teleport(a);
         return 0;
     }},
@@ -172,7 +211,9 @@ const luaL_Reg api[] = {
         lua_pushstring(L, host(L).localization.Get(luaL_checkstring(L, 1)).c_str()); return 1;
     }},
     {"text", [](lua_State* L) {
+        host(L); // Reject finalizers after the scene has been detached.
         const auto& io = ImGui::GetIO();
+        if (io.DisplayFramebufferScale.x <= 0 || io.DisplayFramebufferScale.y <= 0) return 0;
         const auto x = number(L, 1) / io.DisplayFramebufferScale.x;
         const auto y = number(L, 2) / io.DisplayFramebufferScale.y;
         const char* text = luaL_checkstring(L, 3);
@@ -186,6 +227,10 @@ const luaL_Reg api[] = {
     {nullptr, nullptr}
 };
 
+// Registration and --api walk one list, keeping discovery in sync with
+// every subsystem even as bindings move between translation units.
+const luaL_Reg* const groups[] = {api, motion, services};
+
 std::string stackError(lua_State* L)
 {
     const char* message = lua_tostring(L, -1);
@@ -196,10 +241,27 @@ std::string stackError(lua_State* L)
 }
 
 Script::Script() = default;
-Script::~Script() { if (state) lua_close(state); }
+std::vector<std::string> Script::bindings()
+{
+    std::vector<std::string> names;
+    for (const auto* group : lua_api::groups)
+        for (auto* binding = group; binding->name; ++binding)
+            names.emplace_back(binding->name);
+    return names;
+}
+Script::~Script() { close(); }
+
+void Script::close()
+{
+    live = nullptr;
+    if (state) lua_close(state);
+    state = nullptr;
+}
 
 void Script::load(const std::filesystem::path& root, const std::string& file)
 {
+    close();
+    failure.clear();
     if (file.empty()) return;
     state = luaL_newstate();
     if (!state) throw std::runtime_error("Failed to create Lua state");
@@ -209,6 +271,19 @@ void Script::load(const std::filesystem::path& root, const std::string& file)
     const auto modules = (root / "assets/scripts/?.lua").generic_u8string();
     lua_pushstring(state, modules.c_str());
     lua_setfield(state, -2, "path");
+#ifdef _WIN32
+    lua_getfield(state, -1, "searchers");
+    // Keep preloaded modules first and preserve Lua's path and native fallbacks.
+    for (auto i = static_cast<lua_Integer>(lua_rawlen(state, -1)); i >= 2; --i)
+    {
+        lua_rawgeti(state, -1, i);
+        lua_rawseti(state, -2, i + 1);
+    }
+    lua_pushstring(state, (root / "assets/scripts").generic_u8string().c_str());
+    lua_pushcclosure(state, lua_api::projectModule, 1);
+    lua_rawseti(state, -2, 2);
+    lua_pop(state, 1);
+#endif
     lua_pop(state, 1);
 
     std::ifstream input(root / std::filesystem::u8path(file), std::ios::binary);
@@ -218,7 +293,7 @@ void Script::load(const std::filesystem::path& root, const std::string& file)
     // failed require() therefore leaves the previous scene in place.
     if (luaL_loadbufferx(state, code.data(), code.size(), ("@" + file).c_str(), "t") != LUA_OK ||
         lua_pcall(state, 0, 0, 0) != LUA_OK)
-        throw std::runtime_error(stackError(state));
+        throw std::runtime_error(lua_api::stackError(state));
     for (const char* name : {"start", "update", "draw"})
     {
         lua_getglobal(state, name);
@@ -231,9 +306,13 @@ void Script::load(const std::filesystem::path& root, const std::string& file)
 void Script::start(Context& context)
 {
     if (!state) return;
+    live = &context;
     lua_newtable(state);
-    lua_pushlightuserdata(state, &context);
-    luaL_setfuncs(state, api, 1);
+    for (const auto* group : lua_api::groups)
+    {
+        lua_pushlightuserdata(state, &live);
+        luaL_setfuncs(state, group, 1);
+    }
     lua_setglobal(state, "tato");
     call("start");
 }
@@ -251,7 +330,7 @@ void Script::call(const char* name, const float* dt)
     {
         // Stop invoking a broken callback each tick. The inspector and F5
         // stay available so authors can fix the script without restarting.
-        failure = stackError(state);
+        failure = lua_api::stackError(state);
         SDL_Log("Lua: %s", failure.c_str());
     }
 }

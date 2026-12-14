@@ -11,9 +11,14 @@
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayerInterfaceTable.h>
 #include <Jolt/Physics/Collision/BroadPhase/ObjectVsBroadPhaseLayerFilterTable.h>
 #include <Jolt/Physics/Collision/CastResult.h>
+#include <Jolt/Physics/Collision/CollideShape.h>
+#include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
 #include <Jolt/Physics/Collision/ObjectLayerPairFilterTable.h>
 #include <Jolt/Physics/Collision/RayCast.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
+#include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
+#include <Jolt/Physics/Collision/Shape/SphereShape.h>
+#include <Jolt/Physics/Collision/TransformedShape.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 
 #include "PhysicsWorld.h"
@@ -76,6 +81,28 @@ bool validPose(const Actor& actor)
 JPH::RVec3 toPosition(const Vector3& p) { return JPH::RVec3(p.x, p.y, p.z); }
 JPH::Vec3 toVector(const Vector3& v) { return JPH::Vec3(v.x, v.y, v.z); }
 JPH::Quat toRotation(const Quaternion& q) { return JPH::Quat(q.x, q.y, q.z, q.w); }
+}
+
+bool Collider::valid() const
+{
+    // Two-sided comparisons reject both NaN and infinities. Ignore dimensions
+    // that the selected primitive never reads, such as a sphere's halfHeight.
+    // Tiny positive overrides can overflow inverse mass and inertia.
+    if (!((mass == 0 || (mass >= 1e-6f && mass <= 1000000)) && friction >= 0 && friction <= 10
+        && restitution >= 0 && restitution <= 1 && gravityFactor >= -100 && gravityFactor <= 100))
+        return false;
+
+    auto length = [](float value) { return value >= 0.001f && value <= 10000.0f; };
+    switch (shape)
+    {
+        case ColliderShape::Box:
+            return length(halfExtents.x) && length(halfExtents.y) && length(halfExtents.z);
+        case ColliderShape::Sphere:
+            return length(radius);
+        case ColliderShape::Capsule:
+            return length(radius) && length(halfHeight);
+    }
+    return false;
 }
 
 struct PhysicsWorld::Impl
@@ -152,6 +179,13 @@ bool PhysicsWorld::initialize(std::string& error)
 
 bool PhysicsWorld::addBox(Actor& actor, bool dynamic, const Vector3& halfExtents, std::string& error)
 {
+    Collider box;
+    box.halfExtents = halfExtents;
+    return addBody(actor, dynamic, box, error);
+}
+
+bool PhysicsWorld::addBody(Actor& actor, bool dynamic, const Collider& collider, std::string& error)
+{
     if (!impl)
     {
         error = "Initialize PhysicsWorld before adding bodies";
@@ -162,22 +196,56 @@ bool PhysicsWorld::addBox(Actor& actor, bool dynamic, const Vector3& halfExtents
         error = "Duplicate body for " + actor.name;
         return false;
     }
-    if (!validPose(actor) || !validVector(halfExtents)
-        || glm::any(glm::lessThan(halfExtents, Vector3(0.001f)))
-        || glm::any(glm::greaterThan(halfExtents, Vector3(10000.0f))))
+    if (!validPose(actor) || !collider.valid())
     {
-        error = "Invalid pose or box half extents (expected 0.001 to 10000 m) for " + actor.name;
+        error = "Invalid pose or collider settings for " + actor.name;
         return false;
     }
 
-    // Shrink the rounding radius for thin shapes so the authored dimensions
-    // remain exact and the inner box still has a positive volume.
-    const auto size = toVector(halfExtents);
-    const float radius = std::min(JPH::cDefaultConvexRadius, 0.5f * size.ReduceMin());
+    JPH::Ref<JPH::Shape> shape;
+    switch (collider.shape)
+    {
+        case ColliderShape::Box:
+        {
+            // Keep the outer dimensions exact even for thin boxes by
+            // shrinking Jolt's corner rounding instead of inflating the box.
+            const auto size = toVector(collider.halfExtents);
+            const float bevel = std::min(JPH::cDefaultConvexRadius, 0.5f * size.ReduceMin());
+            shape = new JPH::BoxShape(size, bevel);
+            break;
+        }
+        case ColliderShape::Sphere:
+            shape = new JPH::SphereShape(collider.radius);
+            break;
+        case ColliderShape::Capsule:
+            // Both Tato and Jolt use Y up, so no axis correction is needed.
+            shape = new JPH::CapsuleShape(collider.halfHeight, collider.radius);
+            break;
+    }
     actor.rotation = glm::normalize(actor.rotation);
-    JPH::BodyCreationSettings settings(new JPH::BoxShape(size, radius), toPosition(actor.position),
+    JPH::BodyCreationSettings settings(shape.GetPtr(), toPosition(actor.position),
         toRotation(actor.rotation), dynamic ? JPH::EMotionType::Dynamic : JPH::EMotionType::Static,
         dynamic ? DynamicLayer : StaticLayer);
+    settings.mIsSensor = collider.sensor;
+    settings.mFriction = collider.friction;
+    settings.mRestitution = collider.restitution;
+    if (dynamic)
+    {
+        settings.mGravityFactor = collider.gravityFactor;
+        if (collider.mass > 0)
+        {
+            // Let Jolt scale the inertia tensor to match the supplied mass.
+            settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
+            settings.mMassPropertiesOverride.mMass = collider.mass;
+        }
+        if (collider.lockRotation)
+            settings.mAllowedDOFs = JPH::EAllowedDOFs::TranslationX
+                                  | JPH::EAllowedDOFs::TranslationY
+                                  | JPH::EAllowedDOFs::TranslationZ;
+        // Jolt's continuous collision pass only considers solid bodies.
+        if (collider.continuous && !collider.sensor)
+            settings.mMotionQuality = JPH::EMotionQuality::LinearCast;
+    }
     const auto id = impl->system.GetBodyInterface().CreateAndAddBody(settings,
         dynamic ? JPH::EActivation::Activate : JPH::EActivation::DontActivate);
     if (id.IsInvalid())
@@ -261,6 +329,50 @@ Vector3 PhysicsWorld::velocity(const Actor& actor) const
     if (id.IsInvalid()) return Vector3(0.0f);
     const auto v = impl->system.GetBodyInterface().GetLinearVelocity(id);
     return Vector3(v.GetX(), v.GetY(), v.GetZ());
+}
+
+void PhysicsWorld::impulse(Actor& actor, const Vector3& impulse)
+{
+    if (!impl || !validVector(impulse)) return;
+    const auto id = impl->find(&actor);
+    if (!id.IsInvalid())
+        impl->system.GetBodyInterface().AddImpulse(id, toVector(impulse));
+}
+
+void PhysicsWorld::setGravity(const Vector3& acceleration)
+{
+    if (!impl || !validVector(acceleration) || acceleration == gravity()) return;
+    impl->system.SetGravity(toVector(acceleration));
+    // Changing Jolt's global gravity alone leaves sleeping objects in place.
+    // Wake moving bodies once when the direction or strength actually changes.
+    for (const auto& entry : impl->bodies)
+        if (entry.second.dynamic) impl->system.GetBodyInterface().ActivateBody(entry.second.id);
+}
+
+Vector3 PhysicsWorld::gravity() const
+{
+    if (!impl) return Vector3(0.0f);
+    const auto g = impl->system.GetGravity();
+    return Vector3(g.GetX(), g.GetY(), g.GetZ());
+}
+
+bool PhysicsWorld::touching(const Actor& a, const Actor& b) const
+{
+    if (!impl || &a == &b) return false;
+    const auto first = impl->find(&a);
+    const auto second = impl->find(&b);
+    if (first.IsInvalid() || second.IsInvalid()) return false;
+
+    // Contact callbacks only describe a simulation step. A direct pair query
+    // also works before the first tick, after teleports and while asleep.
+    const auto& bodies = impl->system.GetBodyInterface();
+    const auto source = bodies.GetTransformedShape(first);
+    const auto target = bodies.GetTransformedShape(second);
+    JPH::AnyHitCollisionCollector<JPH::CollideShapeCollector> hit;
+    target.CollideShape(source.mShape.GetPtr(), source.GetShapeScale(),
+        source.GetCenterOfMassTransform(), JPH::CollideShapeSettings{},
+        source.mShapePositionCOM, hit);
+    return hit.HadHit();
 }
 
 std::optional<RayHit> PhysicsWorld::raycast(const Vector3& origin, const Vector3& displacement,

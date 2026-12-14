@@ -1,14 +1,25 @@
 #pragma once
 
 #include "../Math.h"
+#include "Environment.h"
 
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace tato
 {
 enum class Shape { Cube, Plane, Mesh, Sprite };
+class Animator;
+
+struct Playback
+{
+    std::string clip;
+    bool loop = true;
+    float speed = 1;
+    bool paused = false;
+};
 
 struct Visual
 {
@@ -16,6 +27,16 @@ struct Visual
     Vector4 color{1.0f};
     std::string mesh;     // Relative to the project root. Required for Mesh.
     std::string texture;  // An empty path keeps the imported base color map.
+    std::optional<Playback> animation;
+
+    // The sheet clock belongs to this instance. Geometry and texture caches
+    // stay shared when several actors use the same image at different rates.
+    int columns = 1, rows = 1;
+    float fps = 0;
+    bool repeat = true;
+    double frame = 0;
+    void advance(float dt);
+    Vector4 uvRect() const;
 };
 
 struct Camera
@@ -29,6 +50,14 @@ struct Camera
     float orthoHeight = 0.0f; // Positive values select orthographic world units.
 };
 
+// Project a world-space label into drawable pixels using the renderer's camera.
+std::optional<Vector2> project(const Camera& camera, Vector2 viewport, Vector3 position);
+
+struct RenderStats
+{
+    unsigned draws = 0, shadowDraws = 0, culled = 0;
+};
+
 // Create, use and destroy this object with the same GL context current.
 // Keeping GL types private lets scene code include Visual without including GLEW.
 class Renderer
@@ -40,10 +69,14 @@ public:
     Renderer& operator=(Renderer&&) noexcept;
 
     bool initialize(const std::filesystem::path& root, std::string& error);
-    bool prepare(const Visual& visual, std::string& error);
-    void begin(int drawableWidth, int drawableHeight, const Camera& camera, const Vector3& clearColor);
+    bool prepare(const Visual& visual, std::string& error, Animator* animator = nullptr);
+    // When enabled, submit the 3D scene once here and again after begin().
+    bool beginShadow(const Camera& camera, const Environment& environment);
+    const RenderStats& stats() const;
+    void begin(int drawableWidth, int drawableHeight, const Camera& camera, const Vector3& clearColor,
+               const Environment& environment = {});
     // Submit sprites after the 3D pass, in back-to-front order.
-    void draw(const Visual& visual, const Matrix4& world);
+    void draw(const Visual& visual, const Matrix4& world, const Animator* animator = nullptr);
     void end();
 
 private:

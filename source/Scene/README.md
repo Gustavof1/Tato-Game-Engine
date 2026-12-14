@@ -1,10 +1,14 @@
 # Scene authoring
 
 Edit `assets/scene.json`. A blank scene needs only `{"entities": []}`.
+Use `tato.load_scene("assets/next.json")` in Lua to queue another scene.
+See [scripting](../Scripting/README.md) for scene changes and reloads.
 Include the local [JSON Schema](../../assets/scene.schema.json) for editor
 completion and validation. The engine loads JSON with
 [nlohmann/json](../../notices/nlohmann-json.txt) and checks it in
-[Scene.cpp](Scene.cpp). The loader rejects unknown fields.
+[Scene.cpp](Scene.cpp). The loader rejects unknown fields. Keep all numbers
+finite and within the range of a float. The engine also checks names, camera
+geometry and references to imported data that the schema cannot validate.
 
 This example places a falling box above a floor. Both are unit cubes before
 scaling, so the default box colliders match their visible dimensions. The
@@ -16,6 +20,8 @@ top face of the floor lies at Y = 0.
   "title": "Physics preview",
   "clearColor": [0.06, 0.08, 0.14],
   "camera": { "eye": [4, 3, -6], "target": [0, 1, 0] },
+  "environment": { "sky": true, "shadowDistance": 6, "fxaa": true },
+  "gravity": [0, -9.81, 0],
   "entities": [
     {
       "name": "floor",
@@ -28,7 +34,8 @@ top face of the floor lies at Y = 0.
       "name": "box",
       "position": [0, 2, 0],
       "visual": { "shape": "cube", "color": [1, 0.6, 0.25, 1] },
-      "body": "dynamic"
+      "body": "dynamic",
+      "collider": { "restitution": 0.4, "mass": 1 }
     }
   ]
 }
@@ -52,6 +59,25 @@ top face of the floor lies at Y = 0.
   Both projections require `0 < nearPlane < farPlane`, defaulting to 0.05
   and 1000 meters. The loader checks these relationships and the view basis.
 
+## Light and atmosphere
+
+All fields in `environment` are optional. Use nonnegative RGB values.
+The [shader guide](../../shaders/README.md) includes a full lighting example.
+
+- `ambient` lights every surface. `sunDirection` is a nonzero vector toward
+  the sun. Set `sunColor` and a nonnegative `sunIntensity` for directional
+  lighting. Set `shadowDistance` to a positive half-width in meters around
+  the camera target for the sun's shadow map. The upper limit is 10000.
+  The default value of zero disables shadows.
+- `lights` holds up to eight point lights, each with a world `position`,
+  `color`, nonnegative `intensity` and positive `radius` in meters.
+- Enable `sky` to draw a gradient from `horizon` to `zenith`. A positive
+  `fogDensity` in inverse meters fades distant geometry toward `fogColor`.
+- `exposure` scales brightness and can be zero. `gamma` must be positive.
+  Both default to one. Enable `toneMapping` to compress highlights, enable
+  `fxaa` to smooth edges and use `vignette` from 0 to 1 to darken corners.
+  Sprites draw after these effects.
+
 ## Entities
 
 Each entity needs a unique, nonempty, case-sensitive `name`. Match it
@@ -74,27 +100,109 @@ Sprites draw after all world objects. Later sprites cover earlier ones.
 The `visible` flag defaults to true. Hiding an entity keeps its components
 and collider active.
 
-`body` defaults to `"none"`. Choose `"static"` or `"dynamic"` for a box
-centered on the actor. The default `halfExtents` equal half the scale.
-For custom mesh bounds, supply three explicit half sizes in meters, each
-between 0.001 and 10000 inclusive. These sizes already account for scale.
-A scene can register up to 8192 bodies. See [physics](../Components/Physics/README.md).
+### Animation and joint attachments
+
+These examples use hypothetical files. Substitute your own project paths,
+clip names and joint names. This pair of entities animates a rig and marks
+one of its joints with a small cube.
+
+```json
+[
+  {
+    "name": "rig",
+    "visual": {
+      "shape": "mesh",
+      "mesh": "assets/models/rig.glb",
+      "animation": { "clip": "Cycle", "speed": 1, "loop": true, "paused": false }
+    }
+  },
+  {
+    "name": "marker",
+    "attachment": { "parent": "rig", "joint": "Tip" },
+    "position": [0, 0.1, 0],
+    "scale": [0.05, 0.05, 0.05],
+    "visual": { "shape": "cube" }
+  }
+]
+```
+
+Only a mesh accepts `visual.animation`. Omit it for the rest pose or provide
+`{}` to play the first embedded clip. An explicit `clip` must match the
+imported name exactly. Rates must be nonnegative. See the
+[animation guide](../Animation/README.md) for playback, crossfades and limits.
+
+An attachment needs a world visual and cannot have a physics body.
+Its position, rotation and scale are local to the named joint. The
+parent may appear later in the scene but cannot itself be attached.
+Use a unique joint name on its rig. Removing the parent leaves the
+child in the scene. Drawing skips it until the link resolves again.
+
+### Texture sheets
+
+Any shape with an explicit `texture` can select a grid of equal-sized
+frames. For example, this visual plays eight frames once.
+
+```json
+{
+  "shape": "sprite",
+  "texture": "assets/textures/sheet.png",
+  "sheet": { "columns": 4, "rows": 2, "fps": 12, "loop": false }
+}
+```
+
+Write `columns` and `rows` as integers from 1 to 4096. Frames advance across
+each row before moving to the next. `fps` must be nonnegative and defaults
+to zero, holding the first frame. Looping defaults to true. A one-shot
+holds its last frame.
+
+## Bodies and gravity
+
+Scene `gravity` defaults to `[0, -9.81, 0]` in m/s². Use `[0, 0, 0]` for
+zero gravity. A scene can register up to 8192 bodies. Each entity's
+`body` defaults to `"none"`. Choose `"static"` or `"dynamic"` to enable
+`collider` settings. All dimensions are in meters, centered on the actor,
+and must be between 0.001 and 10000 inclusive.
+
+| `collider.shape` | Dimensions |
+| --- | --- |
+| `box` (default) | Set `halfExtents` **on the entity** for custom half sizes along the local axes. Omit it to use half of `scale`. |
+| `sphere` | `collider.radius` defaults to 0.5. |
+| `capsule` | `collider.radius` and `collider.halfHeight` each default to 0.5. Total height along local Y is twice their sum. |
+
+Explicit dimensions already include scale. A sensor can omit its visual.
+This entity defines a stationary volume for overlap queries.
+
+```json
+{
+  "name": "volume",
+  "body": "static",
+  "collider": { "shape": "capsule", "radius": 0.4, "halfHeight": 0.6, "sensor": true }
+}
+```
+
+The same `collider` object accepts `friction` (0–10) and `restitution`
+(0–1). For dynamic bodies, set `mass` in kilograms (0.000001–1000000, zero uses
+density), `gravityFactor` (−100 to 100), `lockRotation` to keep orientation
+fixed or `continuous` to reduce tunneling through solid surfaces. See
+[physics](../Components/Physics/README.md) for simulation and queries.
 
 ## C++ integration
 
-`Scene::load` parses data and can throw on invalid input. Prepare visuals
-with the renderer, then call `attachBodies` on an empty physics world.
+`Scene::load` parses data and can throw on invalid input. Pass each visual
+and its entity's animator to `Renderer::prepare`. Then call
+`validateAttachments()` and `attachBodies` on an empty physics world.
+`attachBodies` applies scene gravity before registering colliders.
 If attachment fails, clear the partially populated world before discarding
 the scene. Keep actor names stable because `find` indexes them at creation.
 
 `spawn` creates a visible entity at the supplied position. It copies the
-prototype's visual, rotation, scale and body settings. Its body starts at
-rest and C++ components must be attached separately. `remove` immediately
+prototype's visual, rotation, scale, attachment, animation state and body
+settings. Each copy has independent playback. Its body starts at rest
+and C++ components must be attached separately. `remove` immediately
 releases the body and actor. Schedule spawns and removals outside any loop
 over `entities()` because both can invalidate iterators. Resolve names again
 after a scene reload.
 
 When adding a field, update its allowlist and validation in [Scene.cpp](Scene.cpp),
-its default in [Scene.h](Scene.h) or [Renderer.h](../Renderer/Renderer.h),
-the schema and these examples together. Decide whether spawned entities
-should inherit the field.
+its default in the owning C++ struct, the schema and these examples together.
+Decide whether spawned entities should inherit the field.

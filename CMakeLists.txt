@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(TatoGameEngine VERSION 0.1.0 LANGUAGES C CXX)
+project(TatoGameEngine VERSION 0.2.0 LANGUAGES C CXX)
 
 # Use a predictable default for single-configuration generators on Linux.
 if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
@@ -18,17 +18,27 @@ add_library(tato_engine STATIC
     source/Engine.cpp
     source/Localization.cpp
     source/Actors/Actor.cpp
+    source/Animation/Animation.cpp
     source/Audio/AudioSystem.cpp
     source/Components/Physics/PhysicsWorld.cpp
+    source/Components/Particles/Particles.cpp
     source/Platform/Input.cpp
     source/Platform/Window.cpp
     source/Renderer/Renderer.cpp
+    source/Renderer/ModelData.cpp
+    source/Renderer/Environment.cpp
+    source/Renderer/ShadowMap.cpp
     source/Renderer/Resources.cpp
     source/Scene/Scene.cpp
     source/Scripting/Script.cpp
+    source/Scripting/Motion.cpp
+    source/Scripting/Services.cpp
+    source/Storage/Storage.cpp
+    source/Tools/Inspect.cpp
     source/Threading/ThreadPool.cpp)
 add_library(Tato::Engine ALIAS tato_engine)
 target_compile_features(tato_engine PUBLIC cxx_std_17)
+target_compile_definitions(tato_engine PRIVATE TATO_APP_NAME="${TATO_APP_NAME}")
 # Include from the project root. Adding source/ itself would let Math.h
 # shadow the system math.h on case-insensitive filesystems.
 target_include_directories(tato_engine
@@ -36,7 +46,8 @@ target_include_directories(tato_engine
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/vendor" "${CMAKE_CURRENT_SOURCE_DIR}/vendor/miniaudio")
 target_link_libraries(tato_engine
     PUBLIC SDL2::SDL2-static tato_glm
-    PRIVATE SDL2_image tato_glew assimp::assimp Jolt::Jolt tato_lua tato_imgui
+    PRIVATE SDL2_image tato_glew assimp::assimp ozz_animation_offline ozz_animation
+            Jolt::Jolt tato_lua tato_imgui
             Threads::Threads ${CMAKE_DL_LIBS})
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_libraries(tato_engine PRIVATE m)

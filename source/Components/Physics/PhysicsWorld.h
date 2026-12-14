@@ -9,6 +9,27 @@ namespace tato
 {
 class Actor;
 
+enum class ColliderShape { Box, Sphere, Capsule };
+
+// Lengths are in meters and already include any intended visual scale.
+// Keep this data separate from the live Jolt body so spawns can copy it.
+struct Collider
+{
+    ColliderShape shape = ColliderShape::Box;
+    Vector3 halfExtents{0.5f};
+    float radius = 0.5f;
+    float halfHeight = 0.5f; // Capsule cylinder only, along local Y.
+    float mass = 0.0f;       // Zero lets Jolt compute mass from density.
+    float friction = 0.2f;
+    float restitution = 0.0f;
+    float gravityFactor = 1.0f;
+    bool sensor = false;
+    bool lockRotation = false;
+    bool continuous = false;
+
+    bool valid() const;
+};
+
 struct RayHit
 {
     Actor* actor;
@@ -27,6 +48,7 @@ public:
     PhysicsWorld& operator=(const PhysicsWorld&) = delete;
 
     bool initialize(std::string& error);
+    bool addBody(Actor& actor, bool dynamic, const Collider& collider, std::string& error);
     bool addBox(Actor& actor, bool dynamic, const Vector3& halfExtents, std::string& error);
     void remove(Actor& actor);
     void clear();
@@ -35,6 +57,12 @@ public:
     void teleport(Actor& actor);
     void setVelocity(Actor& actor, const Vector3& velocity);
     Vector3 velocity(const Actor& actor) const;
+    void impulse(Actor& actor, const Vector3& impulse);
+    void setGravity(const Vector3& acceleration);
+    Vector3 gravity() const;
+
+    // Test the geometry now, including sensors and sleeping bodies.
+    bool touching(const Actor& a, const Actor& b) const;
 
     // displacement includes the ray's length in meters. Pass an actor to
     // ignore its own collider when casting from its center.
