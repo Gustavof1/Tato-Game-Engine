@@ -1,0 +1,10 @@
+/build*/
+/dist/
+/out/
+/.vs/
+.idea/
+*.user
+*.log
+imgui.ini
+.env
+.DS_Store

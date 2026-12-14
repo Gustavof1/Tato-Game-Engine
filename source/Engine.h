@@ -1,0 +1,36 @@
+#pragma once
+
+#include "Audio/AudioSystem.h"
+#include "Localization.h"
+#include "Platform/Input.h"
+#include "Scene/Scene.h"
+
+namespace tato
+{
+// Valid for the current scene only. Resolve names again in start() after
+// reload. Requests for another scene are handled between frames.
+struct Context
+{
+    const std::filesystem::path& root;
+    Scene& scene;
+    PhysicsWorld& physics;
+    AudioSystem& audio;
+    const Input& input;
+    Localization& localization;
+    std::string nextScene;
+    bool quit = false;
+};
+
+// Optional native hooks run before the corresponding Lua callbacks.
+// Derive in app/ when a feature needs C++ or another native library.
+class Game
+{
+public:
+    virtual ~Game() = default;
+    virtual void start(Context&) {}
+    virtual void update(Context&, float /*dt*/) {}
+    virtual void draw(Context&) {}
+};
+
+int run(const std::filesystem::path& root, Game& game);
+}

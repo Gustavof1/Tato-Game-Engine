@@ -1,0 +1,7 @@
+{
+  "defaultLanguage": "en",
+  "languages": [
+    { "code": "en", "name": "English" },
+    { "code": "pt-BR", "name": "Português (Brasil)", "file": "pt-BR.json" }
+  ]
+}

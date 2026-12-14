@@ -1,0 +1,36 @@
+# Third-party credits
+
+Tato adapts the actor/component design from Sanjay Madhav's
+[Game Programming in C++](https://github.com/gameprogcpp/code).
+The [BSD terms](notices/game-programming-in-cpp.txt) accompany the adapted code.
+The engine also reuses the project's GLM math helpers, localization manager and
+thread pool. The preview uses procedural geometry and solid colors.
+
+The two header libraries are included in the checkout. CMake downloads the
+remaining eight archives with pinned SHA-256 checksums. No system-wide install
+of these libraries is required. The operating system supplies OpenGL, native
+graphics and audio backends and the compiler runtime.
+
+| Library | Version | Integration | Notice |
+| --- | --- | --- | --- |
+| [SDL2](https://github.com/libsdl-org/SDL) | 2.32.2 | Sam Lantinga and contributors, window, events and controllers | [zlib](notices/SDL2.txt) |
+| [SDL_image](https://github.com/libsdl-org/SDL_image) | 2.8.8 | Sam Lantinga and contributors, image decoding | [zlib](notices/SDL2_image.txt) |
+| [GLEW](https://github.com/nigels-com/glew) | 2.2.0 | OpenGL extension loader | [GLEW, Mesa and Khronos](notices/GLEW.txt) |
+| [GLM](https://github.com/g-truc/glm) | 1.0.1 | G-Truc Creation, transforms and vector math | [MIT option](notices/glm.txt) |
+| [Assimp](https://github.com/assimp/assimp) | 6.0.5 | Assimp team, glTF and OBJ import | [BSD terms](notices/assimp.txt) |
+| [Jolt Physics](https://github.com/jrouwe/JoltPhysics) | 5.3.0 | Jorrit Rouwe and contributors, rigid bodies | [MIT](notices/Jolt.txt) |
+| [Lua](https://www.lua.org/) | 5.4.7 | Lua.org and PUC-Rio, script VM | [MIT](notices/lua.txt) |
+| [Dear ImGui](https://github.com/ocornut/imgui) | 1.91.8 | Omar Cornut and contributors, inspector, overlay and backends | [MIT](notices/imgui.txt) |
+| [miniaudio](https://miniaud.io/) | 0.11.25 | David Reid, audio engine, included header | [License options](notices/miniaudio.txt) |
+| [JSON for Modern C++](https://github.com/nlohmann/json) | 3.11.2 | Niels Lohmann, JSON parsing, included header | [MIT](notices/nlohmann-json.txt) |
+
+SDL_image includes Sean Barrett's [stb_image](notices/stb_image.txt),
+Mikko Mononen's [NanoSVG](notices/nanosvg.txt) and Dominic Szablewski's
+[QOI](notices/qoi.txt). The [notices directory](notices/) also includes
+Assimp dependency notices for zlib, RapidJSON, earcut.hpp, pugixml, utf8cpp,
+OpenDDL Parser and zip. Additional model formats and codecs may introduce
+more dependencies. Include their notices when enabling them.
+
+Keep this file and the notices directory with distributed builds. Check that
+any models, textures, fonts, sounds and scripts you add have the appropriate
+permissions and credits. Each notice applies to its listed third-party work.

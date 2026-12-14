@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tato Game Engine scene",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["entities"],
+  "properties": {
+    "$schema": { "type": "string", "examples": ["./scene.schema.json"] },
+    "title": { "type": "string", "default": "Tato Game Engine" },
+    "script": {
+      "$ref": "#/$defs/optionalPath",
+      "description": "Lua script relative to the project root. Omit for a scene without a script.",
+      "examples": ["assets/scripts/main.lua"]
+    },
+    "clearColor": {
+      "$ref": "#/$defs/vec3",
+      "description": "Background RGB, normally from 0 to 1.",
+      "default": [0.04, 0.06, 0.1]
+    },
+    "camera": { "$ref": "#/$defs/camera" },
+    "entities": {
+      "type": "array",
+      "description": "Names must be unique. Sprites draw after world objects in array order.",
+      "items": { "$ref": "#/$defs/entity" },
+      "contains": { "$ref": "#/$defs/hasBody" },
+      "minContains": 0,
+      "maxContains": 8192
+    }
+  },
+  "$defs": {
+    "path": {
+      "type": "string",
+      "description": "File relative to the project root. Use forward slashes for portability.",
+      "minLength": 1,
+      "not": { "pattern": "^[A-Za-z]:|^[/\\\\]|(^|[/\\\\])\\.\\.([/\\\\]|$)|[/\\\\]$|[\\u0000\\r\\n]" }
+    },
+    "optionalPath": {
+      "oneOf": [{ "const": "" }, { "$ref": "#/$defs/path" }],
+      "default": ""
+    },
+    "vec3": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": { "type": "number" }
+    },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eye": { "$ref": "#/$defs/vec3", "default": [3, 2, -5] },
+        "target": { "$ref": "#/$defs/vec3", "default": [0, 0, 0] },
+        "up": {
+          "$ref": "#/$defs/vec3",
+          "description": "Use a nonzero vector that is not parallel to the viewing direction.",
+          "default": [0, 1, 0]
+        },
+        "fov": {
+          "type": "number",
+          "description": "Vertical perspective field of view in degrees.",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 180,
+          "default": 60
+        },
+        "nearPlane": { "type": "number", "exclusiveMinimum": 0, "default": 0.05 },
+        "farPlane": {
+          "type": "number",
+          "description": "Must be greater than nearPlane.",
+          "exclusiveMinimum": 0,
+          "default": 1000
+        },
+        "orthoHeight": {
+          "type": "number",
+          "description": "Zero selects perspective. Positive values set the visible orthographic height in meters.",
+          "minimum": 0,
+          "default": 0
+        }
+      }
+    },
+    "hasBody": {
+      "type": "object",
+      "required": ["body"],
+      "properties": { "body": { "enum": ["static", "dynamic"] } }
+    },
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "description": "Unique, case-sensitive ID." },
+        "position": {
+          "$ref": "#/$defs/vec3",
+          "description": "XYZ in meters, or a sprite center in pixels from the top left.",
+          "default": [0, 0, 0]
+        },
+        "rotation": {
+          "$ref": "#/$defs/vec3",
+          "description": "Euler angles in degrees around X, Y and Z.",
+          "default": [0, 0, 0]
+        },
+        "scale": {
+          "$ref": "#/$defs/vec3",
+          "type": "array",
+          "items": { "type": "number", "exclusiveMinimum": 0 },
+          "default": [1, 1, 1]
+        },
+        "visual": { "$ref": "#/$defs/visual" },
+        "visible": { "type": "boolean", "default": true },
+        "body": { "enum": ["none", "static", "dynamic"], "default": "none" },
+        "halfExtents": {
+          "$ref": "#/$defs/vec3",
+          "type": "array",
+          "description": "Box half sizes in meters along local axes. Defaults to half the scale.",
+          "items": { "type": "number", "minimum": 0.001, "maximum": 10000 }
+        }
+      },
+      "dependentSchemas": { "halfExtents": { "$ref": "#/$defs/hasBody" } },
+      "if": {
+        "allOf": [{ "$ref": "#/$defs/hasBody" }, { "not": { "required": ["halfExtents"] } }]
+      },
+      "then": {
+        "properties": {
+          "scale": {
+            "type": "array",
+            "items": { "type": "number", "minimum": 0.002, "maximum": 20000 }
+          }
+        }
+      }
+    },
+    "visual": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shape"],
+      "properties": {
+        "shape": { "enum": ["cube", "plane", "mesh", "sprite"] },
+        "color": {
+          "description": "RGBA tint multiplied by the material and texture. Channels normally range from 0 to 1.",
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": { "type": "number" },
+          "default": [1, 1, 1, 1]
+        },
+        "mesh": { "type": "string", "description": "Model file for the mesh shape." },
+        "texture": {
+          "$ref": "#/$defs/optionalPath",
+          "description": "Image override. Omit to preserve imported textures or draw an untextured primitive."
+        }
+      },
+      "if": { "properties": { "shape": { "const": "mesh" } } },
+      "then": { "required": ["mesh"], "properties": { "mesh": { "$ref": "#/$defs/path" } } },
+      "else": { "properties": { "mesh": { "const": "" } } }
+    }
+  }
+}
