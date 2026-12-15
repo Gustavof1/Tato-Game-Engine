@@ -166,16 +166,16 @@
       'Plataformas\n' + platforms,
       style.value.trim() ? 'Estilo e clima\n' + style.value.trim() : '',
       'Use https://github.com/Gustavof1/Tato-Game-Engine, leia AGENTS.md e trabalhe em uma pasta separada. Se não puder editar arquivos, faça o planejamento comigo na conversa.',
-      'Primeiro, faça uma revisão interativa do jogo em HTML. Use a capa, as cores e a linguagem do estilo que descrevi. Mostre uma situação de jogo, os controles, o que testar primeiro e uma alternativa. Quero concordar, discordar e deixar comentários.',
-      'Espere minha resposta antes de programar. Depois que concordarmos, use o script do projeto para criar e testar o mesmo protótipo com formas simples nas plataformas que escolhi. Quero experimentá-lo antes da produção de arte e som.'
+      'Primeiro, entregue o Game-Design.html no estilo que descrevi. Mostre uma situação de jogo, os controles, o que testar e uma alternativa. Quero concordar, discordar e deixar comentários.',
+      'Espere minha resposta antes de programar. Quando eu pedir o protótipo, use o script da Tato para criar e testar uma versão com formas simples. Entregue o Play.html com os controles e teste as plataformas escolhidas. Quero jogar antes de produzir a arte e o som.'
     ] : [
       'Help me design a game with Tato Game Engine.',
       'My idea\n' + idea.value.trim(),
       'Platforms\n' + platforms,
       style.value.trim() ? 'Look and feel\n' + style.value.trim() : '',
       'Use https://github.com/Gustavof1/Tato-Game-Engine, read AGENTS.md and work in a separate game folder. If you cannot edit files, help me plan the game in chat.',
-      'First, give me an interactive HTML game design review. Match its cover, tone and colors to the style I described. Include a moment of play, controls, what to test first and a meaningful alternative. Let me agree, disagree and leave notes.',
-      'Wait for my feedback before building. Once we agree, use the project script to build and test the same small prototype with simple shapes on my chosen platforms. Let me try it before producing final art and sound.'
+      'First, give me an interactive Game-Design.html in the style I described. Show a moment of play, controls, what to test and an alternative. Let me agree, disagree and leave notes.',
+      'Wait for my feedback before building. When I ask for a prototype, use the Tato script to build and test it with simple shapes. Send me Play.html with the controls and check my chosen platforms. Let me try it before producing final art and sound.'
     ];
     output.value = sections.filter(Boolean).join('\n\n');
     ready.hidden = false;
