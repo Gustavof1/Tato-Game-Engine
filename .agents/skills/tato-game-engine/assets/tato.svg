@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Tato">
+  <rect width="64" height="64" rx="15" fill="#ff582e"/>
+  <path fill="#ce371e" d="M10 17h44v19H42v19H22V36H10z"/>
+  <path fill="#fffaf0" d="M10 13h44v18H42v19H22V31H10z"/>
+  <path fill="#151926" d="M23 20h6v8h-6zm12 0h6v8h-6z"/>
+</svg>

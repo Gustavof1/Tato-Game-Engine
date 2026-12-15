@@ -1,16 +1,45 @@
+<img src=".agents/skills/tato-game-engine/assets/tato.svg" alt="Tato" width="58">
+
 # Tato Game Engine
 
-Build a playable prototype with an AI assistant or by hand. Start with simple
-shapes, controls, collisions and a short text HUD. Put it in a player's hands,
-adjust the rules from feedback, then replace the shapes with art. Everything
-in the C++17 engine, JSON scenes and Lua 5.4 scripts is editable. The engine
-runs locally without an AI account, API key or specific editor.
+**Describe a game. Review the design together. Play the first version.**
 
-## Play the prototype
+Tato pairs an offline design studio with an editable C++17, Lua 5.4 and JSON
+engine for Windows and Linux. Your assistant proposes how the game should
+play, you decide what to try, and the assistant builds and tests the first
+playable version with simple shapes. Refine the rules before producing art.
+
+## Start with your idea
+
+Paste this into a coding assistant with access to the private repository.
+Replace the last line with your own idea.
+
+```text
+Use https://github.com/Gustavof1/Tato-Game-Engine as the template for my game.
+Clone it if needed, read AGENTS.md and work in a separate game folder.
+First share a personalized interactive HTML game design document.
+Wait for my feedback before building the prototype.
+My idea is a quiet puzzle game where I guide boats through fog using bells.
+```
+
+The link alone grants no access. If your assistant cannot clone private
+repositories, open a local checkout or supply an authorized copy.
+[Connect an assistant](docs/ASSISTANTS.md) covers the portable skill, Codex
+plugin and chat-only options. Tato runs locally without an AI account or key.
+
+[![Tato Design Studio showing a player's idea, two possible directions and feedback controls](docs/tato-design-studio.png)](docs/DESIGN.md)
+
+**Try Design Studio** with `python tools/tato.py design demo` and open
+`out/Tato-Design.html` in a browser. Python 3.10+ is enough. Choose **Agree**,
+**Disagree**, **Discuss** or **Decide later**. Return your notes in chat
+using **Review & share**. [See how the GDD evolves](docs/DESIGN.md).
+
+## Play the engine preview
 
 1. Choose **Use this template** on GitHub and clone the new game repository.
    From a local template clone, you can also run `python tools/tato.py new ../MyGame`
-   to [create a separate game folder](docs/WORKFLOW.md#start-locally). Open the game root.
+   to [create a separate game folder](docs/WORKFLOW.md#start-locally). Add
+   `--blank` for a new design without the preview. Open the game root.
 2. Follow [Windows or Linux setup](docs/BUILD.md) once. Use Python 3.10+
    and the same [project script](tools/tato.py) for development and release.
    Use `python3` on Linux or `py -3` on Windows if needed.
@@ -47,6 +76,10 @@ and next change so another assistant can continue the work.
 
 | Task | Command from the project root |
 | --- | --- |
+| Turn a pitch into a proposal outline | `python tools/tato.py design init --title "Title" --idea "Pitch"` |
+| Render an authored proposal as HTML and Markdown | `python tools/tato.py design build` |
+| Record a returned review and see the remaining decisions | `python tools/tato.py design import "review.html"` |
+| See current feedback and first-playtest scope | `python tools/tato.py design status` |
 | Discover features, modules and Lua signatures without compiling | `python tools/tato.py context` |
 | Look up arguments and results for one Lua function | `python tools/tato.py context raycast` |
 | Build after native changes | `python tools/tato.py build` |
@@ -71,6 +104,7 @@ original creations and authorized AI services.
 
 | Area | Included | Where to start |
 | --- | --- | --- |
+| Game design | Portable HTML proposals, individual choices and notes, review history, Markdown GDD, English and Brazilian Portuguese controls | [Design Studio](docs/DESIGN.md) · [Agent skill](.agents/skills/tato-game-engine/SKILL.md) |
 | Scenes | Named entities, transforms, scene changes, validation, hot reload | [Scene format](source/Scene/README.md) · [Schema](assets/scene.schema.json) |
 | Animation | GLB/glTF skeletons, GPU skinning, clip playback, crossfades, joint queries and attachments | [Animation](source/Animation/README.md) |
 | Graphics | OpenGL 3.3, perspective and orthographic cameras, primitives, GLB/glTF and OBJ, textures, sprite sheets and culling | [Renderer](source/Renderer/README.md) |

@@ -25,6 +25,7 @@ class NewProjectTests(unittest.TestCase):
         archive = BytesIO()
         with ZipFile(archive, "w") as files:
             for name in {"AGENTS.md", "CMakeLists.txt", "tools/tato.py", "assets/scripts/tato/ui.lua",
+                         "docs/DESIGN.md", ".agents/skills/tato-game-engine/scripts/tato_design.py",
                          *blank_files()}:
                 files.writestr(name, "original")
         self.result = CompletedProcess([], 0, archive.getvalue(), b"")
@@ -46,6 +47,10 @@ class NewProjectTests(unittest.TestCase):
         self.assertTrue((self.target / scene["script"]).is_file())
         self.assertEqual((self.target / "assets/scripts/tato/ui.lua").read_text(), "original")
         self.assertEqual(cases(self.target)[0]["expect"], {"ticks": 120})
+        brief = (self.target / "docs/PROJECT.md").read_text(encoding="utf-8")
+        self.assertIn("**Phase** — Design", brief)
+        self.assertIn("DESIGN.md", brief)
+        self.assertTrue((self.target / ".agents/skills/tato-game-engine/scripts/tato_design.py").is_file())
 
     def test_refuse_existing_or_nested_directories(self):
         self.target.mkdir()

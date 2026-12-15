@@ -1,0 +1,14 @@
+[
+  ["vision",true,"Player fantasy","What should the player feel, and who is this for?","Experiência","O que a pessoa deve sentir e para quem é o jogo?"],
+  ["loop",true,"Gameplay loop","What does the player do, decide and try again in the first minute?","Jogabilidade","O que a pessoa faz, decide e repete no primeiro minuto?"],
+  ["controls",true,"Platforms & controls","Where and how do we play, and what can the player see?","Plataformas e controles","Onde e como jogar, e o que aparece na tela?"],
+  ["playtest",true,"First playtest","Which small playable slice would tell us whether the idea works?","Primeiro teste","Que trecho jogável mostra se a ideia funciona?"],
+  ["world",false,"World & story","What does the player want, and what does the world reveal through play?","Mundo e história","O que a pessoa quer e o que o mundo revela durante o jogo?"],
+  ["systems",false,"Rules & progression","How do challenge, failure, rewards and progress evolve?","Regras e progressão","Como evoluem o desafio, as falhas, as recompensas e o progresso?"],
+  ["art",false,"Art direction","Which visual references guide the style, and what keeps play readable?","Direção de arte","Quais referências orientam o estilo e como garantir uma leitura clara?"],
+  ["motion",false,"Motion & effects","How should animation, particles, camera and impacts communicate events?","Movimento e efeitos","Como animações, partículas, câmera e impactos comunicam os eventos?"],
+  ["audio",false,"Music & sound","Which sounds, music, voices and moments of silence help the player?","Música e som","Quais sons, músicas, vozes e momentos de silêncio ajudam a jogar?"],
+  ["ui",false,"UI & accessibility","How do we teach, display and adapt information for different players?","Interface e acessibilidade","Como ensinar, exibir e adaptar a informação para públicos diferentes?"],
+  ["assets",false,"Assets & sources","What do we need after playtesting, who provides it, and on what terms?","Recursos e fontes","O que será necessário após os testes, quem fornece e em quais condições?"],
+  ["tools",false,"Tools & polish","What tools, performance targets and release checks fit the project?","Ferramentas e acabamento","Quais ferramentas, metas de desempenho e testes de entrega cabem no projeto?"]
+]

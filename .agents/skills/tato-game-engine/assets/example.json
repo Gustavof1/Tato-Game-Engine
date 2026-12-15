@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "project": "tato-short-hop-demo",
+  "language": "en",
+  "title": "Short Hop",
+  "idea": "A tiny 3D game where I can jump over a wall or take the long way around. I want both routes to feel good.",
+  "loop": [
+    "Pick a route",
+    "Jump or detour",
+    "Reach the pad",
+    "Try again"
+  ],
+  "topics": [
+    {
+      "id": "vision",
+      "core": true,
+      "label": "Player fantasy",
+      "question": "What makes the short route tempting?",
+      "proposal": "Put the goal in sight from the start. A single low wall splits the route. Jump it for a quick finish or walk around at your own pace.",
+      "why": "The player makes a choice before learning a rule. The longer path gives a missed jump a natural recovery.",
+      "alternative": "Start with a countdown. A ticking clock makes the shortcut matter, but leaves less room to explore.",
+      "test": "After one crossing, ask which route they would take next and why."
+    },
+    {
+      "id": "loop",
+      "core": true,
+      "label": "Gameplay loop",
+      "question": "What happens in the first minute?",
+      "proposal": "Move a block across a small platform. Touch the marked pad to finish. Keep the route visible and offer an instant retry.",
+      "why": "One action, one obstacle and a clear ending let us judge jump timing in a few seconds.",
+      "alternative": "String together three obstacles. This tests rhythm, but makes it harder to tell which jump caused a problem.",
+      "test": "Check that the pad responds to contact, a fall resets the stage and a retry takes one input.",
+      "references": [
+        {
+          "name": "A Short Hike",
+          "lesson": "Look at how it invites a detour. Here both paths should be visible from one fixed viewpoint."
+        }
+      ]
+    },
+    {
+      "id": "controls",
+      "core": true,
+      "label": "Platforms & controls",
+      "question": "How should the player control the jump?",
+      "proposal": "Start on Windows and Linux with a fixed, elevated camera. Map movement to WASD, arrows or the left stick. Jump with Space or A and restart with R or Y.",
+      "why": "A steady camera keeps both routes in view. Players can compare distances without turning the camera.",
+      "alternative": "Use a follow camera with right-stick rotation. It makes movement more personal but can hide the landing pad.",
+      "test": "Try the first crossing on keyboard and controller. The pad and the near edge of the wall should stay visible."
+    },
+    {
+      "id": "playtest",
+      "core": true,
+      "label": "First playtest",
+      "question": "What should we learn from the first build?",
+      "proposal": "Build one room from a block, a wall, a platform and a finish sensor. Give the player one goal in plain text. Leave out scoring, textures and sound.",
+      "why": "If the route is confusing with five simple shapes, more detail will make the cause harder to see.",
+      "alternative": "Compare two camera angles in separate builds. This gives better evidence about depth, but takes a second playtest.",
+      "test": "Let a new player try both routes without hints. Record the first hesitation, a failed jump and how they recover.",
+      "fromPlayer": "I want both routes to feel good."
+    },
+    {
+      "id": "world",
+      "core": false,
+      "label": "World & story",
+      "question": "Does the little block need a story?",
+      "proposal": "Let the block carry a last message to a beacon. In a later art pass, one light on the block could transfer to the pad on arrival.",
+      "why": "A delivery explains why the pad matters without delaying the first movement.",
+      "alternative": "Keep the world abstract. The goal is quicker to read, but there is less reason to wonder what lies beyond it.",
+      "test": "After the first delivery, ask what changed and what the player thinks they carried."
+    },
+    {
+      "id": "systems",
+      "core": false,
+      "label": "Rules & progression",
+      "question": "What makes a second attempt interesting?",
+      "proposal": "Keep one jump height and allow steering in the air. A fall immediately returns the player to the start. Later, show a personal best only after a successful crossing.",
+      "why": "A consistent jump lets the player learn distance. A personal best rewards practice without punishing an exploratory run.",
+      "alternative": "Add a charged jump. It increases control over distance and adds a timing decision before takeoff.",
+      "test": "Replay walking into the wall, jumping it, steering around it and falling off. Each should have a distinct, repeatable result."
+    },
+    {
+      "id": "art",
+      "core": false,
+      "label": "Art direction",
+      "question": "What visual language keeps the route clear?",
+      "proposal": "After the movement test, try a tabletop diorama. Borrow the strong silhouettes of cut-paper models and the limited palette of screen prints. Keep landing surfaces light and vertical edges dark.",
+      "why": "From above, a strong side face tells the player that the wall has height. The jump still reads when colors are muted.",
+      "alternative": "Use a luminous wireframe grid. It shows scale precisely, but makes the beacon compete with the floor.",
+      "test": "At a small window size and in grayscale, identify the start, wall and destination within three seconds.",
+      "palette": [
+        {
+          "hex": "#191E32",
+          "role": "Sky"
+        },
+        {
+          "hex": "#C0C8EB",
+          "role": "Stone"
+        },
+        {
+          "hex": "#FF6030",
+          "role": "Courier"
+        },
+        {
+          "hex": "#2BC59F",
+          "role": "Landing"
+        },
+        {
+          "hex": "#FFD258",
+          "role": "Signal"
+        }
+      ],
+      "references": [
+        {
+          "name": "Cut-paper dioramas",
+          "lesson": "Give every tall obstacle a darker vertical face. Keep the top edge crisp enough to aim for."
+        },
+        {
+          "name": "Three-ink posters",
+          "lesson": "Reserve the warmest color for the player, even when the scenery becomes more detailed."
+        }
+      ]
+    },
+    {
+      "id": "motion",
+      "core": false,
+      "label": "Motion & effects",
+      "question": "Which movements deserve an effect?",
+      "proposal": "Reserve a short compression for landing and a tiny ring of particles for delivery. Keep the block’s collision box fixed. Leave the camera still.",
+      "why": "Different cues distinguish a normal landing from a completed delivery. A stable horizon keeps the next jump readable.",
+      "alternative": "Use a single ripple in the pad and no airborne effects. It is calmer, with less emphasis on landing weight.",
+      "test": "Compare the same replay with effects enabled and disabled. Contact times should match and neither cue should obscure the edge."
+    },
+    {
+      "id": "audio",
+      "core": false,
+      "label": "Music & sound",
+      "question": "How will the player hear success?",
+      "proposal": "Use a soft tap on landing and a clear two-note reply at the beacon. Let a sparse marimba motif wait until the first move. Keep independent music and effects volume.",
+      "why": "The beacon answers the player even when they are looking at the block. Quiet retries keep short sessions comfortable.",
+      "alternative": "Start with environmental sound only. This gives each contact more space but removes the musical cue to begin.",
+      "test": "Repeat five attempts, then mute the game. Check that success is distinct in sound and still obvious in silence."
+    },
+    {
+      "id": "ui",
+      "core": false,
+      "label": "UI & accessibility",
+      "question": "How much information belongs on screen?",
+      "proposal": "Show a single goal and the current device’s controls. Pair the finish color change with a disappearing marker and a written result. Offer larger text and reduced motion.",
+      "why": "Text and shape carry the same information as color, so the player has more than one way to recognize success.",
+      "alternative": "Place prompts beside the block. This reduces eye movement but could hide the edge of the platform.",
+      "test": "At 1280 × 720, try larger text, muted audio and reduced motion. Verify the route, goal and retry control remain clear."
+    },
+    {
+      "id": "assets",
+      "core": false,
+      "label": "Assets & sources",
+      "question": "What should replace the blocks first?",
+      "proposal": "Once movement feels right, replace only the finish pad. Try an original low-poly beacon or a supplied model. Keep its pivot, footprint and sensor unchanged. Record its source and terms.",
+      "why": "A single swap checks the material, scale and silhouette before committing to a whole set of assets.",
+      "alternative": "Use a free modular kit after checking the item’s terms. It may save modeling time but change the scale of the world.",
+      "test": "Compare the same approach before and after the swap. The same frame should trigger delivery, and the file should appear in the credits."
+    },
+    {
+      "id": "tools",
+      "core": false,
+      "label": "Tools & polish",
+      "question": "What would make this ready to share?",
+      "proposal": "Use Tato scenes for layout, Lua for movement and Jolt for contacts. Target 60 frames per second at 1280 × 720 on the agreed test machines. Package a desktop build for each target.",
+      "why": "These tools let us tune movement without recompiling C++. A named device and resolution make performance reports useful.",
+      "alternative": "Start with a 2D overhead version. It simplifies delivery, but replaces the physical jump with a different timing problem.",
+      "test": "Measure frame times on both devices. Extract each package in a fresh folder and check startup, both routes, restart and exit."
+    }
+  ]
+}

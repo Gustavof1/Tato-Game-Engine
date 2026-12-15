@@ -111,14 +111,14 @@ Attach a `mesh` visual to import GLB or OBJ files. See the
 
 ## A prompt for an assistant
 
-> Read AGENTS.md and docs/PROJECT.md. Prototype a top-down game with a
-> fixed camera and controller support. Start with simple geometry and a
-> restart action. Keep the rules in Lua modules under assets/scripts.
-> Update the playtests, build and test with tools/tato.py, then share a
-> playable version and one design question. Save art for after feedback.
+> Read AGENTS.md and docs/PROJECT.md. I want a top-down game where I rescue
+> lost hikers with a radio. Give me an interactive HTML design review first.
+> Show how a controller would work and let me compare a fixed camera with a
+> scrolling view. After we agree on a first playtest, use simple geometry,
+> write the rules in Lua and build and test with tools/tato.py.
 
-State the target resolution, controls, camera, asset filenames, win and loss
-conditions and which platforms matter. Ask the assistant to check the spelling
+Include any fixed requirements. Use the [GDD](DESIGN.md) to explore open
+choices like controls, camera, platforms and win conditions. Check the spelling
 of every entity, path and function against the actual files. Review script
 imports and file access before running generated content.
 

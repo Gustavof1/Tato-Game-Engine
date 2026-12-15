@@ -1,11 +1,10 @@
 # From an idea to a playable game
 
 Start a game in a **copy** of the template. Give a coding assistant the
-checkout and your idea. No Tato account, specific model or editor is required.
-If the tool does not automatically load [AGENTS.md](../AGENTS.md), point
-it there and to [the brief](PROJECT.md). In a chat without filesystem access,
-share those two files, the output of `python tools/tato.py context` and the
-relevant scene or script. Review any code that will execute on your machine.
+checkout and your idea. See [assistant setup](ASSISTANTS.md) for Git,
+skill, plugin and chat options. If the tool does not automatically load
+[AGENTS.md](../AGENTS.md), point it there and to [the brief](PROJECT.md).
+Review any code that will execute on your machine.
 
 ## Start locally
 
@@ -23,20 +22,27 @@ game fork may contain its own committed content.
 
 ## A first request
 
-> Read AGENTS.md and docs/PROJECT.md. Build a small playable prototype of
-> my idea in this game checkout. Pick a reasonable camera and controls if
-> I haven't specified them. Use simple geometry or rectangles, only the
-> collisions the rules require, and a short text hint. Include a way to
-> retry. Run the checks and give me the launch command, a goal to try and
-> one question about how it plays. Wait for playtest feedback before art.
+> Read AGENTS.md and docs/PROJECT.md. I want a quiet puzzle game where I
+> guide boats through fog using bells. Show me a playable moment in an
+> interactive HTML design proposal. Compare two ways to control the bells.
+> Let me respond to each idea before you start building.
 
 Add your idea, target devices, constraints and any non-negotiable rules.
 An existing project can enter the workflow at its current phase.
 
-## 1. Decide what the first minute should reveal
+## 1. Review the game together
 
-Write one sentence each for the action, the consequence, and the design
-question in [PROJECT.md](PROJECT.md). Mark choices made without direction
+Use [Design Studio](DESIGN.md) to turn the pitch into a proposal, share
+the HTML and discuss changes. Consider the whole game, including the world,
+platforms, visuals, sound, references and production constraints. Separate
+the first playtest from later choices. A player can request revisions without
+answering every question. Revise and share again as needed.
+
+After the player requests a prototype, update [PROJECT.md](PROJECT.md)
+with the agreed scope and the questions that can wait.
+
+Write one sentence each for the action, the consequence and the design
+question. Mark choices made without direction
 as assumptions. For example, “Can a player judge a jump with a fixed camera?”
 can be answered with a block, a barrier and a landing sensor. A turn-based
 game might need just text, selectable cells and an undo action.
@@ -89,7 +95,8 @@ A request for another gameplay change keeps the project in this loop.
 
 ## 5. Add art and ship
 
-Agree on a visual direction and replace one representative placeholder first.
+Revisit the proposed visual direction with the player after the playtest.
+Replace one representative placeholder first.
 Use [the sourcing guide](ASSETS.md) to select supplied files, library assets,
 original work or an authorized third-party generator. Verify dimensions,
 collision, animation names, performance and credits before expanding the set.

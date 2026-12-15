@@ -1,0 +1,12 @@
+{
+  "name": "tato",
+  "interface": { "displayName": "Tato Game Engine" },
+  "plugins": [
+    {
+      "name": "tato-game-engine",
+      "source": { "source": "local", "path": "./.agents" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    }
+  ]
+}

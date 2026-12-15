@@ -12,6 +12,10 @@ to `out/preview.png` and exercise the renderer with temporary rigs, shapes,
 colliders and UI. This replaces the previous capture. The default suite
 skips graphics tests so it also works on a headless machine.
 
+The Python checks include [Design Studio](../docs/DESIGN.md#check-the-studio).
+Run `python -m unittest discover -s tests -p "test_design.py"` for the review
+and packaging checks alone. The optional browser checks use Playwright.
+
 Use `python tools/tato.py test --live` to include the graphics checks and
 open one short-lived window. A disposable scene exercises application
 startup, a silent audio cue, fixed updates, rendering, a transition and

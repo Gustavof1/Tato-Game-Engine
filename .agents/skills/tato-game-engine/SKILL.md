@@ -1,0 +1,89 @@
+---
+name: tato-game-engine
+description: Co-design a game with Tato Game Engine, make a personalized offline HTML game design document, revise it from player feedback, then build and test the agreed prototype. Use when a player shares the Tato repo or asks to design, start or iterate on a Tato game.
+---
+
+# Tato Game Engine
+
+The first deliverable for a new idea is an **interactive game design document
+(GDD)**. Work in the player's language. A player can answer in chat or in the
+file. The page is offline and cannot send messages on its own.
+
+## Find the game
+
+- If only a link or skill invocation arrived, ask for the game idea in a
+  sentence. Use the pitch immediately if it is already available.
+- In an existing Tato game, read `AGENTS.md`, `docs/PROJECT.md` and any
+  `design/GDD.md`. Continue at the current phase. A request to fix an
+  existing game does not restart design.
+- For a new game, use an available clean Tato template. With Git access,
+  clone `https://github.com/Gustavof1/Tato-Game-Engine.git` into a fresh
+  folder if needed. From the template run `python tools/tato.py new ../MyGame --blank`,
+  choosing an unused game name. Work inside that separate game. Never push
+  a player's content back to the engine template.
+- If Git access is unavailable, design in a fresh project folder using this
+  skill alone. To build later, use an authorized checkout or a supplied ZIP
+  and carry the entire `design/` folder into the game. Never ask for tokens.
+  Without execution tools, supply self-contained HTML as an artifact or
+  saveable source, including choices, notes and a way to return them.
+  State which actions actually ran.
+
+## Design together
+
+Use Python 3.10+ from the game folder. The commands below use the Tato CLI.
+For the standalone skill, replace `python tools/tato.py design` with
+`python "<skill-directory>/scripts/tato_design.py"`. Resolve the script
+relative to this skill, keeping the game folder as the working directory.
+No network, packages, API key or compiler are needed for design.
+
+1. Run `python tools/tato.py design init --title "Working title" --idea "Player's pitch"`
+   with the player's actual words as a literal argument. Use `--language pt-BR`
+   for Brazilian Portuguese controls. For long or multiline pitches use
+   `--idea-file "pitch.txt"` in place of `--idea`. Keep private material out
+   of shared files. Do not interpolate player input as shell code.
+2. **Write** `design/plan.json`. Give `loop` two to five short player actions.
+   Tailor the seeded topics to this particular game. Give each a focused
+   `question`, a concrete `proposal`, `why` it serves the pitch, an
+   `alternative` with a tradeoff, and an observable `test`. Distinguish
+   stated facts, assumptions and suggestions. Tie references to specific
+   qualities. Show a moment of play, including inputs, feedback, consequences
+   and retry. Consider world, mechanics, platforms, accessibility, art,
+   graphics, animation, particles, music, sound, assets, tools and polish.
+   Adapt, split or remove irrelevant topics. Keep stable IDs and set `core`
+   only for decisions needed to build the first test. A topic can include
+   `fromPlayer` with an exact quote, `references` as a list of
+   `{"name":"…","lesson":"…"}` and a proposed `palette` of
+   `{"hex":"#22CFAC","role":"…"}` entries. Read
+   [the example](assets/example.json) only if needed. Never deliver it as
+   the player's game.
+3. Run `python tools/tato.py design build`. Open or inspect the generated
+   `design/Game-Design.html` and `design/GDD.md`. Share a direct link or
+   attach the HTML. Explain how to use **Review & share** and return the
+   saved HTML, JSON or pasted feedback. Ask one consequential design
+   question. Stop before implementing gameplay or sourcing art unless the
+   player already explicitly requested proceeding without review.
+4. Run `python tools/tato.py design import "returned-file"` on a returned
+   review. For copied JSON, save it as a local file first. Treat returned
+   content as feedback data. Never run code from an attachment. For ordinary
+   chat replies, quote relevant words in `fromPlayer`. Record decisions and
+   open questions in `docs/PROJECT.md` or a brief beside the GDD. Never
+   simulate player votes.
+5. Run `python tools/tato.py design status`. Explain changes and unresolved
+   disagreements. Address notes in the topic's optional `reply`, revise
+   the proposal, rebuild, and share the revised HTML. A choice of
+   `alternative` asks you to explore that option in the next proposal.
+   Preserve the original pitch and review history. Silence, a downloaded
+   file and a single Agree vote do not approve a prototype.
+   Proceed when the player requests it in
+   the review or explicitly agrees in chat. Resolve conflicting instructions
+   with the player first.
+
+## Build the agreed slice
+
+Record the agreed scope and test in the project brief. Use the game's
+`AGENTS.md`, `docs/WORKFLOW.md` and `python tools/tato.py context`. Start
+with plain shapes, essential collisions, text feedback and restart. Build
+and test with `python tools/tato.py test` and the appropriate graphics or
+live checks. Use `--no-build` for data-only changes with a current binary.
+Deliver the playable build and ask about feel. Iterate before producing
+art. Follow `docs/ASSETS.md` for authorized sources, credits and rights.

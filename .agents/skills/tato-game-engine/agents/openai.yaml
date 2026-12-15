@@ -1,0 +1,6 @@
+interface:
+  display_name: "Tato Game Engine"
+  short_description: "Design a game together, then prototype it with Tato"
+  default_prompt: "Use $tato-game-engine to turn my game idea into an interactive design review before building a playable prototype."
+  icon_large: "./assets/tato.svg"
+  brand_color: "#FF582E"

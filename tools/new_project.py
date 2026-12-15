@@ -23,11 +23,16 @@ def blank_files() -> dict[str, str]:
         ),
         "tests/playtests.json": json.dumps(smoke, indent=2) + "\n",
         "docs/PROJECT.md": (
-            "# Project brief\n\n**Phase** — Prototype\n\n"
+            "# Project brief\n\n**Phase** — Design\n\n"
+            "Start with [Design Studio](DESIGN.md). Share the interactive GDD and discuss it\n"
+            "before gameplay work. Record the agreed scope here when moving to Prototype.\n\n"
+            "## Design decisions\n\n"
+            "- Original pitch and constraints\n- Feedback from the player\n"
+            "- Agreed first playtest\n- Open questions and deferred choices\n\n"
+            "## First playtest\n\n"
             "The [scene](../assets/scene.json) starts empty. Connect the first playable loop\n"
             "in [main.lua](../assets/scripts/main.lua) and adapt the [playtests](../tests/README.md).\n"
             "The movement example in the engine docs is reference material.\n\n"
-            "## First playtest\n\n"
             "- Action and goal\n- Controls and restart\n- Assumptions and constraints\n"
             "- One question for the player\n\n## Feedback and next change\n\n"
             "Record observations separately from decisions. Defer art until the player is ready.\n"
@@ -56,7 +61,8 @@ def create(root: Path, target: Path, blank: bool) -> None:
         raise ToolError("Cannot export the local commit. " + result.stderr.decode("utf-8", "replace")[-500:])
     overrides = blank_files() if blank else {}
     with ZipFile(BytesIO(result.stdout)) as archive:
-        required = {"tools/tato.py", "AGENTS.md", "CMakeLists.txt", "assets/scene.json", *overrides}
+        required = {"tools/tato.py", "AGENTS.md", "CMakeLists.txt", "assets/scene.json",
+                    "docs/DESIGN.md", ".agents/skills/tato-game-engine/scripts/tato_design.py", *overrides}
         if not required.issubset(archive.namelist()):
             raise ToolError("The current commit is missing Tato template files.")
         target.mkdir(parents=True, exist_ok=False)

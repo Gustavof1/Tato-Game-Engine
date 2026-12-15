@@ -1,12 +1,14 @@
 # Project brief
 
-**Phase** — Prototype
+**Phase** — Template preview
 
 **Question** — Can a first-time player understand the goal and choose a route?
 
-This is the editable brief for a game created from Tato. Replace the example
-below with the requested game. Keep it short enough for a new collaborator
-to read at the start of every session. Retain decisions that still matter.
+This example describes only the engine preview. For a new game in a separate
+checkout, start in **Design**. Follow [Design Studio](DESIGN.md) to review the
+idea together. Replace this example with the pitch, constraints, decisions,
+remaining questions and next playtest. Link the generated GDD when available.
+Keep the brief short enough to read at the beginning of each session.
 
 ## Playable now
 

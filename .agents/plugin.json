@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tato-game-engine",
+  "version": "1.0.0",
+  "description": "Co-design a game with a player in an offline interactive design document, then prototype and test it with Tato.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Tato Game Engine",
+        "shortDescription": "Review a game idea together before building it",
+        "longDescription": "Turn a pitch into an interactive game design document. Review alternatives, give feedback, agree on a first playtest and build it in a separate Tato project.",
+        "category": "Developer Tools",
+        "brandColor": "#FF582E",
+        "logo": "./skills/tato-game-engine/assets/tato.svg",
+        "defaultPrompt": [
+          "Help me design a game. Start with an interactive proposal I can review.",
+          "Update my Tato game design from my review and show me what changed."
+        ]
+      }
+    }
+  }
+}

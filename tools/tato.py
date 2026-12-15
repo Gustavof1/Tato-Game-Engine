@@ -46,7 +46,9 @@ def project_context(symbol: str | None = None) -> dict:
         "scene": SCENE, "schema": "assets/scene.schema.json", "lua": "docs/tato.lua",
         "callbacks": re.findall(r"^function (\w+\([^)]*\))", hints, re.MULTILINE),
         "timing": "Access tato inside callbacks only. update runs at 60 Hz. snapshot is simulation-only.",
-        "commands": ["doctor", "context", "new", "build", "check", "test", "run", "api", "inspect",
+        "design": {"guide": "docs/DESIGN.md", "plan": "design/plan.json", "record": "design/GDD.md",
+                   "review": "design/Game-Design.html", "exists": (ROOT / "design/plan.json").is_file()},
+        "commands": ["doctor", "context", "new", "design", "build", "check", "test", "run", "api", "inspect",
                      "model", "simulate", "capture", "package"],
         "shapes": definitions["visual"]["properties"]["shape"]["enum"],
         "colliders": definitions["collider"]["properties"]["shape"]["enum"],
@@ -155,14 +157,19 @@ def package(name: str, jobs: int, archive: bool = False) -> None:
 
 
 def main() -> int:
+    # The skill also works on its own, before a game or compiler exists.
+    if sys.argv[1:2] == ["design"]:
+        studio = ROOT / ".agents/skills/tato-game-engine/scripts/tato_design.py"
+        return subprocess.run([sys.executable, str(studio), *sys.argv[2:]], cwd=ROOT).returncode
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("design", help="co-design the game in HTML before prototyping (see design --help)")
     commands.add_parser("doctor", help="report local prerequisites without installing anything")
     context = commands.add_parser("context", help="print a compact JSON catalog without building")
     context.add_argument("symbol", nargs="?", help="one Lua function, e.g. raycast or tato.raycast")
     new = commands.add_parser("new", help="export the local template commit into a new game folder")
     new.add_argument("directory", type=Path)
-    new.add_argument("--blank", action="store_true", help="start with an empty scene and a startup test")
+    new.add_argument("--blank", action="store_true", help="start in design with an empty scene and a startup test")
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--jobs", type=int, default=DEFAULT_JOBS, help="parallel native jobs")
     iteration = argparse.ArgumentParser(add_help=False, parents=[common])
@@ -210,7 +217,9 @@ def main() -> int:
         print(json.dumps(project_context(args.symbol), separators=(",", ":")))
     elif action == "new":
         create(ROOT, args.directory, args.blank)
-        print(f"Created {args.directory.resolve()}. Open that folder and run the test command.")
+        guide = "start with AGENTS.md and python tools/tato.py design init --help" if args.blank else (
+            "read AGENTS.md and use python tools/tato.py test for the preview")
+        print(f"Created {args.directory.resolve()}. Open that folder and {guide}.")
     elif action == "package":
         package(args.name, args.jobs, args.archive)
     elif action == "build":
