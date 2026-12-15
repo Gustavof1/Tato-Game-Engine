@@ -3,8 +3,10 @@
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import tarfile
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 from tools import build, tato
 from tools.playtest import cases, compare, play
@@ -18,6 +20,17 @@ class ToolTests(unittest.TestCase):
         self.root = Path(temp.name)
         self.file = self.root / "tests/playtests.json"
         self.file.parent.mkdir()
+
+    def test_context_lookup_matches_every_declared_function(self):
+        context = tato.project_context()
+        for signature in context["bindings"] + context["callbacks"]:
+            name = signature.partition("(")[0]
+            lookup = tato.project_context(name)
+            self.assertEqual(lookup["signature"].removeprefix("tato."), signature)
+            self.assertTrue(lookup["notes"], name)
+        self.assertEqual(tato.project_context("tato.raycast"), tato.project_context("raycast"))
+        with self.assertRaisesRegex(build.ToolError, "Unknown Lua function"):
+            tato.project_context("missing_function")
 
     def test_json_rejects_lost_fields_and_nonfinite_numbers(self):
         for text in ['{"a":{"b":true,"b":false}}', '[NaN]', '[Infinity]', '[-Infinity]', '[1e9999]']:
@@ -69,6 +82,24 @@ class ToolTests(unittest.TestCase):
                 build.development(1, no_build=True)
             exe.touch()
             self.assertEqual(build.development(1, no_build=True), exe)
+
+    def test_archives_keep_the_game_folder_and_refuse_overwrite(self):
+        folder = self.root / "Game"
+        (folder / "assets").mkdir(parents=True)
+        (folder / "assets/scene.json").write_text("{}", encoding="utf-8")
+        (folder / "Game").write_bytes(b"test executable")
+        with patch.object(tato, "PRESET", "windows"):
+            with ZipFile(tato.archive_runtime(folder)) as archive:
+                self.assertEqual(archive.read("Game/assets/scene.json"), b"{}")
+                self.assertEqual(archive.read("Game/Game"), b"test executable")
+            with self.assertRaises(FileExistsError):
+                tato.archive_runtime(folder)
+        with patch.object(tato, "PRESET", "linux"):
+            with tarfile.open(tato.archive_runtime(folder)) as archive:
+                self.assertEqual(archive.getmember("Game/assets/scene.json").size, 2)
+                self.assertTrue(archive.getmember("Game/Game").isfile())
+            with self.assertRaises(FileExistsError):
+                tato.archive_runtime(folder)
 
     def test_packages_never_replace_an_existing_directory(self):
         with patch.object(tato, "ROOT", self.root), patch.object(tato, "PRESET", "linux"), \

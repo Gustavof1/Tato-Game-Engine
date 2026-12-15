@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tarfile
+from zipfile import ZIP_DEFLATED, ZipFile
 
 # Import this checkout's tools both as a script and under unittest.
 if not __package__:
@@ -21,13 +23,29 @@ from tools.project_json import load_json
 SCENE = "assets/scene.json"
 
 
-def project_context() -> dict:
+def project_context(symbol: str | None = None) -> dict:
     """Stay usable before toolchain setup. Derive the catalog from the editor hints."""
     hints = (ROOT / "docs/tato.lua").read_text(encoding="utf-8-sig")
+    if symbol:
+        # Keep the same units and return types the editor sees. A single
+        # lookup should never require reading the entire API into a chat.
+        lines = hints.splitlines()
+        for index, line in enumerate(lines):
+            match = re.fullmatch(r"function ([\w.]+)\(([^)]*)\) end", line)
+            if match and match[1] in (symbol, "tato." + symbol):
+                start = index
+                while start and lines[start - 1].startswith("---"):
+                    start -= 1
+                return {"source": "docs/tato.lua", "line": index + 1,
+                        "signature": f"{match[1]}({match[2]})",
+                        "notes": [item[3:] for item in lines[start:index]]}
+        raise ToolError(f"Unknown Lua function {symbol!r}. Use context without a name to list functions.")
     definitions = load_json(ROOT / "assets/scene.schema.json")["$defs"]
     return {
         "brief": "docs/PROJECT.md", "workflow": "AGENTS.md",
         "scene": SCENE, "schema": "assets/scene.schema.json", "lua": "docs/tato.lua",
+        "callbacks": re.findall(r"^function (\w+\([^)]*\))", hints, re.MULTILINE),
+        "timing": "Access tato inside callbacks only. update runs at 60 Hz. snapshot is simulation-only.",
         "commands": ["doctor", "context", "new", "build", "check", "test", "run", "api", "inspect",
                      "model", "simulate", "capture", "package"],
         "shapes": definitions["visual"]["properties"]["shape"]["enum"],
@@ -64,7 +82,7 @@ def native_checks(exe: Path, scene: str) -> None:
           f"{len(registered)} bindings | asset credits")
 
 
-def run_tests(exe: Path, graphics: bool) -> None:
+def run_tests(exe: Path, graphics: bool, live: bool) -> None:
     checks = cases(ROOT)
     # Even an empty game project gets one exercise of the real start/update path.
     report(ROOT, exe, "--simulate", "120", SCENE)
@@ -81,12 +99,32 @@ def run_tests(exe: Path, graphics: bool) -> None:
         sys.stdout.flush()
         result = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"],
                                 cwd=ROOT, env={**os.environ, "TATO_TEST_EXE": str(exe),
-                                               "TATO_TEST_GRAPHICS": "1" if graphics else "0"})
+                                               "TATO_TEST_GRAPHICS": "1" if graphics else "0",
+                                               "TATO_TEST_LIVE": "1" if live else "0"})
         if result.returncode:
             raise ToolError("Python checks failed.")
 
 
-def package(name: str, jobs: int) -> None:
+def archive_path(folder: Path) -> Path:
+    suffix = "-windows-x64.zip" if PRESET == "windows" else "-linux-x64.tar.gz"
+    return folder.with_name(folder.name + suffix)
+
+
+def archive_runtime(folder: Path) -> Path:
+    """Keep the complete folder together, including the Linux execute bit."""
+    output = archive_path(folder)
+    if PRESET == "windows":
+        with ZipFile(output, "x", compression=ZIP_DEFLATED) as archive:
+            for file in sorted(folder.rglob("*")):
+                if file.is_file():
+                    archive.write(file, file.relative_to(folder.parent))
+    else:
+        with tarfile.open(output, "x:gz") as archive:
+            archive.add(folder, arcname=folder.name)
+    return output
+
+
+def package(name: str, jobs: int, archive: bool = False) -> None:
     # Separate build trees keep the development shortcuts and save ID intact.
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,62}", name) or re.fullmatch(
             r"(?i:con|prn|aux|nul|com[1-9]|lpt[1-9])", name):
@@ -94,6 +132,8 @@ def package(name: str, jobs: int) -> None:
     destination = ROOT / "dist" / str(PRESET) / name
     if destination.resolve() != destination or destination.exists():
         raise ToolError(f"Already exists: {destination}. Move the previous package before installing.")
+    if archive and (archive_path(destination).exists() or archive_path(destination).is_symlink()):
+        raise ToolError(f"Move the previous archive before packaging: {archive_path(destination)}")
     static_checks()
     exe = build(jobs, package_name=name)
     native_checks(exe, SCENE)
@@ -110,13 +150,16 @@ def package(name: str, jobs: int) -> None:
     report(destination, installed, "--check-lua")
     report(destination, installed, "--simulate", "120")
     print(f"Installed and checked startup in {destination}")
+    if archive:
+        print(f"Archive: {archive_runtime(destination)}")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("doctor", help="report local prerequisites without installing anything")
-    commands.add_parser("context", help="print a compact JSON catalog without building")
+    context = commands.add_parser("context", help="print a compact JSON catalog without building")
+    context.add_argument("symbol", nargs="?", help="one Lua function, e.g. raycast or tato.raycast")
     new = commands.add_parser("new", help="export the local template commit into a new game folder")
     new.add_argument("directory", type=Path)
     new.add_argument("--blank", action="store_true", help="start with an empty scene and a startup test")
@@ -135,6 +178,8 @@ def main() -> int:
     tests = commands.add_parser("test", parents=[iteration], help="check, simulate trusted logic and run tests")
     tests.add_argument("--graphics", action="store_true",
                        help="capture the startup frame and run OpenGL tests (requires a display)")
+    tests.add_argument("--live", action="store_true",
+                       help="include graphics and a short, self-closing live window test")
     commands.add_parser("api", parents=[iteration], help="list native Lua bindings as JSON")
     inspect = commands.add_parser("inspect", parents=[iteration], help="inspect a scene without executing Lua")
     inspect.add_argument("scene", nargs="?", default=SCENE)
@@ -151,6 +196,7 @@ def main() -> int:
     sim.add_argument("--input", help="replay JSON, e.g. tests/jump.json")
     release = commands.add_parser("package", parents=[common], help="install a fresh desktop release")
     release.add_argument("name", help="portable application and save directory name")
+    release.add_argument("--archive", action="store_true", help="also create a ZIP or Linux tar.gz")
     args = parser.parse_args()
     action = args.command
     if action in ("simulate", "capture"):
@@ -161,12 +207,12 @@ def main() -> int:
     if action == "doctor":
         doctor()
     elif action == "context":
-        print(json.dumps(project_context(), separators=(",", ":")))
+        print(json.dumps(project_context(args.symbol), separators=(",", ":")))
     elif action == "new":
         create(ROOT, args.directory, args.blank)
         print(f"Created {args.directory.resolve()}. Open that folder and run the test command.")
     elif action == "package":
-        package(args.name, args.jobs)
+        package(args.name, args.jobs, args.archive)
     elif action == "build":
         print(build(args.jobs, args.configure, tuple(args.definitions)))
     elif action in ("check", "test"):
@@ -177,7 +223,7 @@ def main() -> int:
         exe = development(args.jobs, args.no_build)
         native_checks(exe, getattr(args, "scene", SCENE))
         if action == "test":
-            run_tests(exe, args.graphics)
+            run_tests(exe, args.graphics or args.live, args.live)
     else:
         exe = development(args.jobs, args.no_build)
         if action == "run":

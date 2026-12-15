@@ -5,6 +5,7 @@ with files from your project. The [build guide](../../docs/BUILD.md) covers
 setup, caching and deployment.
 
 ```sh
+python tools/tato.py context raycast
 python tools/tato.py check
 python tools/tato.py api
 python tools/tato.py inspect assets/scene.json
@@ -12,6 +13,12 @@ python tools/tato.py model assets/models/rig.glb
 ```
 
 ## Read-only inspection
+
+Before compiling, use `context` to list supported shapes, colliders,
+modules and signatures. Pass a callback or binding name such as `start`,
+`raycast` or `tato.raycast` for the exact signature, parameter annotations,
+units and returns from [the editor declarations](../../docs/tato.lua).
+The live `api` report below lists what the binary actually registered.
 
 The launcher also accepts a direct option in place of the project directory.
 It uses the current working directory as the project root and emits one JSON

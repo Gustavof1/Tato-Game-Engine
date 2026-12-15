@@ -23,14 +23,16 @@ explains what gets copied. Continue existing games in their own checkout.
 | Need | Command |
 | --- | --- |
 | Discover shapes, modules and Lua calls | `python tools/tato.py context` |
+| Get one function's parameters, units and results | `python tools/tato.py context raycast` |
 | Check prerequisites | `python tools/tato.py doctor` |
 | Incremental native build | `python tools/tato.py build` |
 | Inspect data and run quick checks | `python tools/tato.py check` |
 | Exercise trusted game logic | `python tools/tato.py test` |
 | Also test rendering with a display | `python tools/tato.py test --graphics` |
+| Include a self-closing window and scene switch | `python tools/tato.py test --live` |
 | Capture a PNG with physics outlines | `python tools/tato.py capture --colliders` |
 | Play the current checkout | `python tools/tato.py run` |
-| Stage a desktop release | `python tools/tato.py package MyGame` |
+| Stage a desktop release and archive | `python tools/tato.py package MyGame --archive` |
 
 Reuse the script and the existing build tree. For script and scene edits,
 iterate with F5 in the preview or add `--no-build` to test, simulate or
@@ -91,8 +93,9 @@ and [setup](docs/BUILD.md). Keep vendor sources separate from engine edits.
   Keep [Lua declarations](docs/tato.lua) synchronized with the
   [binding groups](source/Scripting/README.md). Use `--api` for discovery.
 - Resolve entity names again after reload or despawn. Never mutate the
-  scene list while iterating components or from worker threads. Use
-  `start` for initialization and `update(dt)` for simulation.
+  scene list while iterating components or from worker threads. The global
+  `tato` table is installed after script loading. Use it inside callbacks.
+  Initialize in `start()` and simulate in `update(dt)` at 60 Hz.
 - Add or adjust checks for the changed behavior. Review the diff for
   unrelated files. Report the tested behavior, remaining limitations and
   any design choices still open for playtesting.

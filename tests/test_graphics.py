@@ -4,7 +4,9 @@ import os
 from pathlib import Path
 import shutil
 import struct
+import subprocess
 import unittest
+import wave
 
 from test_runtime import NativeFixture, triangle_rig
 
@@ -61,3 +63,37 @@ class GraphicsTests(NativeFixture):
         error = self.rejected("--capture")
         self.assertIn("draw:", error)
         self.assertIn("invalid label", error)
+
+    @unittest.skipUnless(os.environ.get("TATO_TEST_LIVE") == "1", "test --live opens a window")
+    def test_live_scene_change_and_exit(self):
+        # Use real application startup and swaps. Preview simulation stops
+        # before a queued scene change and never initializes the audio device.
+        with wave.open(str(self.root / "assets/silence.wav"), "wb") as output:
+            output.setnchannels(1)
+            output.setsampwidth(2)
+            output.setframerate(22050)
+            output.writeframes(bytes(4410))
+        self.write("assets/sounds.json", {"sounds": {"silent": {"file": "assets/silence.wav"}}})
+        self.scene("""
+            local rendered, ticks = false, 0
+            function start()
+                local handle = tato.cue("silent")
+                if handle > 0 then tato.stop(handle) end
+            end
+            function draw() rendered = true end
+            function update()
+                ticks = ticks + 1
+                if rendered and ticks >= 6 then tato.load_scene("assets/second.json") end
+            end
+        """)
+        self.write("assets/second.json", {"entities": [], "script": "assets/scripts/second.lua"})
+        (self.scripts / "second.lua").write_text("""
+            function draw()
+                print("TATO_SECOND_FRAME_OK")
+                tato.quit()
+            end
+        """, encoding="utf-8")
+        result = subprocess.run([self.exe, "."], cwd=self.root, capture_output=True, timeout=30,
+                                encoding="utf-8", errors="replace")
+        self.assertEqual(result.returncode, 0, result.stderr[-1000:])
+        self.assertIn("TATO_SECOND_FRAME_OK", result.stdout, result.stderr[-1000:])

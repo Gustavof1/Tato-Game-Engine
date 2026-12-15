@@ -48,6 +48,7 @@ and next change so another assistant can continue the work.
 | Task | Command from the project root |
 | --- | --- |
 | Discover features, modules and Lua signatures without compiling | `python tools/tato.py context` |
+| Look up arguments and results for one Lua function | `python tools/tato.py context raycast` |
 | Build after native changes | `python tools/tato.py build` |
 | Validate JSON, credits, Lua syntax and scene references | `python tools/tato.py check` |
 | Get positions, shapes and collider dimensions | `python tools/tato.py inspect` |

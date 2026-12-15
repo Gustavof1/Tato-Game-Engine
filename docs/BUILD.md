@@ -64,6 +64,7 @@ cache for subsequent builds. The other two libraries ship as [headers](../vendor
 | Inspect scene files without executing Lua | `python tools/tato.py check` or `python tools/tato.py inspect assets/scene.json` |
 | Verify trusted behavior | [Run replays and assertions](../tests/README.md), then [capture a frame](../source/Tools/README.md#capture-a-frame). |
 | Exercise the renderer | `python tools/tato.py test --graphics` includes a PNG capture and OpenGL checks. |
+| Check live scene changes | `python tools/tato.py test --live` adds a short, self-closing window test. |
 
 Full logs are in `build-windows/logs/` or `build-linux/logs/`. Use a fresh build
 tree when switching compilers or moving a checkout. Investigate mismatches
@@ -105,12 +106,12 @@ Changing only the scene title keeps the same saves. Use an ASCII letter
 followed by letters, digits, underscores or hyphens, up to 63 characters.
 
 ```powershell
-python tools/tato.py package MyGame
+python tools/tato.py package MyGame --archive
 .\dist\windows\MyGame\MyGame.exe
 ```
 
 ```bash
-python3 tools/tato.py package MyGame
+python3 tools/tato.py package MyGame --archive
 ./dist/linux/MyGame/MyGame
 ```
 
@@ -120,6 +121,9 @@ and inspects the installed copy. It also checks shipped Lua syntax and runs
 up to 120 trusted simulation ticks from that directory. Move the previous
 package before rebuilding the same name. Existing packages are never merged.
 On Linux the installed binary is stripped. Keep the build tree for debugging.
+The optional `--archive` flag also writes `MyGame-windows-x64.zip` or
+`MyGame-linux-x64.tar.gz` alongside the game folder. Extract the entire
+archive before playing. Move previous archives before reusing the name.
 
 The `Runtime` component installs `assets/` and `shaders/` beside the
 executable, excluding Markdown and `*.schema.json` in those directories.
