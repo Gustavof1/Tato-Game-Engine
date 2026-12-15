@@ -8,6 +8,7 @@
 #include <assimp/material.h>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
+#include <cmath>
 #include <cstddef>
 #include <limits>
 #include <stdexcept>
@@ -90,8 +91,95 @@ std::unique_ptr<Part> upload(const std::vector<Vertex>& vertices,
     return part;
 }
 
+// Close the seam with the exact first position. Duplicating it at u=1
+// lets textures wrap around the surface without stretching across a face.
+Vector3 ringDirection(int index, int sides)
+{
+    const float angle = Math::TwoPi * (index % sides) / sides;
+    return {std::cos(angle), 0, std::sin(angle)};
+}
+
+void sphere(std::vector<Vertex>& vertices, std::vector<GLuint>& indices)
+{
+    constexpr int slices = 24, stacks = 12;
+    for (int row = 0; row <= stacks; ++row)
+    {
+        const float v = static_cast<float>(row) / stacks;
+        const float radius = row == 0 || row == stacks ? 0.0f : std::sin(Math::Pi * v);
+        const float height = std::cos(Math::Pi * v);
+        for (int i = 0; i <= slices; ++i)
+        {
+            const auto normal = radius * ringDirection(i, slices) + Vector3(0, height, 0);
+            vertices.push_back({0.5f * normal, normal, {static_cast<float>(i) / slices, v}});
+        }
+    }
+
+    // Neighboring rows form quads except at a pole, where only one
+    // triangle has area. Keep separate pole UVs for each longitude.
+    for (int row = 0; row < stacks; ++row)
+        for (int i = 0; i < slices; ++i)
+        {
+            const auto a = static_cast<GLuint>(row * (slices + 1) + i);
+            const auto b = a + slices + 1;
+            if (row > 0) indices.insert(indices.end(), {a, a + 1, b + 1});
+            if (row < stacks - 1) indices.insert(indices.end(), {a, b + 1, b});
+        }
+}
+
+void radialShape(Shape shape, int sides, std::vector<Vertex>& vertices, std::vector<GLuint>& indices)
+{
+    // A flat polygon and both end caps use the same fan. Give the caps
+    // independent normals and planar UVs so lighting stays sharp at the rim.
+    auto cap = [&](float y, float direction)
+    {
+        const auto center = static_cast<GLuint>(vertices.size());
+        const Vector3 normal(0, direction, 0);
+        vertices.push_back({{0, y, 0}, normal, {0.5f, 0.5f}});
+        for (int i = 0; i < sides; ++i)
+        {
+            const auto p = 0.5f * ringDirection(i, sides);
+            vertices.push_back({{p.x, y, p.z}, normal, {0.5f + p.x, 0.5f - direction * p.z}});
+            const auto a = center + 1 + i;
+            const auto b = center + 1 + (i + 1) % sides;
+            if (direction > 0) indices.insert(indices.end(), {center, b, a});
+            else indices.insert(indices.end(), {center, a, b});
+        }
+    };
+    if (shape == Shape::Polygon)
+    {
+        cap(0, 1);
+        return;
+    }
+    cap(-0.5f, -1);
+    if (shape == Shape::Cylinder) cap(0.5f, 1);
+
+    // Flat side normals make a low side count useful for prisms and
+    // pyramids. Each cone face gets a separate tip at its own UV midpoint.
+    const Vector3 up(0, 1, 0);
+    for (int i = 0; i < sides; ++i)
+    {
+        const auto first = static_cast<GLuint>(vertices.size());
+        const auto a = 0.5f * (ringDirection(i, sides) - up);
+        const auto b = 0.5f * (ringDirection(i + 1, sides) - up);
+        const auto top = shape == Shape::Cone ? 0.5f * up : a + up;
+        const auto normal = glm::normalize(glm::cross(top - a, b - a));
+        const float u0 = static_cast<float>(i) / sides;
+        const float u1 = static_cast<float>(i + 1) / sides;
+        const float topU = shape == Shape::Cone ? (u0 + u1) * 0.5f : u0;
+        vertices.push_back({a, normal, {u0, 1}});
+        vertices.push_back({top, normal, {topU, 0}});
+        vertices.push_back({b, normal, {u1, 1}});
+        indices.insert(indices.end(), {first, first + 1, first + 2});
+        if (shape == Shape::Cylinder)
+        {
+            vertices.push_back({b + up, normal, {u1, 0}});
+            indices.insert(indices.end(), {first + 2, first + 1, first + 3});
+        }
+    }
+}
+
 // A face has its own four vertices so normals stay sharp along cube edges.
-Model primitive(Shape shape)
+Model primitive(Shape shape, int sides)
 {
     std::vector<Vertex> vertices;
     std::vector<GLuint> indices;
@@ -111,7 +199,30 @@ Model primitive(Shape shape)
         face(Vector3(0), x, y, z);
     else if (shape == Shape::Plane)
         face(Vector3(0), x, -z, y);
-    else
+    else if (shape == Shape::Sphere)
+        sphere(vertices, indices);
+    else if (shape == Shape::Cylinder || shape == Shape::Cone || shape == Shape::Polygon)
+        radialShape(shape, sides, vertices, indices);
+    else if (shape == Shape::Ramp)
+    {
+        // The top lies on y=z. Reversing the side triangle order at +X
+        // keeps both ends facing out after the wedge is scaled.
+        face(Vector3(0), x, -y - z, glm::normalize(y - z));
+        face( 0.5f * z, -x, -y, z);
+        face(-0.5f * y, x, z, -y);
+        for (float sign : {-1.0f, 1.0f})
+        {
+            const auto first = static_cast<GLuint>(vertices.size());
+            const auto normal = sign * x;
+            const float u = sign > 0 ? 1.0f : 0.0f;
+            vertices.push_back({0.5f * (normal - y - z), normal, {1 - u, 1}});
+            vertices.push_back({0.5f * (normal - y + z), normal, {u, 1}});
+            vertices.push_back({0.5f * (normal + y + z), normal, {u, 0}});
+            if (sign < 0) indices.insert(indices.end(), {first, first + 1, first + 2});
+            else indices.insert(indices.end(), {first, first + 2, first + 1});
+        }
+    }
+    else if (shape == Shape::Cube)
     {
         face(-0.5f * z,  x, -y, -z);
         face( 0.5f * z, -x, -y,  z);
@@ -120,6 +231,7 @@ Model primitive(Shape shape)
         face( 0.5f * y,  x, -z,  y);
         face(-0.5f * y,  x,  z, -y);
     }
+    else throw std::runtime_error("Unknown primitive shape");
     Model result;
     result.parts.push_back(upload(vertices, indices));
     result.placements.emplace_back();
@@ -172,20 +284,22 @@ SDL_Surface* embeddedImage(const aiTexture& image)
 }
 }
 
-Resources::Resources(const fs::path& project)
-    : root(fs::canonical(project)), cube(primitive(Shape::Cube)),
-      plane(primitive(Shape::Plane)), sprite(primitive(Shape::Sprite))
+Resources::Resources(const fs::path& project) : root(fs::canonical(project))
 {
 }
 
 const Model& Resources::model(const Visual& visual)
 {
-    switch (visual.shape)
+    if (visual.shape != Shape::Mesh)
     {
-        case Shape::Cube: return cube;
-        case Shape::Plane: return plane;
-        case Shape::Sprite: return sprite;
-        case Shape::Mesh: break;
+        // Only allocate geometry requested by this scene. Instances share
+        // GPU buffers regardless of scale, tint, texture or sheet frame.
+        if (visual.usesSides() && (visual.sides < Visual::MinSides || visual.sides > Visual::MaxSides))
+            throw std::runtime_error("Expected a primitive side count from 3 to 64");
+        const auto key = std::make_pair(visual.shape, visual.usesSides() ? visual.sides : 0);
+        const auto found = primitives.find(key);
+        if (found != primitives.end()) return found->second;
+        return primitives.emplace(key, primitive(key.first, key.second)).first->second;
     }
     auto found = models.find(visual.mesh);
     if (found != models.end()) return found->second;

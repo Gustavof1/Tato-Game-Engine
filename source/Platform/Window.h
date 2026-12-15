@@ -13,8 +13,10 @@ public:
     Window(const Window&) = delete;
     Window& operator=(const Window&) = delete;
 
-    void open();
+    void open(bool hidden = false);
     void beginUI();
+    // Capture needs the composed back buffer before the presentation swap.
+    void renderUI();
     void present();
     SDL_Window* get() const { return window; }
 

@@ -1,5 +1,7 @@
 {
   "strings": {
-    "Space to lift the cube": "Espaço para levantar o cubo"
+    "Reach the yellow pad": "Chegue à plataforma amarela",
+    "Pad reached!  R to restart": "Você chegou!  R para reiniciar",
+    "WASD / arrows to move     Space to jump     R to restart": "WASD / setas para mover     Espaço para pular     R para reiniciar"
   }
 }

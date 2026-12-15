@@ -2,7 +2,7 @@
 
 namespace tato
 {
-// JSON to stdout, diagnostics in the same envelope. No window, audio,
-// game callbacks, module execution or writes to the project.
+// JSON to stdout, diagnostics in the same envelope. Only --simulate runs Lua.
+// Its Tato save slots are temporary. All commands skip window and audio setup.
 int inspect(int argc, char** argv);
 }

@@ -186,6 +186,7 @@ bool Renderer::prepare(const Visual& visual, std::string& error, Animator* anima
 }
 
 const RenderStats& Renderer::stats() const { return state->stats; }
+const Matrix4& Renderer::worldToClip() const { return state->cameraMatrix; }
 
 bool Renderer::beginShadow(const Camera& camera, const Environment& environment)
 {

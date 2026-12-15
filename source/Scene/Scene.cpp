@@ -132,16 +132,34 @@ Collider readCollider(const Json& entity, const Vector3& scale)
     return c;
 }
 
+// Share the spelling of every visual between the loader and --inspect.
+struct ShapeEntry { const char* name; Shape shape; };
+constexpr ShapeEntry shapes[] = {
+    {"cube", Shape::Cube}, {"plane", Shape::Plane}, {"mesh", Shape::Mesh},
+    {"sprite", Shape::Sprite}, {"sphere", Shape::Sphere}, {"ramp", Shape::Ramp},
+    {"cylinder", Shape::Cylinder}, {"cone", Shape::Cone}, {"polygon", Shape::Polygon}
+};
+
+Shape readShape(const std::string& name)
+{
+    for (const auto& entry : shapes)
+        if (name == entry.name) return entry.shape;
+    throw std::runtime_error("Unknown shape '" + name + "'");
+}
+
 Visual readVisual(const Json& data)
 {
-    fields(data, {"shape", "color", "mesh", "texture", "animation", "sheet"});
+    fields(data, {"shape", "color", "mesh", "texture", "animation", "sheet", "sides"});
     Visual v;
-    const auto shape = data.at("shape").get<std::string>();
-    if (shape == "cube") v.shape = Shape::Cube;
-    else if (shape == "plane") v.shape = Shape::Plane;
-    else if (shape == "mesh") v.shape = Shape::Mesh;
-    else if (shape == "sprite") v.shape = Shape::Sprite;
-    else throw std::runtime_error("Unknown shape '" + shape + "'");
+    v.shape = readShape(data.at("shape").get<std::string>());
+    if (data.contains("sides"))
+    {
+        require(v.usesSides(), "Only cylinder, cone and polygon visuals accept sides");
+        const auto& sides = data.at("sides");
+        require(sides.is_number_integer() && sides >= Visual::MinSides && sides <= Visual::MaxSides,
+                "Expected an integer side count from 3 to 64");
+        v.sides = sides.get<int>();
+    }
     v.color = vectorField(data, "color", v.color);
     v.mesh = data.value("mesh", "");
     v.texture = data.value("texture", "");
@@ -183,6 +201,13 @@ bool attach(Entity& entity, PhysicsWorld& physics, std::string& error)
     return entity.body == Body::None ||
            physics.addBody(entity.actor, entity.body == Body::Dynamic, entity.collider, error);
 }
+}
+
+const char* shapeName(Shape shape)
+{
+    for (const auto& entry : shapes)
+        if (entry.shape == shape) return entry.name;
+    throw std::runtime_error("Unknown visual shape");
 }
 
 bool relativePath(const std::filesystem::path& path)

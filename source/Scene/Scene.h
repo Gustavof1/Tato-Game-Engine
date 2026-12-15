@@ -67,4 +67,5 @@ private:
 
 bool validCamera(const Camera& camera);
 bool relativePath(const std::filesystem::path& path);
+const char* shapeName(Shape shape);
 }

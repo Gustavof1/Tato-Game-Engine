@@ -1,7 +1,9 @@
 # Authoring games with Tato
 
-A human or an AI assistant can edit every part of the project. Choose the smallest
-layer that can express the idea and keep the engine reusable for the next project.
+Start with the [playtest workflow](WORKFLOW.md) and the current
+[brief](PROJECT.md). Use untextured shapes, simple collisions and text
+while deciding how the game should play. Choose the smallest layer that can
+express the idea and keep the engine reusable for the next project.
 
 | Goal | Entry point | Feedback |
 | --- | --- | --- |
@@ -35,10 +37,10 @@ when another project can use it without knowing a character, level or game rule.
 - Open the root in a Lua Language Server editor. [The workspace config](../.luarc.json)
   resolves `require("tato.ui")` against `assets/scripts/tato/ui.lua` and includes
   the engine declarations. Never import the editor declarations at runtime.
-- Use [the inspection guide](../source/Tools/README.md) with an up-to-date binary
-  when execution is authorized. Read the schemas, actual assets and source when
-  working statically. If a file is missing, name the missing input. Keep
-  placeholder paths in documentation until real files are available.
+- Run `python tools/tato.py context` for a concise feature list. Use
+  [inspection](../source/Tools/README.md) to check real paths, clip names,
+  colliders and script registrations. Run `python tools/tato.py test` after
+  edits and keep the [playtests](../tests/README.md) aligned with the rules.
 - Keep one entry script per scene. Put each independent behavior or screen
   in a named module. Pass dependencies and state into constructors. Keep
   lasting preferences in [storage](../source/Storage/README.md) and resolve
@@ -49,8 +51,9 @@ when another project can use it without knowing a character, level or game rule.
 
 ## Add an animated model
 
-In a game repository, place a rigged GLB under `assets/models/`. Check the
-embedded clip and node names with `--inspect-model` when available. Use
+When the game is ready for art, place a [credited](ASSETS.md) rigged GLB under
+`assets/models/`. Check clip and node names with
+`python tools/tato.py model assets/models/rig.glb`. Use
 [the scene example](../source/Scene/README.md#animation-and-joint-attachments)
 to set an initial clip or attach an object to a joint. For a transition,
 call this function once when the desired animation changes.
@@ -108,11 +111,11 @@ Attach a `mesh` visual to import GLB or OBJ files. See the
 
 ## A prompt for an assistant
 
-> Read AGENTS.md, the scene schema and docs/tato.lua first. I want a top-down
-> prototype with a fixed camera and controller support. Put the rules in Lua.
-> Keep separate modules under assets/scripts and list any new engine APIs you
-> need. Preserve Windows and Linux paths. Tell me which files changed and what
-> I should see when I launch it.
+> Read AGENTS.md and docs/PROJECT.md. Prototype a top-down game with a
+> fixed camera and controller support. Start with simple geometry and a
+> restart action. Keep the rules in Lua modules under assets/scripts.
+> Update the playtests, build and test with tools/tato.py, then share a
+> playable version and one design question. Save art for after feedback.
 
 State the target resolution, controls, camera, asset filenames, win and loss
 conditions and which platforms matter. Ask the assistant to check the spelling

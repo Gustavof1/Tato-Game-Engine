@@ -2,6 +2,7 @@
 #include <SDL_keyboard.h>
 #include <SDL_mouse.h>
 #include <algorithm>
+#include <stdexcept>
 
 namespace tato
 {
@@ -9,6 +10,8 @@ Input::Input()
 {
     connectController();
 }
+
+Input::Input(Vector2 virtualSize) : drawable(virtualSize) {}
 
 Input::~Input()
 {
@@ -117,20 +120,59 @@ void Input::finishTick()
     pending = {};
 }
 
+namespace
+{
+// Decode both physical queries and recorded buttons through SDL's name tables.
+// For a valid key exactly one of these fields identifies an input.
+struct Button
+{
+    SDL_Scancode code = SDL_SCANCODE_UNKNOWN;
+    SDL_GameControllerButton pad = SDL_CONTROLLER_BUTTON_INVALID;
+    Uint32 mask = 0;
+};
+
+Button decode(const char* key)
+{
+    Button button;
+    if (!key || !*key) return button;
+    // Keep the public left/right/middle order independent of SDL's IDs.
+    if (SDL_strcasecmp(key, "Mouse1") == 0) button.mask = SDL_BUTTON_LMASK;
+    else if (SDL_strcasecmp(key, "Mouse2") == 0) button.mask = SDL_BUTTON_RMASK;
+    else if (SDL_strcasecmp(key, "Mouse3") == 0) button.mask = SDL_BUTTON_MMASK;
+    else if (SDL_strncasecmp(key, "Pad:", 4) == 0)
+        button.pad = SDL_GameControllerGetButtonFromString(key + 4);
+    else button.code = SDL_GetScancodeFromName(key);
+    return button;
+}
+}
+
 bool Input::Buttons::test(const char* key) const
 {
-    if (!key || !*key) return false;
-    // Keep the public left/right/middle order independent of SDL's IDs.
-    if (SDL_strcasecmp(key, "Mouse1") == 0) return (mouseMask & SDL_BUTTON_LMASK) != 0;
-    if (SDL_strcasecmp(key, "Mouse2") == 0) return (mouseMask & SDL_BUTTON_RMASK) != 0;
-    if (SDL_strcasecmp(key, "Mouse3") == 0) return (mouseMask & SDL_BUTTON_MMASK) != 0;
-    if (SDL_strncasecmp(key, "Pad:", 4) == 0)
+    const auto button = decode(key);
+    if (button.mask) return (mouseMask & button.mask) != 0;
+    if (button.pad >= 0 && button.pad < SDL_CONTROLLER_BUTTON_MAX) return pad[button.pad];
+    return button.code > SDL_SCANCODE_UNKNOWN && button.code < SDL_NUM_SCANCODES && keys[button.code];
+}
+
+void Input::replay(const std::vector<std::string>& buttons, Vector2 mousePosition, const Axes& values)
+{
+    Buttons next;
+    for (const auto& name : buttons)
     {
-        const auto button = SDL_GameControllerGetButtonFromString(key + 4);
-        return button >= 0 && button < SDL_CONTROLLER_BUTTON_MAX && pad[button];
+        const auto button = decode(name.c_str());
+        if (name.find('\0') != std::string::npos) throw std::invalid_argument("Invalid button name");
+        if (button.mask) next.mouseMask |= button.mask;
+        else if (button.pad >= 0 && button.pad < SDL_CONTROLLER_BUTTON_MAX) next.pad[button.pad] = 1;
+        else if (button.code > SDL_SCANCODE_UNKNOWN && button.code < SDL_NUM_SCANCODES)
+            next.keys[button.code] = 1;
+        else throw std::invalid_argument("Unknown button '" + name + "'");
     }
-    const auto code = SDL_GetScancodeFromName(key);
-    return code > SDL_SCANCODE_UNKNOWN && code < SDL_NUM_SCANCODES && keys[code];
+    for (size_t i = 0; i < next.keys.size(); ++i) pending.keys[i] = next.keys[i] && !held.keys[i];
+    for (size_t i = 0; i < next.pad.size(); ++i) pending.pad[i] = next.pad[i] && !held.pad[i];
+    pending.mouseMask = next.mouseMask & ~held.mouseMask;
+    held = next;
+    cursor = mousePosition;
+    axes = values;
 }
 
 bool Input::down(const char* key) const

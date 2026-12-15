@@ -17,6 +17,11 @@ draws its own tools and swaps the window after `end`.
 | --- | --- |
 | `Cube` | Centered unit box with a separate normal and UV square for each face |
 | `Plane` | Centered unit square in XZ, lit from the +Y side |
+| `Sphere` | Radius 0.5 with smooth normals, 24 longitude slices and 12 latitude bands |
+| `Ramp` | Unit wedge. The slope rises from the low end at −Z to the high end at +Z |
+| `Cylinder` | Faceted prism along Y with radius 0.5 and height 1 |
+| `Cone` | Faceted pyramid from a base at Y = −0.5 to a tip at Y = 0.5, base radius 0.5 |
+| `Polygon` | Regular XZ polygon centered at the origin with radius 0.5, lit from +Y |
 | `Mesh` | Rigid or skinned triangle model in authored units, transformed about its authored origin |
 | `Sprite` | Centered XY quad with a pixel-space transform, drawn in submission order |
 
@@ -26,6 +31,21 @@ sets the visible height in world units. Otherwise the camera uses a vertical
 pixel is (0, 0), with +Y down. Position (80, 40) and scale (160, 80, 1) put
 a 160 by 80 rectangle against that corner. Use a white tint for an unmodified
 sprite image or omit the texture for a solid rectangle.
+
+## Graybox geometry
+
+For `Cylinder`, `Cone` and `Polygon`, set `Visual::sides` to an integer
+from 3 to 64 (default 24). The first corner lies on +X. Radius is measured
+to a corner, so the distance across flats depends on the side count.
+The side faces of a cone or cylinder share one wrap of the image. Their
+flat caps use planar UVs. The sphere has a texture seam along +X.
+
+[Resources.cpp](Resources.cpp) creates one GPU model per requested shape
+and side count. The cache is local to the renderer and resets on F5.
+Bounds are measured from the generated vertices. Scale, position, tint,
+texture and sheet animation remain per instance. The visual shape never
+selects a physics shape. See [graybox examples](../Scene/README.md#graybox-prototypes)
+for matching a sphere or slope with a simple collider.
 
 ## Model and image import
 

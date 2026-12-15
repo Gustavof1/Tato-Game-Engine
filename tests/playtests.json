@@ -1,0 +1,39 @@
+[
+  {
+    "name": "Floor supports the resting cube",
+    "ticks": 60,
+    "tolerance": 0.035,
+    "expect": { "entities": { "preview": { "position": [-2.6, 0.4, 0] }, "marker": { "visible": true } } }
+  },
+  {
+    "name": "The barrier stops walking",
+    "ticks": 105,
+    "input": "tests/walk.json",
+    "tolerance": 0.05,
+    "expect": { "state": { "reached": false }, "entities": { "preview": { "position": [-0.625, 0.4, 0] }, "marker": { "visible": true } } }
+  },
+  {
+    "name": "Jump clears the barrier and activates the pad",
+    "ticks": 132,
+    "input": "tests/jump.json",
+    "expect": { "state": { "reached": true }, "entities": { "marker": { "visible": false } } }
+  },
+  {
+    "name": "A controller can steer around the barrier without jumping",
+    "ticks": 185,
+    "input": "tests/controller.json",
+    "expect": { "state": { "reached": true }, "entities": { "marker": { "visible": false } } }
+  },
+  {
+    "name": "Falling off the surface restarts the scene",
+    "ticks": 180,
+    "input": "tests/fall.json",
+    "expect": { "nextScene": "assets/scene.json", "state": { "reached": false } }
+  },
+  {
+    "name": "Restart queues a fresh scene",
+    "ticks": 20,
+    "input": "tests/restart.json",
+    "expect": { "ticks": 5, "nextScene": "assets/scene.json" }
+  }
+]

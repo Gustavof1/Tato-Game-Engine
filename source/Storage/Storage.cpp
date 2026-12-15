@@ -23,10 +23,9 @@ namespace fs = std::filesystem;
 // Serialize backups and replacements across Storage instances in this process.
 std::mutex slotMutex;
 
-std::optional<fs::path> slotFile(const std::string& slot)
+std::optional<std::string> slotName(const std::string& slot)
 {
-    // Normalize case on both platforms. A prefix also prevents device names
-    // such as CON from being interpreted specially on Windows.
+    // Normalize case on both platforms and in the temporary slot store.
     if (slot.empty() || slot.size() > Storage::MaxSlotLength) return std::nullopt;
     auto name = slot;
     for (auto& c : name)
@@ -36,6 +35,11 @@ std::optional<fs::path> slotFile(const std::string& slot)
             return std::nullopt;
     }
 
+    return name;
+}
+
+std::optional<fs::path> slotFile(const std::string& name)
+{
     // SDL2 selects the platform's per-user data directory. Use a stable
     // build-time identifier so a translated window title cannot move saves.
     constexpr std::string_view app = TATO_APP_NAME;
@@ -44,6 +48,7 @@ std::optional<fs::path> slotFile(const std::string& slot)
         return std::nullopt;
     std::unique_ptr<char, decltype(&SDL_free)> root(SDL_GetPrefPath("Tato", app.data()), SDL_free);
     if (!root) return std::nullopt;
+    // A prefix prevents device names like CON from being special on Windows.
     return fs::u8path(root.get()) / ("slot-" + name + ".dat");
 }
 
@@ -110,13 +115,28 @@ bool publish(const fs::path& destination, const std::string& text)
 }
 }
 
+Storage Storage::temporary()
+{
+    Storage storage;
+    storage.memory.emplace();
+    return storage;
+}
+
 bool Storage::save(const std::string& slot, const std::string& text)
 {
     if (text.size() > MaxBytes) return false;
     std::lock_guard<std::mutex> lock(slotMutex);
     try
     {
-        const auto path = slotFile(slot);
+        const auto name = slotName(slot);
+        if (!name) return false;
+        // SDL_GetPrefPath can create a directory, so return before resolving it.
+        if (memory)
+        {
+            (*memory)[*name] = text;
+            return true;
+        }
+        const auto path = slotFile(*name);
         if (!path) return false;
         // Never rotate corrupt data over the last usable backup. A failed
         // backup update leaves the primary untouched.
@@ -138,7 +158,15 @@ std::optional<std::string> Storage::load(const std::string& slot) const
     std::lock_guard<std::mutex> lock(slotMutex);
     try
     {
-        const auto path = slotFile(slot);
+        const auto name = slotName(slot);
+        if (!name) return std::nullopt;
+        if (memory)
+        {
+            const auto found = memory->find(*name);
+            if (found == memory->end()) return std::nullopt;
+            return found->second;
+        }
+        const auto path = slotFile(*name);
         if (!path) return std::nullopt;
         if (auto text = readSlot(*path)) return text;
         auto backup = *path;

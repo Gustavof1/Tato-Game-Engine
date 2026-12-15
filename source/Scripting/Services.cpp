@@ -50,6 +50,7 @@ const luaL_Reg services[] = {
     }},
     {"rect", [](lua_State* L) {
         host(L); // Reject finalizers after the scene has been detached.
+        if (!ImGui::GetCurrentContext()) return 0; // Headless logic checks have no UI.
         // Match the pixel origin of text(), mouse() and projected labels.
         const auto scale = ImGui::GetIO().DisplayFramebufferScale;
         if (scale.x <= 0 || scale.y <= 0) return 0;

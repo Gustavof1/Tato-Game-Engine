@@ -1,0 +1,5 @@
+[
+  { "tick": 25, "down": ["Right", "Space"] },
+  { "tick": 26, "down": ["Right"] },
+  { "tick": 103, "down": [] }
+]

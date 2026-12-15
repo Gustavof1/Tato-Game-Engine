@@ -241,7 +241,7 @@
           "required": ["visual"],
           "properties": {
             "body": { "const": "none" },
-            "visual": { "type": "object", "properties": { "shape": { "enum": ["mesh", "cube", "plane"] } } }
+            "visual": { "type": "object", "properties": { "shape": { "not": { "const": "sprite" } } } }
           }
         }
       },
@@ -287,7 +287,17 @@
       "additionalProperties": false,
       "required": ["shape"],
       "properties": {
-        "shape": { "enum": ["cube", "plane", "mesh", "sprite"] },
+        "shape": {
+          "enum": ["cube", "plane", "sphere", "ramp", "cylinder", "cone", "polygon", "mesh", "sprite"],
+          "description": "Visual geometry. A physics body uses an independent collider."
+        },
+        "sides": {
+          "type": "integer",
+          "description": "Number of sides around a cylinder, cone or flat XZ polygon.",
+          "minimum": 3,
+          "maximum": 64,
+          "default": 24
+        },
         "color": {
           "description": "RGBA tint multiplied by the material and texture. Channels normally range from 0 to 1.",
           "type": "array",
@@ -305,6 +315,7 @@
         }
       },
       "dependentSchemas": {
+        "sides": { "properties": { "shape": { "enum": ["cylinder", "cone", "polygon"] } } },
         "sheet": { "required": ["texture"], "properties": { "texture": { "$ref": "#/$defs/path" } } }
       },
       "if": { "properties": { "shape": { "const": "mesh" } } },

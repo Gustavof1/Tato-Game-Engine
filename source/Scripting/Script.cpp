@@ -5,6 +5,7 @@
 #include <lua.hpp>
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
@@ -212,6 +213,7 @@ const luaL_Reg api[] = {
     }},
     {"text", [](lua_State* L) {
         host(L); // Reject finalizers after the scene has been detached.
+        if (!ImGui::GetCurrentContext()) return 0; // Headless logic checks have no UI.
         const auto& io = ImGui::GetIO();
         if (io.DisplayFramebufferScale.x <= 0 || io.DisplayFramebufferScale.y <= 0) return 0;
         const auto x = number(L, 1) / io.DisplayFramebufferScale.x;
@@ -234,9 +236,26 @@ const luaL_Reg* const groups[] = {api, motion, services};
 std::string stackError(lua_State* L)
 {
     const char* message = lua_tostring(L, -1);
-    std::string result = message ? message : "Lua raised a non-string error";
+    std::string result = message && *message ? message : "Lua raised an error without a message";
     lua_pop(L, 1);
     return result;
+}
+
+// Preserve stdout for the launcher's JSON, including during top-level imports.
+// Standard Lua print writes directly to stdout independently of io.output.
+int diagnosticPrint(lua_State* L)
+{
+    const int count = lua_gettop(L);
+    for (int i = 1; i <= count; ++i)
+    {
+        size_t size = 0;
+        const char* text = luaL_tolstring(L, i, &size);
+        if (i > 1) std::fputc('\t', stderr);
+        std::fwrite(text, 1, size, stderr);
+        lua_pop(L, 1);
+    }
+    std::fputc('\n', stderr);
+    return 0;
 }
 }
 
@@ -258,7 +277,7 @@ void Script::close()
     state = nullptr;
 }
 
-void Script::load(const std::filesystem::path& root, const std::string& file)
+void Script::load(const std::filesystem::path& root, const std::string& file, bool reserveStdout)
 {
     close();
     failure.clear();
@@ -266,6 +285,18 @@ void Script::load(const std::filesystem::path& root, const std::string& file)
     state = luaL_newstate();
     if (!state) throw std::runtime_error("Failed to create Lua state");
     luaL_openlibs(state);
+    if (reserveStdout)
+    {
+        lua_pushcfunction(state, lua_api::diagnosticPrint);
+        lua_setglobal(state, "print");
+        lua_getglobal(state, "io");
+        lua_getfield(state, -1, "stderr");
+        lua_setfield(state, -2, "stdout");
+        lua_getfield(state, -1, "output");
+        lua_getfield(state, -2, "stderr");
+        lua_call(state, 1, 0);
+        lua_pop(state, 1);
+    }
     // Trusted local scripts can share modules regardless of the launch folder.
     lua_getglobal(state, "package");
     const auto modules = (root / "assets/scripts/?.lua").generic_u8string();
@@ -319,6 +350,47 @@ void Script::start(Context& context)
 
 void Script::update(float dt) { call("update", &dt); }
 void Script::draw() { call("draw"); }
+
+std::map<std::string, Script::Value> Script::snapshot()
+{
+    std::map<std::string, Value> result;
+    if (!state) return result;
+    // Balance the VM even if a game exports a field we cannot serialize.
+    struct StackGuard
+    {
+        lua_State* vm;
+        int top;
+        ~StackGuard() { lua_settop(vm, top); }
+    } guard{state, lua_gettop(state)};
+
+    lua_getglobal(state, "snapshot");
+    if (lua_isnil(state, -1)) return result;
+    if (!lua_isfunction(state, -1)) throw std::runtime_error("snapshot must be a Lua function");
+    if (lua_pcall(state, 0, 1, 0) != LUA_OK)
+        throw std::runtime_error("snapshot: " + lua_api::stackError(state));
+    if (!lua_istable(state, -1)) throw std::runtime_error("snapshot must return a table");
+
+    // A flat set of scalar values keeps output small, avoids cycles, and
+    // lets game authors decide which state is meaningful to a playtest.
+    lua_pushnil(state);
+    while (lua_next(state, -2))
+    {
+        if (lua_type(state, -2) != LUA_TSTRING || lua_rawlen(state, -2) == 0)
+            throw std::runtime_error("snapshot keys must be nonempty strings");
+        std::string key(lua_tostring(state, -2), lua_rawlen(state, -2));
+        const int type = lua_type(state, -1);
+        if (type == LUA_TBOOLEAN) result[key] = lua_toboolean(state, -1) != 0;
+        else if (type == LUA_TSTRING)
+            result[key] = std::string(lua_tostring(state, -1), lua_rawlen(state, -1));
+        else if (lua_isinteger(state, -1))
+            result[key] = static_cast<std::int64_t>(lua_tointeger(state, -1));
+        else if (type == LUA_TNUMBER && std::isfinite(lua_tonumber(state, -1)))
+            result[key] = static_cast<double>(lua_tonumber(state, -1));
+        else throw std::runtime_error("snapshot." + key + " needs a boolean, finite number or string");
+        lua_pop(state, 1);
+    }
+    return result;
+}
 
 void Script::call(const char* name, const float* dt)
 {

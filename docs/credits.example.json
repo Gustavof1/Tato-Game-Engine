@@ -1,0 +1,13 @@
+{
+  "$schema": "../docs/credits.schema.json",
+  "assets": [
+    {
+      "files": ["assets/models/fixture.gltf", "assets/models/fixture.bin", "assets/images/fixture.png"],
+      "origin": "library",
+      "source": "Example creator, Fixture Kit, https://example.org/fixture",
+      "rights": "Replace with the applicable license, version and terms URL",
+      "attribution": "Replace with the exact credit required by the creator",
+      "notes": "Converted to glTF. The mesh, buffer and texture share one source."
+    }
+  ]
+}

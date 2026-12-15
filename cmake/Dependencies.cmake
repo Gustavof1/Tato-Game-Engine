@@ -2,6 +2,12 @@
 # extraction into the build tree. The host supplies OpenGL and threading.
 include(FetchContent)
 
+# All nine archives have distinct filenames. The CLI shares downloads
+# across development and packaging builds. CMake verifies URL_HASH before
+# reuse and extracts a separate working copy into each build directory.
+set(TATO_DOWNLOAD_DIR "${CMAKE_CURRENT_BINARY_DIR}/downloads" CACHE PATH
+    "Location for Tato's checksum-verified dependency archives")
+
 # Scope upstream build options here so a game including Tato can still set
 # its own library defaults. Expose the source paths for packaging notices.
 block(PROPAGATE sdl2_SOURCE_DIR sdl2_image_SOURCE_DIR assimp_SOURCE_DIR jolt_SOURCE_DIR)
@@ -19,6 +25,7 @@ block(PROPAGATE sdl2_SOURCE_DIR sdl2_image_SOURCE_DIR assimp_SOURCE_DIR jolt_SOU
     set(SDL2_DISABLE_SDL2MAIN ON)
     FetchContent_Declare(sdl2
         URL https://github.com/libsdl-org/SDL/releases/download/release-2.32.2/SDL2-2.32.2.tar.gz
+        DOWNLOAD_DIR "${TATO_DOWNLOAD_DIR}"
         URL_HASH SHA256=C5F30C427FD8107EE4A400C84D4447DD211352512EAF0B6E89CC6A50A2821922
         EXCLUDE_FROM_ALL)
     FetchContent_MakeAvailable(sdl2)
@@ -31,7 +38,8 @@ block(PROPAGATE sdl2_SOURCE_DIR sdl2_image_SOURCE_DIR assimp_SOURCE_DIR jolt_SOU
     set(SDL2IMAGE_BACKEND_WIC OFF)
     set(SDL2IMAGE_PNG ON)
     set(SDL2IMAGE_JPG ON)
-    set(SDL2IMAGE_PNG_SAVE OFF)
+    # SDL_image uses its bundled miniz for portable capture output.
+    set(SDL2IMAGE_PNG_SAVE ON)
     set(SDL2IMAGE_JPG_SAVE OFF)
     set(SDL2IMAGE_TIF OFF)
     set(SDL2IMAGE_WEBP OFF)
@@ -42,6 +50,7 @@ block(PROPAGATE sdl2_SOURCE_DIR sdl2_image_SOURCE_DIR assimp_SOURCE_DIR jolt_SOU
     set(SDL2IMAGE_INSTALL OFF)
     FetchContent_Declare(sdl2_image
         URL https://github.com/libsdl-org/SDL_image/releases/download/release-2.8.8/SDL2_image-2.8.8.tar.gz
+        DOWNLOAD_DIR "${TATO_DOWNLOAD_DIR}"
         URL_HASH SHA256=2213B56FDAFF2220D0E38C8E420CBE1A83C87374190CBA8C70AF2156097CE30A
         EXCLUDE_FROM_ALL)
     FetchContent_MakeAvailable(sdl2_image)
@@ -66,6 +75,7 @@ block(PROPAGATE sdl2_SOURCE_DIR sdl2_image_SOURCE_DIR assimp_SOURCE_DIR jolt_SOU
     set(USE_STATIC_CRT OFF)
     FetchContent_Declare(assimp
         URL https://github.com/assimp/assimp/archive/refs/tags/v6.0.5.tar.gz
+        DOWNLOAD_DIR "${TATO_DOWNLOAD_DIR}"
         URL_HASH SHA256=EDF3749559C2B7D1F758FFB66FC5BEC62186221E623B7F2E8969F17EE46ECB6F
         PATCH_COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_LIST_DIR}/AssimpSkin.cmake"
         EXCLUDE_FROM_ALL)
@@ -79,6 +89,7 @@ block(PROPAGATE sdl2_SOURCE_DIR sdl2_image_SOURCE_DIR assimp_SOURCE_DIR jolt_SOU
     set(ozz_build_msvc_rt_dll ON)
     FetchContent_Declare(ozz
         URL https://github.com/guillaumeblanc/ozz-animation/archive/refs/tags/0.15.0.tar.gz
+        DOWNLOAD_DIR "${TATO_DOWNLOAD_DIR}"
         URL_HASH SHA256=9E84C87BCBC9DC57FE028E64C9D0344972E88841DF138E2519E0A8970C5AFDE1
         EXCLUDE_FROM_ALL)
     FetchContent_MakeAvailable(ozz)
@@ -110,6 +121,7 @@ block(PROPAGATE sdl2_SOURCE_DIR sdl2_image_SOURCE_DIR assimp_SOURCE_DIR jolt_SOU
     set(JPH_ENABLE_VULKAN OFF)
     FetchContent_Declare(jolt
         URL https://github.com/jrouwe/JoltPhysics/archive/refs/tags/v5.3.0.tar.gz
+        DOWNLOAD_DIR "${TATO_DOWNLOAD_DIR}"
         URL_HASH SHA256=E7F9621E480646C434150E1FBE3A9410F4EC4B04FFE54791E0678326B741B918
         SOURCE_SUBDIR Build
         EXCLUDE_FROM_ALL)
@@ -120,21 +132,25 @@ endblock()
 # FetchContent download only. The targets below select the files Tato uses.
 FetchContent_Declare(glew
     URL https://github.com/nigels-com/glew/releases/download/glew-2.2.0/glew-2.2.0.tgz
+    DOWNLOAD_DIR "${TATO_DOWNLOAD_DIR}"
     URL_HASH SHA256=D4FC82893CFB00109578D0A1A2337FB8CA335B3CECCF97B97E5CC7F08E4353E1
     SOURCE_SUBDIR tato_download_only
     EXCLUDE_FROM_ALL)
 FetchContent_Declare(glm
     URL https://github.com/g-truc/glm/archive/refs/tags/1.0.1.tar.gz
+    DOWNLOAD_DIR "${TATO_DOWNLOAD_DIR}"
     URL_HASH SHA256=9F3174561FD26904B23F0DB5E560971CBF9B3CBDA0B280F04D5C379D03BF234C
     SOURCE_SUBDIR tato_download_only
     EXCLUDE_FROM_ALL)
 FetchContent_Declare(lua
     URL https://www.lua.org/ftp/lua-5.4.7.tar.gz
+    DOWNLOAD_DIR "${TATO_DOWNLOAD_DIR}"
     URL_HASH SHA256=9FBF5E28EF86C69858F6D3D34ECCC32E911C1A28B4120FF3E84AAA70CFBF1E30
     SOURCE_SUBDIR tato_download_only
     EXCLUDE_FROM_ALL)
 FetchContent_Declare(imgui
     URL https://github.com/ocornut/imgui/archive/refs/tags/v1.91.8.tar.gz
+    DOWNLOAD_DIR "${TATO_DOWNLOAD_DIR}"
     URL_HASH SHA256=DB3A2E02BFD6C269ADF0968950573053D002F40BDFB9EF2E4A90BCE804B0F286
     SOURCE_SUBDIR tato_download_only
     EXCLUDE_FROM_ALL)

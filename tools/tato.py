@@ -1,0 +1,211 @@
+"""One stable command for game authors and coding agents on either desktop preset."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+# Import this checkout's tools both as a script and under unittest.
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from tools.asset_manifest import check_assets
+from tools.build import DEFAULT_JOBS, PRESET, ROOT, ToolError, build, development, doctor, find_cmake, logged
+from tools.new_project import create
+from tools.playtest import cases, play, report
+from tools.project_json import load_json
+
+SCENE = "assets/scene.json"
+
+
+def project_context() -> dict:
+    """Stay usable before toolchain setup. Derive the catalog from the editor hints."""
+    hints = (ROOT / "docs/tato.lua").read_text(encoding="utf-8-sig")
+    definitions = load_json(ROOT / "assets/scene.schema.json")["$defs"]
+    return {
+        "brief": "docs/PROJECT.md", "workflow": "AGENTS.md",
+        "scene": SCENE, "schema": "assets/scene.schema.json", "lua": "docs/tato.lua",
+        "commands": ["doctor", "context", "new", "build", "check", "test", "run", "api", "inspect",
+                     "model", "simulate", "capture", "package"],
+        "shapes": definitions["visual"]["properties"]["shape"]["enum"],
+        "colliders": definitions["collider"]["properties"]["shape"]["enum"],
+        "modules": sorted("tato." + p.stem for p in (ROOT / "assets/scripts/tato").glob("*.lua")),
+        "bindings": re.findall(r"^function tato\.(\w+\([^)]*\))", hints, re.MULTILINE),
+    }
+
+
+def static_checks() -> None:
+    errors = check_assets(ROOT)
+    if errors:
+        raise ToolError("\n".join(errors[:10]) + f"\n{len(errors)} asset issue(s). See docs/ASSETS.md.")
+    # Catch invalid JSON even for scenes other than the active one. Native
+    # inspection below owns semantic checks, so there is no second scene parser.
+    for file in sorted((ROOT / "assets").rglob("*.json")):
+        try:
+            load_json(file)
+        except ValueError as error:
+            raise ToolError(f"{file.relative_to(ROOT)}: {error}") from error
+    if not (ROOT / SCENE).is_file():
+        raise ToolError(f"Missing startup scene {SCENE}")
+
+
+def native_checks(exe: Path, scene: str) -> None:
+    declared = [entry.partition("(")[0] for entry in project_context()["bindings"]]
+    registered = report(ROOT, exe, "--api")["functions"]
+    if sorted(declared) != sorted(registered) or len(set(registered)) != len(registered):
+        mismatch = sorted(set(declared).symmetric_difference(registered))
+        raise ToolError(f"Update Lua declarations or remove duplicate registrations. Differences: {mismatch}")
+    scripts = report(ROOT, exe, "--check-lua")["scripts"]
+    metadata = report(ROOT, exe, "--inspect", scene)
+    print(f"OK  {scene} | {len(metadata['entities'])} entities | {scripts} scripts | "
+          f"{len(registered)} bindings | asset credits")
+
+
+def run_tests(exe: Path, graphics: bool) -> None:
+    checks = cases(ROOT)
+    # Even an empty game project gets one exercise of the real start/update path.
+    report(ROOT, exe, "--simulate", "120", SCENE)
+    print("OK  startup and up to 120 simulation ticks")
+    for case in checks:
+        play(ROOT, exe, case)
+        print("OK  " + case["name"])
+    if graphics:
+        frame = report(ROOT, exe, "--capture")
+        print(f"OK  rendered {frame['width']} x {frame['height']} to {frame['path']}")
+    if (ROOT / "tests").is_dir():
+        # Each engine fixture launches this exact executable in its own
+        # temporary project. There is no second build or global test install.
+        sys.stdout.flush()
+        result = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"],
+                                cwd=ROOT, env={**os.environ, "TATO_TEST_EXE": str(exe),
+                                               "TATO_TEST_GRAPHICS": "1" if graphics else "0"})
+        if result.returncode:
+            raise ToolError("Python checks failed.")
+
+
+def package(name: str, jobs: int) -> None:
+    # Separate build trees keep the development shortcuts and save ID intact.
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,62}", name) or re.fullmatch(
+            r"(?i:con|prn|aux|nul|com[1-9]|lpt[1-9])", name):
+        raise ToolError("Choose a portable application name, e.g. MyGame.")
+    destination = ROOT / "dist" / str(PRESET) / name
+    if destination.resolve() != destination or destination.exists():
+        raise ToolError(f"Already exists: {destination}. Move the previous package before installing.")
+    static_checks()
+    exe = build(jobs, package_name=name)
+    native_checks(exe, SCENE)
+    folder = ROOT / f"build-{PRESET}-package"
+    install = [find_cmake(), "--install", str(folder), "--config", "Release",
+               "--component", "Runtime", "--prefix", str(destination)]
+    if PRESET == "linux":
+        install.append("--strip")  # Retain debug information in the build tree only.
+    logged(install, folder / "logs/install.log")
+    # Start the installed scripts from their own directory. Imports that
+    # accidentally depend on unshipped files should fail here, before delivery.
+    installed = destination / exe.name
+    report(destination, installed, "--inspect")
+    report(destination, installed, "--check-lua")
+    report(destination, installed, "--simulate", "120")
+    print(f"Installed and checked startup in {destination}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("doctor", help="report local prerequisites without installing anything")
+    commands.add_parser("context", help="print a compact JSON catalog without building")
+    new = commands.add_parser("new", help="export the local template commit into a new game folder")
+    new.add_argument("directory", type=Path)
+    new.add_argument("--blank", action="store_true", help="start with an empty scene and a startup test")
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--jobs", type=int, default=DEFAULT_JOBS, help="parallel native jobs")
+    iteration = argparse.ArgumentParser(add_help=False, parents=[common])
+    iteration.add_argument("--no-build", action="store_true",
+                           help="reuse an existing executable after data-only changes")
+    native = commands.add_parser("build", parents=[common], help="incrementally compile the game")
+    native.add_argument("--configure", action="store_true", help="refresh cached configure options")
+    native.add_argument("-D", dest="definitions", action="append", default=[], metavar="KEY=VALUE")
+    commands.add_parser("run", parents=[iteration], help="build and launch the current checkout")
+    check = commands.add_parser("check", parents=[iteration], help="check assets, Lua, bindings and scene")
+    check.add_argument("--static", action="store_true", help="JSON and asset checks only, no compiler")
+    check.add_argument("--scene", default=SCENE)
+    tests = commands.add_parser("test", parents=[iteration], help="check, simulate trusted logic and run tests")
+    tests.add_argument("--graphics", action="store_true",
+                       help="capture the startup frame and run OpenGL tests (requires a display)")
+    commands.add_parser("api", parents=[iteration], help="list native Lua bindings as JSON")
+    inspect = commands.add_parser("inspect", parents=[iteration], help="inspect a scene without executing Lua")
+    inspect.add_argument("scene", nargs="?", default=SCENE)
+    capture = commands.add_parser("capture", parents=[iteration], help="render a trusted scene to out/preview.png")
+    capture.add_argument("scene", nargs="?", default=SCENE)
+    capture.add_argument("--ticks", type=int, default=0, help="advance simulation before drawing")
+    capture.add_argument("--input", help="optional input replay, used with --ticks")
+    capture.add_argument("--colliders", action="store_true", help="overlay physics shapes, including sensors")
+    model = commands.add_parser("model", parents=[iteration], help="list actual joints and clips as JSON")
+    model.add_argument("path")
+    sim = commands.add_parser("simulate", parents=[iteration], help="run trusted logic and print final state")
+    sim.add_argument("--ticks", default=120, type=int)
+    sim.add_argument("--scene", default=SCENE)
+    sim.add_argument("--input", help="replay JSON, e.g. tests/jump.json")
+    release = commands.add_parser("package", parents=[common], help="install a fresh desktop release")
+    release.add_argument("name", help="portable application and save directory name")
+    args = parser.parse_args()
+    action = args.command
+    if action in ("simulate", "capture"):
+        if not 0 <= args.ticks <= 36000:
+            parser.error("--ticks must be between 0 and 36000")
+        if args.input and not args.ticks:
+            parser.error("use a positive --ticks value with --input")
+    if action == "doctor":
+        doctor()
+    elif action == "context":
+        print(json.dumps(project_context(), separators=(",", ":")))
+    elif action == "new":
+        create(ROOT, args.directory, args.blank)
+        print(f"Created {args.directory.resolve()}. Open that folder and run the test command.")
+    elif action == "package":
+        package(args.name, args.jobs)
+    elif action == "build":
+        print(build(args.jobs, args.configure, tuple(args.definitions)))
+    elif action in ("check", "test"):
+        static_checks()
+        if action == "check" and args.static:
+            print("OK  JSON syntax and asset credits only")
+            return 0
+        exe = development(args.jobs, args.no_build)
+        native_checks(exe, getattr(args, "scene", SCENE))
+        if action == "test":
+            run_tests(exe, args.graphics)
+    else:
+        exe = development(args.jobs, args.no_build)
+        if action == "run":
+            return subprocess.run([exe, ROOT], cwd=ROOT).returncode
+        if action == "capture":
+            options = ["--capture", args.scene, str(args.ticks)]
+            if args.input:
+                options.append(args.input)
+            if args.colliders:
+                options.append("--colliders")
+        elif action == "simulate":
+            options = ["--simulate", str(args.ticks), args.scene]
+            if args.input:
+                options.append(args.input)
+        elif action == "model":
+            options = ["--inspect-model", args.path]
+        elif action == "api":
+            options = ["--api"]
+        else:
+            options = ["--inspect", args.scene]
+        # Preserve the engine's JSON stdout and exit status for other tools.
+        return subprocess.run([exe, *options], cwd=ROOT).returncode
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (ToolError, OSError, ValueError) as error:
+        print(error, file=sys.stderr)
+        sys.exit(1)

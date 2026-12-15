@@ -14,6 +14,11 @@ function update(dt) end
 ---Optional global callback. Submit text and rectangles here after scene rendering.
 function draw() end
 
+---Optional callback called once by --simulate after its final tick.
+---Return only the game state needed for assertions. Keep this function pure.
+---@return table<string, boolean|number|string>
+function snapshot() end
+
 ---@class TatoAnimation
 ---@field clip string Empty when no clip is playing.
 ---@field time number Current clip time in seconds.

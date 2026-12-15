@@ -6,6 +6,12 @@ Changing a scene title or moving the install directory keeps the same
 slots. Changing `TATO_APP_NAME` selects a different directory. Development
 and packaged builds with the same name share data.
 
+[Simulation](../Tools/README.md#headless-simulation) and
+[frame capture](../Tools/README.md#capture-a-frame) use
+`Storage::temporary()` for a fresh in-memory store per invocation. Slot
+names and size limits match normal play. The Tato save and load calls in
+these modes never open the per-user directory and discard their data on exit.
+
 | Platform | Typical path selected by [SDL2](../../notices/SDL2.txt) |
 | --- | --- |
 | Windows | `%APPDATA%\Tato\<TATO_APP_NAME>\` |

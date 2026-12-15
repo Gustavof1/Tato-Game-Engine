@@ -1,0 +1,67 @@
+# Test a game by replaying its controls
+
+Run `python tools/tato.py test` from the project root. It builds once, checks
+assets, Lua syntax and engine bindings, exercises the startup scene for up to
+120 ticks, and runs [the cases](playtests.json) followed by Python tests.
+After changing only data, Lua or tests, `python tools/tato.py test --no-build`
+reuses the same executable. Run trusted code only. Each simulation has isolated
+in-memory Tato saves. Standard Lua file and OS access remains available.
+
+With a display and OpenGL 3.3, add `--graphics` to render the startup scene
+to `out/preview.png` and exercise the renderer with temporary rigs, shapes,
+colliders and UI. This replaces the previous capture. The default suite
+skips graphics tests so it also works on a headless machine.
+
+## Adapt the preview tests
+
+Replace the six preview cases and their input files when you change the game.
+Keep a successful route, a failure or boundary condition, and a restart.
+Use an input file for a particular action sequence. For example, [jump.json](jump.json)
+lets the cube settle, presses two keys together, releases jump and then stops.
+At 60 Hz, one second is 60 ticks.
+
+```sh
+python tools/tato.py simulate --ticks 132 --input tests/jump.json
+python tools/tato.py capture --ticks 63 --input tests/jump.json --colliders
+```
+
+Read the reported positions and gameplay state. Reduce the tick count to find
+when a regression starts. Capture the same instant to check what a player sees.
+See [input format, outputs and limits](../source/Tools/README.md#headless-simulation).
+Inspect the result in live play before deciding a change feels right.
+
+Each case in `tests/playtests.json` has a unique `name`, integer `ticks` from
+0 through 36000 and a nonempty `expect` object. This is a complete one-case file.
+
+```json
+[
+  {
+    "name": "Landing on the pad completes the objective",
+    "ticks": 132,
+    "input": "tests/jump.json",
+    "expect": { "state": { "reached": true }, "entities": { "marker": { "visible": false } } }
+  }
+]
+```
+
+- `scene` defaults to `assets/scene.json`. Omit `input` for idle controls.
+  Both paths are project-relative. The launcher starts fresh for each case.
+- Assert only relevant fields. Object keys form a subset. Arrays match in
+  length and order. Numbers use absolute `tolerance`, default 0.01. Use 0
+  for exact counters. Booleans, strings and nulls match exactly.
+- `quit` defaults to false and `nextScene` to an empty string. Override them
+  explicitly to test an exit or level transition. Execution stops at the
+  first such request. Assert `ticks` to check its timing.
+- If positions cannot express a rule, add an optional global Lua callback
+  such as `function snapshot() return {turn = turn, score = score} end`.
+  It runs once after simulation. Return a flat table of named scalars and
+  assert them under `state`. Keep the callback free of side effects.
+
+## Engine checks
+
+Keep checks that apply to any game in `test_*.py`. Generate small fixtures
+in temporary directories and use `TATO_TEST_EXE` for the already built
+launcher. Avoid reading game-specific scenes or changing real saves. The
+runner uses Python's standard library. For tools-only work,
+`python -m unittest discover -s tests` skips native fixtures unless the
+executable is set. The regular `test` command sets it automatically.

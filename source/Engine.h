@@ -34,5 +34,12 @@ public:
     virtual void draw(Context&) {}
 };
 
+class Script;
+// Build and validate a candidate with the caller's GL context current.
+void prepareGraphics(const std::filesystem::path& root, Scene& scene, Renderer& renderer);
+
+// Both the desktop loop and headless runner execute this exact 60 Hz tick.
+// The caller owns input events and clears their edges after every tick.
+void fixedUpdate(Context& context, Game& game, Script& script, float* physicsMs = nullptr);
 int run(const std::filesystem::path& root, Game& game);
 }

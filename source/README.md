@@ -33,8 +33,10 @@ to `tato_engine`.
 
 This class can go above `main` in the launcher. Replace `tato::Game game;`
 with `PreviewHooks game;` there. Each update resolves the named actor again
-so a script can remove it safely. For the starter preview, delete the Lua
-input handler if you want C++ alone to control the cube.
+so a script can remove it safely. To try this isolated example, omit the
+scene's `script` field. The starter Lua controller writes velocity each
+tick. Keep one owner for movement. The [headless tools](Tools/README.md)
+exercise the Lua controller and skip custom game subclasses.
 
 ```cpp
 class PreviewHooks final : public tato::Game

@@ -159,7 +159,7 @@ local function observe(self, seconds)
 end
 
 function start()
-    assert(tato.spawn("preview", "copy", 0, 1.8, 1.5))
+    assert(tato.spawn("preview", "copy", -2.6, 0.5, 1.5))
     first = Behavior.new("preview", observe, 2, 0)
     second = Behavior.new("copy", observe, 2, 1)
     first.state.target, second.state.target = "copy", "preview"

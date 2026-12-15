@@ -55,7 +55,7 @@ branching choices. Keep project-specific data and controllers alongside
 
 ## When callbacks run
 
-All three callbacks are optional **global functions**. Returning a table
+Callbacks are optional **global functions**. Returning a table
 of methods or declaring a local function leaves the corresponding global
 undefined. Native `Game` hooks run first in each phase.
 
@@ -64,6 +64,11 @@ undefined. Native `Game` hooks run first in each phase.
 | `start()` | Once after scene activation and successful reload | Resolve names, set the camera, start audio |
 | `update(dt)` | Every 1/60 second, after particles advance and before components, animation and physics | Read input, change velocities, start clips |
 | `draw()` | Once per rendered frame, after the scene, particles and sprites | Submit rectangles and text in drawing order |
+| `snapshot()` | Once at the end of `--simulate` only | Return values for [playtest assertions](../../tests/README.md) |
+
+Keep `snapshot` free of side effects. Return a flat table with string keys
+and boolean, finite number or string values, such as `{score = score}`.
+Omitting the callback leaves the simulation report's `state` object empty.
 
 A rendered frame can contain zero or several simulation ticks. Read
 `tato.pressed(key)` in `update` for one-shot actions. The engine retains a

@@ -2,6 +2,7 @@
 #include "Platform/Window.h"
 #include "Scripting/Script.h"
 #include "Tools/PerfTimer.h"
+#include "Tools/Colliders.h"
 #include <imgui.h>
 #include <imgui_impl_sdl2.h>
 #include <algorithm>
@@ -41,6 +42,7 @@ struct Runtime
     std::unique_ptr<Session> active;
     std::string loadError;
     bool inspect = false;
+    bool showColliders = false;
     float simulationMs = 0, physicsMs = 0, renderMs = 0;
 
     Runtime(const fs::path& path, Game& hooks, Window& display)
@@ -58,12 +60,7 @@ struct Runtime
             auto path = fs::u8path(file);
             if (!relativePath(path)) throw std::runtime_error("Expected a project-relative scene");
             next->scene = Scene::load(root / path);
-            std::string error;
-            if (!next->renderer.initialize(root, error)) throw std::runtime_error(error);
-            for (const auto& item : next->scene->entities())
-                if (item->visual && !next->renderer.prepare(*item->visual, error, &item->animator))
-                    throw std::runtime_error(item->actor.name + ": " + error);
-            next->scene->validateAttachments();
+            prepareGraphics(root, *next->scene, next->renderer);
             cues = AudioSystem::loadCues(root);
             next->script.load(root, next->scene->script);
         }
@@ -104,20 +101,7 @@ struct Runtime
     void simulate()
     {
         PerfTimer simulation(simulationMs, inspect);
-        active->scene->particles.update(static_cast<float>(tick));
-        // App hooks may spawn or remove actors before the component traversal.
-        game.update(*active->context, static_cast<float>(tick));
-        active->script.update(static_cast<float>(tick));
-        for (const auto& item : active->scene->entities())
-        {
-            item->actor.update(static_cast<float>(tick));
-            item->animator.update(static_cast<float>(tick));
-            if (item->visual) item->visual->advance(static_cast<float>(tick));
-        }
-        {
-            PerfTimer integration(physicsMs, inspect);
-            physics.step(static_cast<float>(tick));
-        }
+        fixedUpdate(*active->context, game, active->script, inspect ? &physicsMs : nullptr);
         input.finishTick();
     }
 
@@ -145,6 +129,8 @@ struct Runtime
             ImGui::Text("Scene CPU %.2f ms", renderMs);
             ImGui::Text("Draws %u  Shadow %u  Culled %u", stats.draws, stats.shadowDraws, stats.culled);
             ImGui::TextUnformatted("Temporary changes. F5 reloads the file.");
+            ImGui::Checkbox("Colliders (F2)", &showColliders);
+            if (showColliders) ImGui::TextUnformatted("Blue static / green dynamic / pink sensor");
             ImGui::ColorEdit3("Background", glm::value_ptr(active->scene->clearColor));
             for (const auto& item : active->scene->entities())
             {
@@ -193,6 +179,9 @@ struct Runtime
             PerfTimer sceneTime(renderMs, inspect);
             active->scene->draw(active->renderer, static_cast<int>(size.x), static_cast<int>(size.y));
         }
+#ifdef TATO_TOOLS
+        if (showColliders) drawColliders(*active->scene, active->renderer.worldToClip());
+#endif
         game.draw(*active->context);
         active->script.draw();
         overlay();
@@ -223,6 +212,7 @@ struct Runtime
                 if (event.type == SDL_KEYDOWN && !event.key.repeat)
                 {
                     if (event.key.keysym.sym == SDLK_F1) inspect = !inspect;
+                    if (event.key.keysym.sym == SDLK_F2) showColliders = !showColliders;
                     if (event.key.keysym.sym == SDLK_F5) reload = true;
                 }
 #endif
@@ -262,6 +252,36 @@ struct Runtime
         }
     }
 };
+}
+
+void prepareGraphics(const std::filesystem::path& root, Scene& scene, Renderer& renderer)
+{
+    std::string error;
+    if (!renderer.initialize(root, error)) throw std::runtime_error(error);
+    for (const auto& item : scene.entities())
+        if (item->visual && !renderer.prepare(*item->visual, error, &item->animator))
+            throw std::runtime_error(item->actor.name + ": " + error);
+    // A child is allowed to precede its parent in a scene file. Bind every
+    // rig before resolving the first named joint in either renderer.
+    scene.validateAttachments();
+}
+
+void fixedUpdate(Context& context, Game& game, Script& script, float* physicsMs)
+{
+    constexpr float dt = static_cast<float>(tick);
+    context.scene.particles.update(dt);
+    // App hooks may spawn or remove actors before the component traversal.
+    game.update(context, dt);
+    script.update(dt);
+    for (const auto& item : context.scene.entities())
+    {
+        item->actor.update(dt);
+        item->animator.update(dt);
+        if (item->visual) item->visual->advance(dt);
+    }
+    float unused = 0;
+    PerfTimer integration(physicsMs ? *physicsMs : unused, physicsMs != nullptr);
+    context.physics.step(dt);
 }
 
 int run(const std::filesystem::path& root, Game& game)

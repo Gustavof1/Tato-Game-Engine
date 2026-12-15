@@ -93,12 +93,67 @@ Omit `visual` for a marker or invisible collider. With a visual, specify
 | --- | --- |
 | `cube` | One meter per side, centered on the actor. |
 | `plane` | One meter square on the XZ plane, facing +Y. |
+| `sphere` | Diameter one meter. A nonuniform scale creates an ellipsoid. |
+| `ramp` | Wedge inside a one-meter cube. The slope rises along +Z. |
+| `cylinder` | One meter high along Y, base radius 0.5 meters. Set `sides` for a prism. |
+| `cone` | One meter high along Y, base radius 0.5 meters, tip upward. Set `sides` for a pyramid. |
+| `polygon` | Flat regular polygon in XZ, radius 0.5 meters, facing +Y. |
 | `mesh` | Set `mesh` to a model file. Imported geometry uses its authored origin. |
 | `sprite` | Center in drawable pixels from the top left, +Y down. Set scale to `[width, height, 1]`. |
 
 Sprites draw after all world objects. Later sprites cover earlier ones.
 The `visible` flag defaults to true. Hiding an entity keeps its components
 and collider active.
+
+### Graybox prototypes
+
+Start with colored shapes and keep the entity names and gameplay stable
+when replacing the visuals with art. For a `cylinder`, `cone` or `polygon`,
+set `visual.sides` to an integer from 3 to 64. The default is 24. Try
+`{"shape":"cone","sides":4}` for a pyramid or
+`{"shape":"polygon","sides":6}` for a flat hexagon. The first corner
+points along +X. Offset flat markers slightly above the floor to avoid
+flicker where two surfaces coincide.
+
+Visuals and [colliders](#bodies-and-gravity) are independent. A body
+defaults to a box even when its visual is round. This small scene pairs
+a half-meter ball with a matching sphere collider and a ramp with an
+invisible sloped box. It needs no model, image or script.
+
+```json
+{
+  "camera": { "eye": [4, 2, -3], "target": [0, 0.5, 0] },
+  "entities": [
+    {
+      "name": "ball",
+      "position": [0, 1.5, 0.3],
+      "scale": [0.5, 0.5, 0.5],
+      "visual": { "shape": "sphere", "color": [1, 0.6, 0.2, 1] },
+      "body": "dynamic",
+      "collider": { "shape": "sphere", "radius": 0.25 }
+    },
+    {
+      "name": "slope",
+      "position": [0, 0.5, 0],
+      "scale": [2, 1, 2],
+      "visual": { "shape": "ramp", "color": [0.2, 0.5, 0.7, 1] }
+    },
+    {
+      "name": "slope_surface",
+      "body": "static",
+      "position": [0, 0.45528, 0.02236],
+      "rotation": [-26.565, 0, 0],
+      "halfExtents": [1, 0.05, 1.11803]
+    }
+  ]
+}
+```
+
+The ramp rises one meter over two meters of depth. Its sloping face
+has length √5. The thin box has the same length and tilts around X by
+−arctan(1/2) in degrees. Offset its center half its thickness below the
+face along the surface normal. This approximates only the rolling surface.
+Use separate colliders for side walls if the prototype needs them.
 
 ### Animation and joint attachments
 

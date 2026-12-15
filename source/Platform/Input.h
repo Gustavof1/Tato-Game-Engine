@@ -5,6 +5,8 @@
 #include <SDL_gamecontroller.h>
 #include <SDL_video.h>
 #include <array>
+#include <string>
+#include <vector>
 
 namespace tato
 {
@@ -14,6 +16,8 @@ class Input
 {
 public:
     Input();
+    // A virtual device has a fixed viewport and never opens real hardware.
+    explicit Input(Vector2 virtualSize);
     ~Input();
     Input(const Input&) = delete;
     Input& operator=(const Input&) = delete;
@@ -21,6 +25,9 @@ public:
     void handle(const SDL_Event& event);
     void refresh(SDL_Window* window, bool captureKeyboard, bool captureMouse);
     void finishTick();
+    using Axes = std::array<float, SDL_CONTROLLER_AXIS_MAX>;
+    // Replace held inputs at a simulation tick, synthesizing only new presses.
+    void replay(const std::vector<std::string>& buttons, Vector2 mousePosition, const Axes& values);
 
     bool down(const char* key) const;
     bool pressed(const char* key) const;
@@ -43,7 +50,7 @@ private:
     SDL_JoystickID instance = -1;
     Buttons held;
     Buttons pending;
-    std::array<float, SDL_CONTROLLER_AXIS_MAX> axes{};
+    Axes axes{};
     Vector2 cursor{0.0f};
     Vector2 drawable{0.0f};
 };

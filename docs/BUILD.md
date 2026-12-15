@@ -1,36 +1,28 @@
 # Build, run and deploy
 
-Use a native machine for each target. Run the commands in the project root.
-The presets expect a 64-bit desktop with an OpenGL 3.3 core driver, a C++17
-compiler and CMake 3.28 or newer. The first configure needs internet access
-to GitHub and lua.org. [Dependencies.cmake](../cmake/Dependencies.cmake)
-fetches nine source archives into the build tree and verifies SHA-256 hashes.
-Downloads and intermediate objects are reused on subsequent builds.
-
-The same presets build Assimp 6.0.5 and ozz-animation 0.15.0. Assimp
-imports glTF, GLB and OBJ. Ozz builds and samples embedded animation tracks
-in memory. No separate conversion tool, SDK installation or preprocessed
-animation file is required. See the [animation guide](../source/Animation/README.md)
-for export limits and [shader guide](../shaders/README.md) for GPU skinning.
+Run [tools/tato.py](../tools/tato.py) from the project root. It uses only the
+Python 3.10+ standard library. Build on each target desktop with CMake 3.28+
+and a C++17 toolchain. The graphical application and PNG captures need an
+OpenGL 3.3 core driver and a display session. Logic tests can run headlessly.
 
 ## Windows x64
 
-Install [Git for Windows](https://git-scm.com/download/win),
-[Visual Studio 2022 or its Build Tools](https://visualstudio.microsoft.com/downloads/)
-with **Desktop development with C++**, the MSVC v143 x64 toolset and a Windows SDK.
-Install [CMake](https://cmake.org/download/) and select the option to add it to PATH
-if it is not already available. Open a fresh PowerShell window. A short checkout path
-such as `C:\dev\Tato` helps avoid long paths in third-party projects.
+Install [Git](https://git-scm.com/download/win), [Python](https://www.python.org/downloads/windows/)
+and [Visual Studio 2022 or its Build Tools](https://visualstudio.microsoft.com/downloads/).
+Select **Desktop development with C++**, MSVC v143 x64, a Windows SDK and the
+C++ CMake tools. The script checks `CMAKE` (an executable path), then PATH,
+then Visual Studio 2022's bundled copy. Install [CMake](https://cmake.org/download/)
+separately if needed. A short path such as `C:\dev\Tato` helps with third-party
+filenames. Open a fresh PowerShell session. Use `py -3` if required.
 
 ```powershell
-cmake --preset windows
-cmake --build --preset windows --parallel 4
-.\build-windows\bin\Release\Tato.exe .
+python tools/tato.py doctor
+python tools/tato.py test
+python tools/tato.py run
 ```
 
-The Windows preset uses the Visual Studio 17 2022 generator. You can also open
-the generated solution and start `tato_app` in Release. The Visual Studio debugger
-argument points to the checkout so F5 in the running application reads source assets.
+The generated solution also runs `tato_app` in Release. Its debugger argument
+points at the checkout so F5 in the application reads current assets.
 
 ## Linux x64
 
@@ -40,58 +32,64 @@ These packages also let SDL use desktop video and audio backends.
 
 ```bash
 sudo apt update
-sudo apt install build-essential git cmake ninja-build pkg-config ca-certificates \
+sudo apt install python3 build-essential git cmake ninja-build pkg-config ca-certificates \
   libgl1-mesa-dev libglx-dev libegl1-mesa-dev libx11-dev libxext-dev libxrandr-dev \
   libxi-dev libxcursor-dev libxfixes-dev libxinerama-dev libxss-dev \
   libwayland-dev wayland-protocols libxkbcommon-dev libasound2-dev libpulse-dev
-cmake --preset linux
-cmake --build --preset linux --parallel 4
-./build-linux/bin/Release/Tato .
+python3 tools/tato.py doctor
+python3 tools/tato.py test
+python3 tools/tato.py run
 ```
 
-For other distributions install the equivalent packages. Use a graphical desktop
-session with the matching display driver. If SDL detects the wrong video backend,
-try `SDL_VIDEODRIVER=x11 ./build-linux/bin/Release/Tato .` in an X11 or XWayland session.
+For other distributions use the equivalent packages. If SDL detects the wrong
+backend, try `SDL_VIDEODRIVER=x11 python3 tools/tato.py run` in X11 or XWayland.
 
 ## Development workflow
 
-The trailing `.` selects the current folder as the project root. You can supply
-another root containing both `assets/` and `shaders/`. Without an argument,
-the launcher looks beside the executable, which is the installed layout.
+`doctor` reports basic prerequisites without installing anything. Configuration
+checks the remaining headers and drivers. The first build downloads nine
+[pinned archives](../cmake/Dependencies.cmake) from GitHub and lua.org and
+verifies their SHA-256 hashes. Development and release builds share those
+archives in `build-cache/downloads/` and keep separate objects. Reuse that
+cache for subsequent builds. The other two libraries ship as [headers](../vendor/README.md).
 
-The [inspection commands](../source/Tools/README.md) use the current
-working directory as their project root. Pass a flag in place of the
-trailing `.`. They print JSON to standard output and return 0 on success
-or 1 on failure. They work without opening a window or executing Lua.
-
-| Arguments after the executable | Result |
+| Need | Command or action |
 | --- | --- |
-| `--api` | Registered Lua function names |
-| `--inspect` | Checks `assets/scene.json`, the entry script's syntax, models, clip names, attachment links and explicit texture paths. Lists entities and audio cues. |
-| `--inspect assets/next.json` | Checks a different project-relative scene |
-| `--inspect-model assets/models/rig.glb` | Reports model geometry counts, joint names, clips and durations |
+| Build the executable | `python tools/tato.py build` |
+| Limit CPU and memory | Add `--jobs 1` to a build or test command. Default is up to four jobs. |
+| Edit scripts, scenes, shaders or media | Save and press F5. For a separate process, `python tools/tato.py test --no-build` uses the existing executable. |
+| Modify native code | Close the running app, then use `python tools/tato.py test` or `python tools/tato.py run`. Both build incrementally. |
+| Refresh CMake options | `python tools/tato.py build --configure`. Pass a definition with `-D TATO_TOOLS=ON`. Options persist in that tree. |
+| Check JSON and credits before toolchain setup | `python tools/tato.py check --static` |
+| Inspect scene files without executing Lua | `python tools/tato.py check` or `python tools/tato.py inspect assets/scene.json` |
+| Verify trusted behavior | [Run replays and assertions](../tests/README.md), then [capture a frame](../source/Tools/README.md#capture-a-frame). |
+| Exercise the renderer | `python tools/tato.py test --graphics` includes a PNG capture and OpenGL checks. |
 
-The last two rows use example paths. Replace them with your own files.
-Inspection leaves shader compilation, texture decoding, Lua imports and
-runtime behavior to the graphical application.
+Full logs are in `build-windows/logs/` or `build-linux/logs/`. Use a fresh build
+tree when switching compilers or moving a checkout. Investigate mismatches
+against the pinned archive before changing a hash. For a missing asset, check
+project-relative paths, filename case, the current project root and console output.
 
-| Change | Action |
-| --- | --- |
-| Scene, script, shader, image or model | Save it and press F5 in the app. |
-| C++ code | Build the same preset again, then relaunch. |
-| Compiler, dependency or CMake option | Configure again before building. Use a fresh build directory when switching compilers. |
-| Limited memory | Reduce `--parallel 4` to `--parallel 1`. |
-| Hash mismatch | Check the URL and archive against the pinned source before updating the hash. |
-| Missing assets or black window | Check the root argument, filename case and console output. Verify a desktop OpenGL 3.3 context is available. |
+The [CMake presets](../CMakePresets.json) remain usable directly. For example,
+`cmake --preset linux` then `cmake --build --preset linux` builds the same target.
+Use `windows` on Windows. The output is `build-<preset>/bin/Release/Tato` with
+`.exe` on Windows. The launcher takes a project directory such as `.` containing
+`assets/` and `shaders/`. With no arguments it reads data beside the executable.
+The [JSON tools](../source/Tools/README.md) use the current working directory.
 
-For an offline configure, provide all nine extracted source trees as
-configure options. Use `-DFETCHCONTENT_SOURCE_DIR_OZZ=/absolute/path/to/ozz-animation`
+## Offline builds
+
+The simplest option is to copy the nine original archives into
+`build-cache/downloads/` before running the script. Retain the filenames.
+CMake verifies and extracts them and applies the Assimp compatibility patch.
+
+To bypass archive handling, provide all nine extracted source trees as
+options to `python tools/tato.py build`. Use `-D FETCHCONTENT_SOURCE_DIR_OZZ=/absolute/path/to/ozz-animation`
 for example. The suffixes are `SDL2`, `SDL2_IMAGE`, `ASSIMP`, `OZZ`, `JOLT`,
 `GLEW`, `GLM`, `LUA` and `IMGUI`. Point each option to the root of the
 corresponding archive, including Jolt's root above `Build/`. A local override
 skips the download and hash check. Match the pins in
-[THIRD_PARTY.md](../THIRD_PARTY.md). The other two direct dependencies,
-miniaudio and nlohmann/json, ship as [headers](../vendor/README.md).
+[THIRD_PARTY.md](../THIRD_PARTY.md).
 
 The automatic download applies [AssimpSkin.cmake](../cmake/AssimpSkin.cmake)
 to the extracted Assimp importer. A local source override skips that step.
@@ -101,30 +99,27 @@ before configuration. The script edits only the glTF 2 importer in that copy.
 
 ## Deploy a game
 
-Choose a unique, stable `TATO_APP_NAME` without a filename extension. It sets
-both the executable name and the [per-user storage directory](../source/Storage/README.md).
-Changing the window title in the scene preserves the same saves.
-Use a fresh staging directory for each release so removed assets cannot persist.
-The following commands produce a folder with the executable, runtime assets,
-shaders, third-party credits and notices. Replace `MyGame` with the desired filename.
-
-**Windows PowerShell**
+Run the tests first. Replace `MyGame` with a stable application name. It sets
+the executable filename and [per-user save directory](../source/Storage/README.md).
+Changing only the scene title keeps the same saves. Use an ASCII letter
+followed by letters, digits, underscores or hyphens, up to 63 characters.
 
 ```powershell
-cmake --preset windows -DTATO_TOOLS=OFF -DTATO_APP_NAME=MyGame
-cmake --build --preset windows --parallel 4
-cmake --install build-windows --config Release --component Runtime --prefix dist/windows
-.\dist\windows\MyGame.exe
+python tools/tato.py package MyGame
+.\dist\windows\MyGame\MyGame.exe
 ```
-
-**Linux shell**
 
 ```bash
-cmake --preset linux -DTATO_TOOLS=OFF -DTATO_APP_NAME=MyGame
-cmake --build --preset linux --parallel 4
-cmake --install build-linux --config Release --component Runtime --prefix dist/linux
-./dist/linux/MyGame
+python3 tools/tato.py package MyGame
+./dist/linux/MyGame/MyGame
 ```
+
+Packaging uses `build-<preset>-package/` with `TATO_TOOLS=OFF` and
+`TATO_APP_NAME=MyGame`. It checks references, installs the Runtime component
+and inspects the installed copy. It also checks shipped Lua syntax and runs
+up to 120 trusted simulation ticks from that directory. Move the previous
+package before rebuilding the same name. Existing packages are never merged.
+On Linux the installed binary is stripped. Keep the build tree for debugging.
 
 The `Runtime` component installs `assets/` and `shaders/` beside the
 executable, excluding Markdown and `*.schema.json` in those directories.
@@ -142,18 +137,14 @@ oldest Linux distribution you plan to support and check the result on a clean ma
 The project links the selected engine dependencies statically. It does not bundle
 OS drivers or a universal Linux runtime.
 
-Configuration options persist in the build directory. Restore development defaults
-with `cmake --preset windows -DTATO_TOOLS=ON -DTATO_APP_NAME=Tato` or use
-`--preset linux` on Linux, then build again.
-
 ## Manual checks for each platform
 
-1. Open the preview with `.`. Confirm the cube lands, Space lifts it and resizing
+1. Launch the preview. Confirm both routes work, R restarts and resizing
    preserves the proportions. Toggle F1 and edit its tint.
 2. Save a color in JSON and press F5. Confirm the disk value replaces the temporary edit.
    Try an invalid field, verify the previous scene stays visible, then undo and reload.
 3. Check the installed copy away from the checkout with no arguments. The preview
-   should work. F1 and F5 should be inactive with tools disabled.
+   should work. F1, F2 and F5 should be inactive with tools disabled.
 
 ### Optional feature checks in a game checkout
 

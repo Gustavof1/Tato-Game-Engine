@@ -1,4 +1,5 @@
 #include "source/Engine.h"
+#include "source/Tools/Capture.h"
 #include "source/Tools/Inspect.h"
 #include <SDL.h>
 #include <memory>
@@ -8,6 +9,8 @@
 // checkout as argv[1] so F5 reads the exact files being edited.
 int main(int argc, char** argv)
 {
+    if (argc > 1 && std::string_view(argv[1]) == "--capture")
+        return tato::capture(argc, argv);
     if (argc > 1 && std::string_view(argv[1]).substr(0, 2) == "--")
         return tato::inspect(argc, argv);
     std::unique_ptr<char, decltype(&SDL_free)> base(SDL_GetBasePath(), SDL_free);

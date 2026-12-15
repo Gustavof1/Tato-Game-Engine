@@ -33,3 +33,11 @@ contributors. Create it after initializing `SDL_INIT_VIDEO` and
 The first compatible controller stays active until disconnected. A second
 connected controller takes over automatically. Unrecognized names and missing
 controllers return false or zero. Losing focus clears button presses.
+
+For a [headless run](../Tools/README.md#headless-simulation), construct
+`Input(Vector2(1280, 720))` to skip hardware discovery. `replay(buttons, cursor, axes)`
+replaces the entire held set at the beginning of a tick. It derives new
+presses by comparing with the previous set and rejects unknown names.
+Call `finishTick()` after every tick, even if the set stays unchanged.
+Analog axes default to zero. The [replay reader](../Tools/Preview.cpp)
+accepts the same stick and trigger names shown above.

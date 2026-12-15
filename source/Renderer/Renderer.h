@@ -10,7 +10,7 @@
 
 namespace tato
 {
-enum class Shape { Cube, Plane, Mesh, Sprite };
+enum class Shape { Cube, Plane, Mesh, Sprite, Sphere, Ramp, Cylinder, Cone, Polygon };
 class Animator;
 
 struct Playback
@@ -35,6 +35,16 @@ struct Visual
     float fps = 0;
     bool repeat = true;
     double frame = 0;
+
+    // Only these shapes vary their geometry by side count. Bounding this
+    // range also bounds the number of primitive variants in a renderer.
+    static constexpr int MinSides = 3, MaxSides = 64;
+    int sides = 24;
+    bool usesSides() const
+    {
+        return shape == Shape::Cylinder || shape == Shape::Cone || shape == Shape::Polygon;
+    }
+
     void advance(float dt);
     Vector4 uvRect() const;
 };
@@ -73,6 +83,8 @@ public:
     // When enabled, submit the 3D scene once here and again after begin().
     bool beginShadow(const Camera& camera, const Environment& environment);
     const RenderStats& stats() const;
+    // The current camera projection remains available for diagnostic overlays.
+    const Matrix4& worldToClip() const;
     void begin(int drawableWidth, int drawableHeight, const Camera& camera, const Vector3& clearColor,
                const Environment& environment = {});
     // Submit sprites after the 3D pass, in back-to-front order.

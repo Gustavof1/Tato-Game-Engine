@@ -16,7 +16,7 @@ supplies OpenGL, native graphics and audio backends and the compiler runtime.
 | Library | Version | Integration | Notice |
 | --- | --- | --- | --- |
 | [SDL2](https://github.com/libsdl-org/SDL) | 2.32.2 | Sam Lantinga and contributors, window, events, controllers, user data paths and CRC32 | [zlib](notices/SDL2.txt) |
-| [SDL_image](https://github.com/libsdl-org/SDL_image) | 2.8.8 | Sam Lantinga and contributors, image decoding | [zlib](notices/SDL2_image.txt) |
+| [SDL_image](https://github.com/libsdl-org/SDL_image) | 2.8.8 | Sam Lantinga and contributors, image decoding and PNG capture | [zlib](notices/SDL2_image.txt) |
 | [GLEW](https://github.com/nigels-com/glew) | 2.2.0 | OpenGL extension loader | [GLEW, Mesa and Khronos](notices/GLEW.txt) |
 | [GLM](https://github.com/g-truc/glm) | 1.0.1 | G-Truc Creation, transforms and vector math | [MIT option](notices/glm.txt) |
 | [Assimp](https://github.com/assimp/assimp) | 6.0.5 | Assimp team, glTF and OBJ import. Tato adapts glTF skin loading for optional inverse binds, joint IDs, packed weights and shared meshes in `cmake/AssimpSkin.cmake`. | [BSD terms](notices/assimp.txt) |
@@ -29,7 +29,10 @@ supplies OpenGL, native graphics and audio backends and the compiler runtime.
 
 SDL_image includes Sean Barrett's [stb_image](notices/stb_image.txt),
 Mikko Mononen's [NanoSVG](notices/nanosvg.txt) and Dominic Szablewski's
-[QOI](notices/qoi.txt). The [notices directory](notices/) also includes
+[QOI](notices/qoi.txt). PNG captures use the bundled public-domain
+[miniz 1.15](https://github.com/libsdl-org/SDL_image/blob/release-2.8.8/src/miniz.h)
+by Rich Geldreich, with PNG writer by Alex Evans.
+The [notices directory](notices/) also includes
 Assimp dependency notices for zlib, RapidJSON, earcut.hpp, pugixml, utf8cpp,
 OpenDDL Parser and zip. Additional model formats and codecs may introduce
 more dependencies. Include their notices when enabling them.

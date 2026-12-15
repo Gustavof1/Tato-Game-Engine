@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(TatoGameEngine VERSION 0.2.0 LANGUAGES C CXX)
+project(TatoGameEngine VERSION 0.3.0 LANGUAGES C CXX)
 
 # Use a predictable default for single-configuration generators on Linux.
 if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
@@ -7,7 +7,7 @@ if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
 endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-option(TATO_TOOLS "Enable F1 inspector and F5 reload" ON)
+option(TATO_TOOLS "Enable F1 inspector, F2 colliders and F5 reload" ON)
 set(TATO_APP_NAME "Tato" CACHE STRING "Executable name without extension")
 
 find_package(Threads REQUIRED)
@@ -34,7 +34,10 @@ add_library(tato_engine STATIC
     source/Scripting/Motion.cpp
     source/Scripting/Services.cpp
     source/Storage/Storage.cpp
+    source/Tools/Capture.cpp
+    source/Tools/Colliders.cpp
     source/Tools/Inspect.cpp
+    source/Tools/Preview.cpp
     source/Threading/ThreadPool.cpp)
 add_library(Tato::Engine ALIAS tato_engine)
 target_compile_features(tato_engine PUBLIC cxx_std_17)

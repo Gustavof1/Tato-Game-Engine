@@ -3,7 +3,9 @@
 #include "ModelData.h"
 
 #include <GL/glew.h>
+#include <map>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace tato::graphics
@@ -53,6 +55,6 @@ private:
     std::filesystem::path root;
     std::unordered_map<std::string, Texture> textures;
     std::unordered_map<std::string, Model> models;
-    Model cube, plane, sprite;
+    std::map<std::pair<Shape, int>, Model> primitives;
 };
 }

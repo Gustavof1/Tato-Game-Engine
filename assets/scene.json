@@ -1,27 +1,59 @@
 {
   "$schema": "./scene.schema.json",
-  "title": "Tato Game Engine",
+  "title": "Tato  /  Movement preview",
   "script": "assets/scripts/main.lua",
-  "clearColor": [0.038, 0.055, 0.09],
+  "clearColor": [0.045, 0.06, 0.085],
   "camera": {
-    "eye": [4.0, 3.5, -6.0],
-    "target": [0.0, 0.65, 0.0],
-    "orthoHeight": 5.0
+    "eye": [0, 8, -9],
+    "target": [0, 0.15, 0],
+    "orthoHeight": 7.5
+  },
+  "environment": {
+    "ambient": [0.46, 0.48, 0.52],
+    "sunDirection": [-0.6, 1, -0.35],
+    "sunIntensity": 0.7,
+    "shadowDistance": 7,
+    "fxaa": true
   },
   "entities": [
     {
       "name": "surface",
-      "position": [0.0, -0.1, 0.0],
-      "scale": [4.5, 0.2, 4.5],
+      "position": [0, -0.14, 0],
+      "scale": [9, 0.28, 7],
       "body": "static",
-      "visual": { "shape": "cube", "color": [0.22, 0.29, 0.4, 1] }
+      "visual": { "shape": "cube", "color": [0.29, 0.34, 0.4, 1] }
     },
     {
       "name": "preview",
-      "position": [0.0, 1.8, 0.0],
-      "rotation": [0, 20, 0],
+      "position": [-2.6, 0.5, 0],
+      "scale": [0.8, 0.8, 0.8],
       "body": "dynamic",
-      "visual": { "shape": "cube", "color": [0.19, 0.9, 0.78, 1] }
+      "halfExtents": [0.4, 0.4, 0.4],
+      "collider": { "lockRotation": true, "friction": 0, "mass": 1 },
+      "visual": { "shape": "cube", "color": [0.12, 0.88, 0.78, 1] }
+    },
+    {
+      "name": "barrier",
+      "position": [0, 0.375, 0],
+      "scale": [0.45, 0.75, 2.8],
+      "body": "static",
+      "visual": { "shape": "cube", "color": [0.72, 0.76, 0.84, 1] }
+    },
+    {
+      "name": "pad",
+      "position": [2.6, 0.03, 0],
+      "scale": [1.65, 0.06, 1.65],
+      "body": "static",
+      "halfExtents": [0.57, 0.13, 0.57],
+      "collider": { "sensor": true },
+      "visual": { "shape": "cylinder", "sides": 8, "color": [1, 0.68, 0.18, 1] }
+    },
+    {
+      "name": "marker",
+      "position": [2.6, 1.05, 0],
+      "rotation": [180, 0, 0],
+      "scale": [0.45, 0.48, 0.45],
+      "visual": { "shape": "cone", "sides": 4, "color": [1, 0.68, 0.18, 1] }
     }
   ]
 }
