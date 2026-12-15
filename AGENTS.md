@@ -89,6 +89,7 @@ specific answers to the important unknowns. Avoid a long intake form.
 | Get one function's parameters, units and results | `python tools/tato.py context raycast` |
 | Check desktop, hosted web or offline preview prerequisites | `python tools/tato.py doctor`, `doctor --web` or `doctor --preview` |
 | Test and create one [offline playtest](docs/PREVIEW.md) with Node.js | `python tools/tato.py preview --test` |
+| Check the real desktop and phone HUD with [Playwright](tests/README.md#browser-build) | `node tests/web_browser.cjs out/Play.html chrome --screenshots` |
 | Test a Lua change without a native build | `python tools/tato.py test --portable` |
 | See just game state after a replay | `python tools/tato.py simulate --portable --ticks 120 --state-only` |
 | Incremental native build | `python tools/tato.py build` |
@@ -110,6 +111,9 @@ For an approved graybox, try `preview --test` and open `out/Play.html` in
 a browser. Play the requested loop yourself, then share the file with
 controls and one question. With only Python, `preview` creates the page
 without automated gameplay tests. Use a hosted web build for a mobile link.
+Check the browser view with its controls visible. Look for text and targets
+covered by fullscreen or touch controls. With Playwright, inspect the three
+PNGs and the occupied canvas rectangles in `out/browser/layout.json`.
 For a current native build, `test --game --no-build` reruns game checks
 after scene or Lua edits. Iterate with F5 in the native preview. Rebuild
 after native changes. Read the

@@ -1,13 +1,26 @@
-// Run a package locally in Chromium. The test installs an isolated Lua probe
-// in browser memory only. No source, build output or real game save is changed.
+// The input probe lives only in browser memory. Reload the original game
+// before taking optional screenshots so its real HUD and bindings appear.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { chromium, firefox, webkit } = require("playwright");
-const channel = process.argv[3];
+let playwright;
+try {
+  playwright = require("playwright");
+} catch (error) {
+  if (error.code !== "MODULE_NOT_FOUND") throw error;
+  console.error("Browser checks need the optional Node.js package playwright. See tests/README.md.");
+  process.exit(1);
+}
+const { chromium, firefox, webkit } = playwright;
+const screenshots = process.argv.includes("--screenshots");
+const channel = process.argv[3] === "--screenshots" ? undefined : process.argv[3];
 const engine = channel === "firefox" ? firefox : channel === "webkit" ? webkit : chromium;
+const views = {};
+const frames = {};
+const landscape = {width:844, height:390};
+const portrait = {width:390, height:844};
 
 const root = path.resolve(process.argv[2] || "build-web/site");
 const offline = path.extname(root).toLowerCase() === ".html";
@@ -22,9 +35,37 @@ function serve(req, res) {
   fs.createReadStream(file).pipe(res);
 }
 
+async function record(page, name) {
+  // The fullscreen control and the touch pads are DOM overlays. Express
+  // their intersection with the canvas in the same pixels as tato.rect.
+  views[name] = await page.evaluate(() => {
+    const canvas = document.getElementById("canvas");
+    const bounds = canvas.getBoundingClientRect();
+    const sx = canvas.width / bounds.width, sy = canvas.height / bounds.height;
+    const overlays = [];
+    for (const control of document.querySelectorAll("#full,.pad,#buttons button")) {
+      const r = control.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const label = control.id || control.textContent.trim();
+      const middle = document.elementFromPoint(r.x + r.width/2, r.y + r.height/2);
+      if (!control.contains(middle) || r.left < -1 || r.top < -1 ||
+          r.right > innerWidth + 1 || r.bottom > innerHeight + 1) {
+        throw Error("Control blocked or outside viewport: " + label);
+      }
+      const x = Math.max(0, Math.floor((r.left - bounds.left) * sx));
+      const y = Math.max(0, Math.floor((r.top - bounds.top) * sy));
+      const right = Math.min(canvas.width, Math.ceil((r.right - bounds.left) * sx));
+      const bottom = Math.min(canvas.height, Math.ceil((r.bottom - bounds.top) * sy));
+      if (right > x && bottom > y) overlays.push({label,x,y,width:right-x,height:bottom-y});
+    }
+    return {viewport:[innerWidth, innerHeight], canvas:[canvas.width, canvas.height], overlays};
+  });
+  frames[name] = await page.screenshot();
+}
+
 async function check(browser, base, phone) {
   const page = await browser.newPage({
-    viewport: phone ? {width:844,height:390} : {width:1280,height:720},
+    viewport: phone ? landscape : {width:1280,height:720},
     hasTouch: phone, isMobile: phone && engine !== firefox
   });
   page.setDefaultTimeout(30000);
@@ -143,7 +184,7 @@ end`;
       await page.mouse.up();
     }
     await sample("idle");
-    await page.setViewportSize({width:390,height:844});
+    await page.setViewportSize(portrait);
     const screen = await page.locator("#canvas").boundingBox();
     const controls = await page.locator("#" + padName).boundingBox();
     assert.ok(controls.y >= screen.y + screen.height && controls.y + controls.height <= 844);
@@ -161,6 +202,7 @@ end`;
   await page.waitForFunction(() => Module.FS.readFile("/probe", {encoding:"utf8"}).includes("tap"));
   if (!offline) await page.waitForFunction(() => window.probeStored);
   assert.ok(await page.evaluate(() => Module.FS.analyzePath("/saves/slot-browser.dat").exists));
+  if (phone) await page.setViewportSize(landscape);
   await page.reload();
   await ready();
   if (offline) {
@@ -173,10 +215,18 @@ end`;
   await page.waitForFunction(() => document.title.length && Module.canvas.getContext("webgl2"));
   await page.waitForTimeout(600);
   assert.equal(await page.locator("#cover").isHidden(), true, await page.locator("#status").textContent());
+  if (screenshots) {
+    await record(page, phone ? "landscape" : "desktop");
+    if (phone) {
+      await page.setViewportSize(portrait);
+      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+      await record(page, "portrait");
+    }
+  }
   assert.deepEqual(failures, []);
   await page.close();
   const mode = dual ? "two-finger input, cancellation, portrait" :
-    phone && padName ? "pad and portrait" : "keyboard and key edges";
+    phone && padName ? "pad and portrait" : phone && buttons.length ? "touch buttons" : "keyboard and key edges";
   console.log("OK", channel || "chromium", mode, "• WebGL 2 • reload •",
               offline ? "offline, session saves" : "saved slot");
 }
@@ -191,6 +241,16 @@ end`;
     const base = offline ? pathToFileURL(root).href : "http://127.0.0.1:" + server.address().port + "/project/";
     await check(browser, base, false);
     await check(browser, base, true);
+    if (screenshots) {
+      // Keep source and packaged games untouched, even when testing a ZIP.
+      const directory = path.resolve("out/browser");
+      fs.mkdirSync(directory, {recursive:true});
+      for (const [name, data] of Object.entries(frames)) {
+        fs.writeFileSync(path.join(directory, name + ".png"), data);
+      }
+      fs.writeFileSync(path.join(directory, "layout.json"), JSON.stringify(views, null, 2) + "\n");
+      console.log("Review out/browser/{desktop,landscape,portrait}.png and layout.json for HUD overlap.");
+    }
   } finally {
     await browser?.close();
     server?.close();

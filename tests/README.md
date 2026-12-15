@@ -86,23 +86,36 @@ executable is set. The regular `test` command sets it automatically.
 
 ## Browser build
 
-Build the [web package](../docs/WEB.md) and install the Node.js
-`playwright` package in a local test environment. With Chrome or Edge
-installed, run one of the following commands from the project root.
-Use `NODE_PATH` if the dependency lives outside this checkout.
+Use an [offline preview](../docs/PREVIEW.md) or [web package](../docs/WEB.md).
+Optional browser tests use the Node.js `playwright` package. Reuse an
+existing installation via `NODE_PATH` or install it in an ignored test
+directory with `npm install --prefix build-browser playwright`. For that
+directory set `$env:NODE_PATH = "$PWD/build-browser/node_modules"` in
+PowerShell or `export NODE_PATH="$PWD/build-browser/node_modules"` in Bash.
+From the game root, choose an installed browser.
 
 ```sh
+node tests/web_browser.cjs out/Play.html chrome --screenshots
 node tests/web_browser.cjs build-web/site chrome
 node tests/web_browser.cjs build-web/site msedge
 node tests/web_browser.cjs build-web/site firefox
 node tests/web_browser.cjs build-web/site webkit
 ```
 
+Add `--screenshots` to either kind of test to replace the startup images in
+`out/browser/`. The check reloads the original game before capturing desktop,
+landscape and portrait. It flags offscreen controls or blocked centers.
+Inspect the images for HUD overlap. `layout.json` lists the part of each
+visible control over the canvas as a bounding rectangle in drawable pixels,
+with `x` and `y` measured from the top left. Empty space around a round pad
+is inside that rectangle. The report only describes the sampled screens.
+
 For Firefox and WebKit use the matching Playwright browser builds
 (`npx playwright install firefox webkit` in the test environment).
-The test serves the package at a subpath, loads it in two fresh browser
+The test serves the package at a subpath or opens the local HTML with
+network requests blocked. It loads the game in two fresh browser
 contexts and places a Lua probe in browser memory. It checks WebGL 2,
-key edges, pad controls, rotation, automatic save persistence and restarting
+key edges, pad controls, rotation, save behavior on reload and restarting
 the original scene. Chromium also checks two simultaneous touches and
 cancellation. Firefox and WebKit use a pad, keyboard and a reset tap.
 The probe reads each game's pad and button mappings from its packaged

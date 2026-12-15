@@ -32,6 +32,22 @@ Fix the error and repeat the command before sharing a new version.
   elsewhere. Only share media cleared for distribution. Private design files,
   tests, Git metadata and build directories stay out of the game.
 
+## See what the player sees
+
+Open the game and check its first instruction, goal and retry with the
+browser controls visible. A replay can pass even if a button covers the score.
+With the optional [Playwright setup](../tests/README.md#browser-build), run
+
+```sh
+node tests/web_browser.cjs out/Play.html chrome --screenshots
+```
+
+Inspect `out/browser/desktop.png`, `landscape.png` and `portrait.png`.
+Use `layout.json` beside them to locate browser controls in the same
+coordinates as `tato.rect`. Check small text, color contrast and obscured
+targets yourself. The images show the actual game just after startup.
+Play through success, failure and retry too.
+
 ## Short checks for agents
 
 | Need | Command |

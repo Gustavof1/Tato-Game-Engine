@@ -118,7 +118,10 @@ In Lua, use `tato.touch_controls()` to switch from keyboard hints to
 touch instructions. `tato.text(20, 12, "Find the gate", 42)` sets a larger
 font in drawable pixels while keeping the scene the same on every platform.
 In portrait, controls sit below the canvas. In landscape, leave the lower
-corners clear. Move, resize and restyle controls in [host.css](../web/host.css).
+corners clear. Allow space for fullscreen at the top right on desktop and
+mobile. Its 44 CSS pixels cover more of the game at smaller screen sizes.
+Use [browser screenshots](PREVIEW.md#see-what-the-player-sees) to measure
+the overlap. Move, resize and restyle controls in [host.css](../web/host.css).
 Test legibility, simultaneous input, switching apps, rotation, audio and
 frame time on actual target devices. Browser support depends on available
 memory, graphics hardware and the game's own requirements.
