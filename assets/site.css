@@ -46,6 +46,7 @@ p{max-width:60ch;text-wrap:pretty}
 .site-header{position:relative;z-index:4;justify-content:space-between;padding-block:30px}
 nav{gap:clamp(22px,3.1vw,53px)}
 nav a{font-size:16px;font-weight:750;letter-spacing:-.02em;text-decoration:none}
+.language{display:flex;align-items:center;gap:6px}
 nav a:hover{text-decoration:underline;text-underline-offset:6px}
 .header-actions{gap:20px}
 .sound{display:grid;place-items:center;width:40px;height:42px}
@@ -63,6 +64,8 @@ nav a:hover{text-decoration:underline;text-underline-offset:6px}
 .coast{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
 .hero-body{position:relative;height:calc(100% - 106px);padding-top:clamp(64px,5.25vw,110px);pointer-events:none;z-index:2}
 .intro,.play-panel{width:48%;pointer-events:auto}
+.intro-hidden{position:absolute;clip-path:inset(50%);height:1px;overflow:hidden;pointer-events:none}
+.intro-hidden .actions,.intro-hidden p{display:none}
 .intro h1{font-size:clamp(102px,9.6vw,156px);line-height:.79;letter-spacing:-.023em;white-space:nowrap;
   filter:drop-shadow(0 .034em 0 #ffffff80)}
 .intro em{
@@ -203,11 +206,11 @@ footer{background:#42cff9;border-top:3px solid}
   .workflow-body{gap:5%;grid-template-columns:41% 1fr;margin-top:46px}
   .steps summary{font-size:20px}
   .maker{gap:6%;grid-template-columns:41% 1fr}
-  .footer-bar{gap:24px}
+  .footer-bar{gap:16px 22px}
 }
 @media(max-width:1040px){
   .wrap{width:91%}
-  .header-actions,nav{gap:19px}
+  .header-actions,nav{gap:15px}
   .header-actions{gap:8px}
   .btn{font-size:17px;min-height:54px;padding:10px 20px;gap:10px}
   .btn.small{min-height:44px;padding-inline:16px}
@@ -215,6 +218,7 @@ footer{background:#42cff9;border-top:3px solid}
   .intro h1{font-size:10.45vw}
   .hero{height:640px}
   .hero-body{padding-top:42px}
+  .play-panel{width:45%}
   .scene{width:52%;top:24%}
   .intro p{font-size:18px;max-width:96%;line-height:1.42}
   .intro .actions{gap:12px}
@@ -245,9 +249,9 @@ footer{background:#42cff9;border-top:3px solid}
   .menu[aria-expanded="true"] span{background:transparent}
   .menu[aria-expanded="true"] span:after,.menu[aria-expanded="true"] span:before{top:0;transform:rotate(45deg)}
   .menu[aria-expanded="true"] span:after{transform:rotate(-45deg)}
-  .hero{height:calc(495px + min(68vw,490px))}
+  .hero{height:auto}
   .coast{height:54%;object-fit:cover;object-position:70% bottom;mask-image:linear-gradient(transparent,#000 18%)}
-  .hero-body{padding-top:35px;height:auto}
+  .hero-body{padding-top:35px;height:auto;min-height:423px}
   .intro,.play-panel{width:100%;text-align:center;margin-inline:auto}
   .intro h1{font-size:clamp(75px,20.8vw,121px)}
   .intro p{max-width:26em;margin:21px auto 0;font-size:19px}
@@ -255,12 +259,13 @@ footer{background:#42cff9;border-top:3px solid}
   .intro .actions{gap:17px;margin-top:27px}
   .hero .btn{padding-inline:22px}
   .header-actions .btn.small{padding-inline:16px}
-  .scene{top:auto;bottom:2%;width:min(100%,720px);right:50%;transform:translateX(50%)}
+  /* Let localized text, large system fonts and the game share normal flow. */
+  .scene{position:relative;top:auto;bottom:auto;right:auto;width:min(100%,720px);margin:8px auto 26px}
   .play-panel p:not(.result){margin-inline:auto}
   .play-panel .actions{gap:22px}
   .play-top{margin-bottom:9px}
   .play-panel h2{font-size:78px}
-  .result{margin-top:18px}
+  .result{margin-top:18px;min-height:2.6em}
   .workflow-body,.maker,.faq .wrap{grid-template-columns:100%;gap:0}
   .workflow-body{margin-top:35px}
   .steps summary,.answers summary{font-size:22px;gap:12px}
@@ -277,9 +282,8 @@ footer{background:#42cff9;border-top:3px solid}
   .footer-bar .brand{margin:0}
 }
 @media(max-width:580px){
-  .hero{height:calc(449px + 69vw)}
   .site-header{width:91%;padding-top:18px;padding-bottom:12px}
-  .hero-body{width:93%;padding-top:39px}
+  .hero-body{width:93%;padding-top:39px;min-height:366px}
   .intro h1{font-size:21.4vw}
   .intro p{max-width:min(90%,25em);font-size:17px;line-height:1.42;margin-top:19px}
   .intro .actions{gap:12px;margin-top:24px}
@@ -293,7 +297,7 @@ footer{background:#42cff9;border-top:3px solid}
   .brand span{font-size:42px}
   .site-header .brand img{width:35px;height:35px}
   .coast{height:48%}
-  .scene{width:100%;bottom:4.5%}
+  .scene{width:100%;margin-top:6px}
   .playing .hero-body{padding-top:19px}
   .play-panel{width:91%}
   .play-panel h2{font-size:65px}
@@ -329,7 +333,6 @@ footer{background:#42cff9;border-top:3px solid}
 }
 @media(max-width:380px){
   .hero-body{padding-top:30px}
-  .hero{height:calc(458px + 64vw)}
   .header-actions{gap:5px}
   .header-actions .btn.small{padding-inline:11px}
   .header-actions .btn.small .arrow{display:none}

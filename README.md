@@ -1,5 +1,7 @@
 # Tato Game Engine
 
+[Português (Brasil)](https://gustavof1.github.io/tato-engine/pt-br/) · [Guia do primeiro jogo](https://gustavof1.github.io/tato-engine/pt-br/guia/)
+
 [![Make games with AI](assets/img/social.png)](https://gustavof1.github.io/tato-engine/)
 
 [Play the demo](https://gustavof1.github.io/tato-engine/#demo) · [Create a game prompt](https://gustavof1.github.io/tato-engine/#start) · [Read the first-game guide](https://gustavof1.github.io/tato-engine/guide/)

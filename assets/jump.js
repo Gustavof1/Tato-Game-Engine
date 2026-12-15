@@ -9,7 +9,8 @@
   const coins = [...document.querySelectorAll('.coins i')];
   const reduced = matchMedia('(prefers-reduced-motion:reduce)');
   const origin = {x:210, y:448}, finish = {min:632, max:954, y:339.2};
-  const intro = 'Collect all three coins on your way to the flag.';
+  const pt = document.documentElement.lang === 'pt-BR';
+  const intro = score.textContent;
   let state = 'preview', charging = 0, frame = 0, retryTimer = 0, audio, enabled = false;
   let input = null;
   const fx = el('sound');
@@ -31,7 +32,7 @@
   fx.addEventListener('click', () => {
     enabled = !enabled;
     fx.setAttribute('aria-pressed', String(enabled));
-    fx.title = enabled ? 'Turn sound off' : 'Turn sound on';
+    fx.title = pt ? (enabled ? 'Desligar som' : 'Ligar som') : (enabled ? 'Turn sound off' : 'Turn sound on');
     if (enabled) {
       audio ||= new AudioContext();
       audio.resume();
@@ -59,7 +60,8 @@
   function enter(active) {
     clear();
     state = active ? 'ready' : 'preview';
-    el('intro').hidden = active;
+    // Keep the page's main heading available to screen readers in play mode.
+    el('intro').classList.toggle('intro-hidden', active);
     panel.hidden = !active;
     hero.classList.toggle('playing', active);
     hero.classList.remove('blocks');
@@ -80,9 +82,10 @@
   }
   window.addEventListener('hashchange', followDemoLink);
   followDemoLink();
-  el('art').addEventListener('click', () => {
+  el('art').addEventListener('click', event => {
     const bare = hero.classList.toggle('blocks');
     el('art').setAttribute('aria-pressed', String(!bare));
+    if (event.detail > 0) jump.focus({preventScroll:true});
   });
   function burst(x, y) {
     if (reduced.matches || hero.classList.contains('blocks')) return;
@@ -109,7 +112,7 @@
     const start = performance.now();
     const flight = reduced.matches ? 330 : 835;
     let collected = 0, previousX = origin.x;
-    score.textContent = 'In the air…';
+    score.textContent = pt ? 'No ar…' : 'In the air…';
     sound(330,.16);
     sound(520,.12,.06);
 
@@ -138,11 +141,16 @@
         state = 'won';
         position(landing, finish.y);
         burst(landing, finish.y);
-        score.textContent = (collected === 3 ? 'Perfect jump!' : 'You made it!') + ' ' + collected + '/3 coins. Jump again?';
+        score.textContent = pt
+          ? (collected === 3 ? 'Salto perfeito!' : 'Conseguiu!') + ' ' + collected + '/3 moedas. De novo?'
+          : (collected === 3 ? 'Perfect jump!' : 'You made it!') + ' ' + collected + '/3 coins. Jump again?';
         [523,659,784,1046].forEach((hz, i) => sound(hz,.2,i*.095));
       } else if (u >= 1 && (y > 720 || x > 1070 || (x < 400 && y > origin.y))) {
         state = 'miss';
-        score.textContent = landing < finish.min ? 'A little short. Hold longer and try again.' : 'Too far! Release a little sooner.';
+        const short = landing < finish.min;
+        score.textContent = pt
+          ? (short ? 'Quase! Segure um pouco mais.' : 'Passou da ilha! Solte mais cedo.')
+          : (short ? 'A little short. Hold longer and try again.' : 'Too far! Release a little sooner.');
         sound(155,.24);
         retryTimer = setTimeout(clear, 280);
       } else frame = requestAnimationFrame(tick);
@@ -159,7 +167,7 @@
     state = 'charging';
     charging = performance.now();
     jump.classList.add('pressed');
-    score.textContent = 'Release inside the striped zone!';
+    score.textContent = pt ? 'Solte dentro da faixa listrada!' : 'Release inside the striped zone!';
     function tick(now) {
       const strength = charge(now);
       power.style.left = strength * 100 + '%';
@@ -193,7 +201,7 @@
   window.addEventListener('blur', cancel);
   window.addEventListener('keydown', event => {
     if (state === 'preview') return;
-    if (event.key === 'Escape' && hero.contains(event.target)) enter(false);
+    if (event.key === 'Escape' && !event.defaultPrevented && hero.contains(event.target)) el('exit').click();
     if (event.target === jump && (event.code === 'Space' || event.code === 'Enter')) {
       event.preventDefault();
       if (!event.repeat) begin(event.code);
