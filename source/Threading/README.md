@@ -5,6 +5,9 @@ independent CPU work, for example filling separate entries of a preallocated
 array. Jolt manages its own workers. Keep SDL window, GL, Lua and scene edits
 on the main thread.
 
+On the [web](../../docs/WEB.md) both this helper and Jolt run their jobs
+inline. Break long tasks into short steps to keep browser frames responsive.
+
 ```cpp
 #include "source/Threading/ThreadPool.h"
 

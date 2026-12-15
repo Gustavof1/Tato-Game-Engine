@@ -2,7 +2,7 @@
 
 #include "ModelData.h"
 
-#include <GL/glew.h>
+#include "GL.h"
 #include <map>
 #include <unordered_map>
 #include <utility>

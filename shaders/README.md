@@ -6,6 +6,12 @@ tools build, F5 checks the shaders again, including optional effects. A
 compile or link error identifies the failing shader and leaves the previous
 scene available.
 
+On [WebGL 2](../docs/WEB.md), the shader loader replaces the desktop
+version line with a GLSL ES 3.00 preamble. Preserve the first line in
+each shader and keep both paths in sync. The pose sampler uses a 2D float
+texture with one matrix per row. If floating-point color attachments are
+unavailable, the effects pass falls back to an 8-bit color target.
+
 ## Meshes and sprites
 
 [`surface.vert`](surface.vert) and [`surface.frag`](surface.frag) render
@@ -27,6 +33,7 @@ Keep them aligned with `Vertex` and `upload` in
 | `uShadowPass` | Write caster depth using the material's alpha cutout |
 | `uShadows` and `uLightMatrix` | Enable sun shadow sampling and project world positions into light space |
 | `uOverlay` | Draw sprites unlit and ignore world depth |
+| `uShading` | World lighting mode, 0 smooth, 1 face normal, 2 cel, 3 unlit |
 
 ### GPU skinning
 

@@ -7,6 +7,27 @@ Call the [Tato API](../../../docs/tato.lua) inside engine callbacks, once
 the global `tato` table exists. Each new scene or F5 reload resets the
 module cache and all instance state.
 
+## Player camera and movement
+
+```lua
+local view = require("tato.view").new(0, -12)
+
+function update(dt)
+    view:drag(0.18)
+    view:turn(90 * dt * tato.axis("rightx"), -90 * dt * tato.axis("righty"))
+    local x, y, z = tato.position("player")
+    view:follow(x, y + 1, z, 4)
+end
+```
+
+Keep one view per player. Angles are degrees. `drag` takes degrees per
+drawable pixel while the left mouse button is held. `turn` changes yaw
+and pitch. `direction(right, forward)` returns a camera-relative XZ vector
+with length capped at one. `follow(x, y, z, distance, orthoHeight)` uses
+the position as the eye when distance is zero and as a pivot otherwise.
+Omit the last argument for perspective or supply a positive orthographic
+height in meters. See the [six starters](../../../docs/KITS.md).
+
 ## A camera move with a choice
 
 Try this as `assets/scripts/main.lua` with the starter scene. At two

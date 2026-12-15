@@ -289,6 +289,10 @@ function tato.mouse() end
 ---@return number height
 function tato.size() end
 
+---True when the browser game is using on-screen controls. False on desktop and in simulations.
+---@return boolean
+function tato.touch_controls() end
+
 ---Omit all coordinates for ordinary playback or supply all three for spatial audio.
 ---@overload fun(file: string, volume?: number, loop?: boolean): integer
 ---@param file string Project-relative audio file.
@@ -367,7 +371,8 @@ function tato.translate(source) end
 ---@param x number Drawable pixels.
 ---@param y number Drawable pixels.
 ---@param message string
-function tato.text(x, y, message) end
+---@param pixels? number Font height in drawable pixels, 1 to 512. Omit for the UI default.
+function tato.text(x, y, message, pixels) end
 
 ---Draw a filled overlay rectangle in draw() only. RGBA channels range from 0 to 1.
 ---@param x number Left edge in drawable pixels.

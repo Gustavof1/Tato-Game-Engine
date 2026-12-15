@@ -28,6 +28,14 @@ class GraphicsTests(NativeFixture):
         self.assertEqual(struct.unpack(">II", image[16:24]), (info["width"], info["height"]))
         return image
 
+    def test_style_modes_change_surface_lighting(self):
+        images = set()
+        for style in ("smooth", "flat", "cel", "unlit"):
+            self.scene(entities=[{"name": "sample", "scale": [3, 3, 3],
+                                  "visual": {"shape": "sphere", "shading": style}}])
+            images.add(self.capture())
+        self.assertEqual(len(images), 4)
+
     def test_animation_moves_the_rendered_pose(self):
         self.write("assets/rig.gltf", triangle_rig())
         self.scene(entities=[
@@ -48,6 +56,9 @@ class GraphicsTests(NativeFixture):
                     local x, y = tato.mouse()
                     tato.rect(x, y, 120, 24, 0, 0, 0, 1)
                     tato.text(x + 4, y + 4, "selected")
+                    assert(not tato.touch_controls())
+                    tato.text(10, 40, "goal", 32)
+                    assert(not pcall(tato.text, 10, 40, "invalid", -1))
                 end
             end
         """, [{"name": shape, "position": [index - 2, 0, 0], "visual": {"shape": shape},

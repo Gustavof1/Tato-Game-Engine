@@ -13,6 +13,13 @@ Add `--blank` for an empty scene, a minimal Lua entry point, a fresh brief
 and a startup test. Without the flag the new game includes the playable
 movement preview. Open the new folder before editing or building.
 
+The game keeps its own [web shell](WEB.md) and [camera toolkit](KITS.md).
+The engine's promotional site and public gallery stay in the source repo.
+After the player approves a prototype, choose a starter if it fits. For
+example, `python tools/tato.py kit isometric` fills the blank scene,
+controls and playtests while preserving the GDD and brief. Keep one set
+of rules for desktop and web. Record input and HUD differences per device.
+
 The command exports the local Git commit. It needs no network connection
 and includes neither Git history nor remotes. Uncommitted edits and local
 builds stay behind. Choose a new path outside the template. The exported

@@ -1,4 +1,4 @@
-"""Check Tato's public site, then optionally copy just its files into a separate Pages clone."""
+"""Check Tato's website and export static files for this repository's gh-pages branch."""
 
 import argparse
 from html.parser import HTMLParser
@@ -7,26 +7,38 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
+from tempfile import TemporaryDirectory
 from urllib.parse import urljoin, urlsplit
 from xml.etree import ElementTree
 
 
 ROOT = Path(__file__).resolve().parents[1]
+if not __package__:
+    sys.path.insert(0, str(ROOT))
+
+from tools.build import DEFAULT_JOBS, ToolError, development
+from tools.kits import KITS, files
+from tools.playtest import report
+
 SITE = ROOT / "website"
-URL = "https://gustavof1.github.io/tato-engine/"
-REMOTE = "https://github.com/Gustavof1/tato-engine.git"
+URL = "https://gustavof1.github.io/Tato-Game-Engine/"
+REPO = "https://github.com/Gustavof1/Tato-Game-Engine"
+REMOTE = REPO + ".git"
 PAGES = {"index.html": "", "guide/index.html": "guide/",
          "pt-br/index.html": "pt-br/", "pt-br/guia/index.html": "pt-br/guia/"}
-# Nothing from engine sources, project data, ignored files or the private Git
-# history should be sent to the public repository. Review each addition here.
+# The deployment branch contains only public static files. Adding a page,
+# illustration or font requires listing it here alongside its source.
 FILES = {
     *PAGES, "404.html", "README.md", ".nojekyll", "sitemap.xml",
-    "assets/site.css", "assets/site.js", "assets/jump.js",
-    *(f"assets/fonts/{family}{extension}" for family in ("jersey-10", "dm-sans")
+    "assets/site.css", "assets/site.js",
+    *(f"assets/fonts/{family}{extension}" for family in ("jersey-10", "dm-sans", "lilita-one")
       for extension in (".woff2", "-OFL.txt")),
     *(f"assets/img/{name}.svg" for name in
-      ("tato", "hero", "coin", "flag", "spark", "boots", "disk", "world", "sound")),
-    *(f"assets/img/{name}.webp" for name in ("coast", "island", "blocks", "finished", "review")),
+      ("tato", "hero", "spark", "boots", "disk", "world", "sound")),
+    *(f"assets/img/{name}.webp" for name in ("coast-3d", "coast-3d-sm", "review")),
+    *(f"assets/img/{name}{size}.webp" for name in KITS for size in ("", "-sm")),
+    *(f"assets/img/kit-{name}.webp" for name in KITS),
     "assets/img/social.png", "assets/img/social-pt.png", "assets/img/review-pt.webp",
 }
 
@@ -66,7 +78,12 @@ class Page(HTMLParser):
         if tag == "script" and data.get("type") == "application/ld+json":
             self.reading = True
         if tag == "img":
-            check("alt" in data, f"{self.name} needs an alternative for {data['src']}")
+            check("alt" in data, f"{self.name} needs alternative text on each image")
+            for src in data.get("srcset", "").split(","):
+                if src.strip():
+                    self.references.append(("srcset", src.split()[0]))
+        if "data-preview" in data:
+            self.references.append(("preview", data["data-preview"]))
         if tag in {"link", "img", "script", "a"}:
             target = data.get("href") or data.get("src")
             if target:
@@ -86,6 +103,15 @@ def verify():
         file = SITE / name
         check(file.is_file() and file.resolve() == file, f"Missing or redirected website file {name}")
     docs = {URL + path: Page(name) for name, path in PAGES.items()}
+    for path in ("", "pt-br/"):
+        home = docs[URL + path]
+        check({"styles", "prototype", "choose", "maker"} <= home.ids, f"Missing gallery or prompt in {home.name}")
+        captures = [url for kind, url in home.references if kind == "preview"]
+        check(sorted(Path(url).name for url in captures) == sorted(f"kit-{kit}.webp" for kit in KITS),
+              f"Check the starter images in {home.name}")
+        app = home.schema[0]["@graph"][1]
+        check(app["codeRepository"] == REPO and app["license"] == REPO + "/blob/main/LICENSE",
+              f"Check the source and license in {home.name}")
     entries = ElementTree.parse(SITE / "sitemap.xml").findall(".//{*}loc")
     check(sorted(e.text for e in entries) == sorted(docs), "Canonical pages and sitemap disagree.")
     for url, page in docs.items():
@@ -107,7 +133,7 @@ def verify():
             ref = urlsplit(urljoin(url, target))
             location = ref._replace(fragment="", query="").geturl()
             if not location.startswith(URL):
-                check(tag == "a" and location.startswith("https://github.com/Gustavof1/tato-engine/"),
+                check(tag == "a" and (location == REPO or location.startswith(REPO + "/")),
                       f"Unexpected external resource {target}")
                 continue
             check(location in docs or location[len(URL):] in FILES, f"Broken link in {page.name} to {target}")
@@ -116,19 +142,46 @@ def verify():
     print(f"Checked {len(FILES)} public files, {len(PAGES)} canonical pages and all internal HTML references.")
 
 
+def capture_kits():
+    """Render the actual starter scenes in isolation, including the current HUD."""
+    exe = development(DEFAULT_JOBS, no_build=True)
+    with TemporaryDirectory() as directory:
+        temp = Path(directory).resolve()
+        shutil.copytree(ROOT / "shaders", temp / "shaders")
+        shutil.copytree(ROOT / "assets/scripts/tato", temp / "assets/scripts/tato")
+        for kit in KITS:
+            for name, text in files(ROOT, kit).items():
+                path = temp / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+            result = report(temp, exe, "--capture", "assets/scene.json", "24")
+            check((result["width"], result["height"]) == (1280, 720), f"Wrong capture size for {kit}")
+            # Only convert format. Preserve all rendered pixels.
+            subprocess.run(["node", "-e",
+                            "require('sharp')(process.argv[1]).webp({lossless:true}).toFile(process.argv[2])",
+                            str(temp / "out/preview.png"), str(temp / f"kit-{kit}.webp")], cwd=ROOT, check=True)
+        for kit in KITS:
+            name = f"kit-{kit}.webp"
+            shutil.copyfile(temp / name, SITE / "assets/img" / name)
+        print(f"Captured {len(KITS)} starter scenes at tick 24.")
+
+
 def export(target):
     # The empty output case supports a local preview. Updates require a
-    # separate, clean HTTPS clone of the public website.
+    # separate, clean checkout of the same repository’s deployment branch.
     target = Path(os.path.abspath(target))
     check(target.resolve() == target and not target.is_relative_to(ROOT), "Choose a path outside the engine.")
     if target.exists() and any(target.iterdir()):
-        check((target / ".git").is_dir(), "Expected the public repository or a new directory.")
+        check((target / ".git").is_dir(), "Expected a gh-pages clone or a new directory.")
 
         def git(*args):
             return subprocess.check_output(["git", *args], cwd=target, encoding="utf-8").strip()
 
         check(git("remote", "get-url", "origin") == REMOTE, "Wrong destination repository.")
+        check(git("branch", "--show-current") == "gh-pages", "Expected the gh-pages branch.")
         check(not git("status", "--porcelain"), "The website clone already has changes.")
+        extra = set(git("ls-files").splitlines()) - FILES
+        check(not extra, f"Review and retire old website paths first: {sorted(extra)}")
     for name in sorted(FILES):
         path = target / name
         check(path.resolve() == path and not path.is_symlink(), f"Unexpected destination for {name}")
@@ -139,11 +192,14 @@ def export(target):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--export", type=Path, help="an empty directory or a clean public Pages clone")
+    parser.add_argument("--export", type=Path, help="an empty directory or a clean gh-pages clone")
+    parser.add_argument("--capture-kits", action="store_true", help="refresh gallery shots with the desktop build and sharp")
     args = parser.parse_args()
     try:
+        if args.capture_kits:
+            capture_kits()
         verify()
         if args.export:
             export(args.export)
-    except (KeyError, OSError, ValueError, subprocess.CalledProcessError) as error:
+    except (KeyError, OSError, ValueError, ToolError, subprocess.CalledProcessError) as error:
         parser.error(str(error))

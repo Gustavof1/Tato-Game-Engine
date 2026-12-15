@@ -1,82 +1,84 @@
 # Tato website
 
-[Website](https://gustavof1.github.io/tato-engine/) ·
-[Português](https://gustavof1.github.io/tato-engine/pt-br/) ·
-[Public site repository](https://github.com/Gustavof1/tato-engine)
+[English](https://gustavof1.github.io/Tato-Game-Engine/) ·
+[Português](https://gustavof1.github.io/Tato-Game-Engine/pt-br/) ·
+[Repository](https://github.com/Gustavof1/Tato-Game-Engine)
 
-Edit the static files in `website/` in the private engine repository.
-The public Pages repository contains only the selected website files. This
-keeps the engine and its Git history private while allowing public search.
-GitHub Pages serves the root of the public `main` branch over HTTPS.
-The engine's game starter omits the site through `.gitattributes`.
+The engine and website share one repository. Edit [website/](../website/)
+on `main`. GitHub Pages serves the root of `gh-pages` over HTTPS. Only
+the reviewed static files go there. The game starter skips marketing files
+through [archive rules](../.gitattributes).
 
 ## Update the site
 
-- The English pages are `index.html` and `guide/index.html`. Update their
-  Brazilian Portuguese counterparts in `pt-br/` and `pt-br/guia/` together.
-  The scripts and styles in `assets/` are shared. Use relative resource
-  paths so the site works under `/tato-engine/`.
-- `assets/jump.js` is a browser demonstration of the playtest workflow.
-  Tato's desktop engine runs separately. Keep the same movement rules for
-  both views of the jump. Sound starts off.
-- `assets/site.js` prepares a prompt locally. Keep player text out of
-  network requests, URLs and public issues. GitHub access requests are
-  public and require only a GitHub username. Publishing an issue does
-  not grant repository access.
-- Keep the canonical URL, English and Portuguese alternate links, title,
-  description, image and structured data consistent with each page.
-  Add new public files explicitly to `FILES` in `tools/website.py` and new
-  indexable pages to `PAGES` and the [sitemap](https://gustavof1.github.io/tato-engine/sitemap.xml).
-  [Google's localized page guidance](https://developers.google.com/search/docs/specialty/international/localized-versions)
-  explains the reciprocal language links. A sitemap can be submitted from
-  the verified property in [Search Console](https://search.google.com/search-console).
-  Search engines decide whether and when to index a page.
+- Edit `index.html` and `guide/index.html` with their Brazilian Portuguese
+  counterparts in `pt-br/` and `pt-br/guia/`. Keep paths relative for
+  deployments under `/Tato-Game-Engine/`.
+- The six gallery illustrations show **possible art directions**. Pair
+  each with a current, unmodified frame from its [starter](KITS.md).
+  Keep real player designs and game content out of these files. See
+  [art and type credits](../website/README.md#art-and-type).
+- `assets/site.js` prepares a prompt in the browser. Keep player text out
+  of network requests, URLs and public issues.
+- Keep canonical URLs, alternate languages, social images, descriptions and
+  structured data consistent. Register new files in `FILES` and indexable
+  pages in `PAGES` in [the validator](../tools/website.py) and update the
+  [sitemap](https://gustavof1.github.io/Tato-Game-Engine/sitemap.xml).
+  [Google’s localized page guidance](https://developers.google.com/search/docs/specialty/international/localized-versions)
+  explains reciprocal language links. A verified owner can submit the
+  sitemap through [Search Console](https://search.google.com/search-console).
+  Indexing and ranking are up to each search engine.
 
-## Test and publish
+## Test locally
 
-Run `python tools/website.py` from the private repository with Python 3.10+.
-The check validates the public file list, internal links, page titles,
-metadata, language pairs, structured data and sitemap. Use
-`python -m http.server 8000 --bind 127.0.0.1 --directory website` for
-a local preview.
+Use Python 3.10+ from the repository root. Open the [local preview](http://127.0.0.1:8000/)
+after starting the server.
 
-The optional browser checks use the Playwright Node package and installed
-Chrome or Edge. Set `NODE_PATH` to a separate test dependency directory if
-needed. Use `TATO_BROWSER=msedge` for Edge. The default test starts a local
-server under the Pages path for the duration of the check.
+```sh
+python tools/website.py
+python -m http.server 8000 --bind 127.0.0.1 --directory website
+```
+
+The optional browser checks need the Node.js `playwright` package and
+Chrome, or Edge with `TATO_BROWSER=msedge`. Set `NODE_PATH` to your test
+dependency folder if needed. The test starts its own local server under
+the Pages path and checks both languages on desktop and mobile layouts.
 
 ```sh
 node tests/site_browser.cjs
 ```
 
-Commit the reviewed source changes in the engine repository. To update
-the public site, use a **separate, clean** clone of its repository. Clone
-only once and pull the latest public branch before subsequent exports.
+Use `node tests/site_browser.cjs --social` to regenerate both sharing
+images from the actual header. For the six starter frames, build the
+[desktop launcher](BUILD.md) first. With the Node.js `sharp` package
+available and a working graphics display, run
+`python tools/website.py --capture-kits`. This renders each scene at
+tick 24 in a temporary project and encodes a lossless WebP.
+Review the images before committing.
+
+## Publish a website change
+
+Commit the reviewed source on `main`. Use a separate checkout of the
+**same** repository for publishing. Clone once, then pull before later
+exports. Configure [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+to deploy from the `gh-pages` branch at `/`.
 
 ```sh
-git clone https://github.com/Gustavof1/tato-engine.git ../tato-engine
-python tools/website.py --export ../tato-engine
-git -C ../tato-engine status --short
-git -C ../tato-engine diff
+git clone --single-branch --branch gh-pages https://github.com/Gustavof1/Tato-Game-Engine.git ../tato-pages
+git -C ../tato-pages pull --ff-only
+python tools/website.py --export ../tato-pages
+git -C ../tato-pages status --short
+git -C ../tato-pages diff
 ```
 
-Review new files too. The exporter leaves older files in place, so check
-for any retired pages that need redirects. Stage only the public changes in
-that clone. Commit, push its `main` branch, then verify the new Pages build.
+The exporter checks the destination and refuses to overwrite a dirty
+checkout or remove retired pages. Review any old paths and redirects
+first. Stage the reviewed files in that checkout, commit and push the
+`gh-pages` branch. Once Pages finishes publishing, run the live check.
 
 ```sh
 node tests/site_browser.cjs --live
 ```
 
-Confirm that the live demo and guide work in both languages, the sitemap
-loads, the social images match the current site and error pages return 404.
-The engine repository should remain private.
-
-## Credits
-
-The website uses locally served [Jersey 10](https://fonts.google.com/specimen/Jersey+10)
-and [DM Sans](https://fonts.google.com/specimen/DM+Sans). Their SIL Open Font
-Licenses ship in `website/assets/fonts/`. The coast and island were generated
-for Tato with OpenAI image generation. The pixel mascot and icons are original
-SVG drawings. The review screenshots use fictional pitches. Keep real player
-reviews and project files out of the public website.
+Check both guides, the sitemap, language switches and sharing images.
+Verify that a missing URL returns the custom 404 page.

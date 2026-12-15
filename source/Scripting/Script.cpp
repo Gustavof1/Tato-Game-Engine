@@ -197,6 +197,9 @@ const luaL_Reg api[] = {
     }},
     {"mouse", [](lua_State* L) { return push(L, host(L).input.mouse()); }},
     {"size", [](lua_State* L) { return push(L, host(L).input.size()); }},
+    {"touch_controls", [](lua_State* L) {
+        lua_pushboolean(L, host(L).input.touchControls()); return 1;
+    }},
     {"play", play},
     {"stop", [](lua_State* L) {
         host(L).audio.stop(static_cast<int>(luaL_checkinteger(L, 1))); return 0;
@@ -219,7 +222,16 @@ const luaL_Reg api[] = {
         const auto x = number(L, 1) / io.DisplayFramebufferScale.x;
         const auto y = number(L, 2) / io.DisplayFramebufferScale.y;
         const char* text = luaL_checkstring(L, 3);
-        ImGui::GetBackgroundDrawList()->AddText(ImVec2(x, y), IM_COL32_WHITE, text);
+        // Keep the original font size when omitted. A requested size uses
+        // the same drawable pixels as rect(), including high-DPI windows.
+        float height = ImGui::GetFontSize();
+        if (!lua_isnoneornil(L, 4))
+        {
+            const float pixels = number(L, 4);
+            luaL_argcheck(L, pixels >= 1 && pixels <= 512, 4, "expected 1 to 512 pixels");
+            height = pixels / io.DisplayFramebufferScale.y;
+        }
+        ImGui::GetBackgroundDrawList()->AddText(ImGui::GetFont(), height, ImVec2(x, y), IM_COL32_WHITE, text);
         return 0;
     }},
     {"load_scene", [](lua_State* L) {

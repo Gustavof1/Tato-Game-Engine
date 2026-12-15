@@ -1,44 +1,50 @@
 # Tato Game Engine
 
-[![Make games with AI. Tato jumps across two floating islands.](https://gustavof1.github.io/tato-engine/assets/img/social.png)](https://gustavof1.github.io/tato-engine/)
+[![Make games with AI on Windows, Linux and the web](https://gustavof1.github.io/Tato-Game-Engine/assets/img/social.png)](https://gustavof1.github.io/Tato-Game-Engine/)
 
-**Make a game with your AI assistant.** Start with one sentence, decide how
-the game should play and try it while it’s still easy to change. Tato helps
-you build 2D and 3D games for Windows and Linux.
+**Make a game with your AI assistant.** Describe one moment you want to
+play. Shape the rules together, try a quick prototype and change what
+doesn’t feel right. Tato builds the same 2D or 3D game for **Windows,
+Linux and the web**, including compatible **mobile browsers**.
 
-[Play the browser demo](https://gustavof1.github.io/tato-engine/#demo) · [Create a prompt](https://gustavof1.github.io/tato-engine/#start) · [First-game guide](https://gustavof1.github.io/tato-engine/guide/)
+[Explore game styles](https://gustavof1.github.io/Tato-Game-Engine/#styles) · [Create a prompt](https://gustavof1.github.io/Tato-Game-Engine/#start) · [First-game guide](https://gustavof1.github.io/Tato-Game-Engine/guide/) · [Português](https://gustavof1.github.io/Tato-Game-Engine/pt-br/)
 
 ## Start with your idea
 
-Send this to your coding assistant. Replace the example with your own idea.
+Paste this into your AI coding assistant and change the last two lines.
 
 ```text
-Use https://github.com/Gustavof1/Tato-Game-Engine for my game.
+Use https://github.com/Gustavof1/Tato-Game-Engine to make my game.
 Read AGENTS.md and work in a separate game folder.
-First show me an interactive design review in the style of my game.
-Wait for my feedback before building.
+Give me an interactive design review in my game's style first.
+Wait for my feedback before building and testing a small prototype.
 
-My idea is a cozy mystery where I guide boats through fog with bells.
-I want it to look like an old nautical map at midnight.
+I want to guide boats through fog by ringing bells on a moonlit coast.
+I'd like to play on my computer and share a link with friends on phones.
 ```
 
-The full engine is in private testing. Your assistant needs access to this
-repository or a local copy to build the game. You can still plan it in chat.
-[Connect your assistant](docs/ASSISTANTS.md) if you need help getting started.
+A coding assistant with file and terminal access can clone Tato, build
+the game and run tests. A chat assistant can help with the design.
+[See how to connect your assistant](docs/ASSISTANTS.md).
 
 ## What happens next?
 
-1. **Design together.** Open the interactive review. Pick a direction,
-   disagree with a rule or leave a note. Save the page and send it back.
-2. **Play the first version.** Once you agree, your assistant builds and
-   tests a small game with simple shapes. Try it and describe what feels off.
-3. **Make it yours.** Add characters, art, music and effects when the game
-   feels right. Ask your assistant for a build you can share.
+1. **Design together.** Open the review in your browser. Pick a direction,
+   disagree with a rule or leave a note. Save it and send it back.
+2. **Play with simple shapes.** Try the controls, goal and restart.
+   Tell the assistant what feels good and what you want to change.
+3. **Choose the look and sound.** Bring your own work, use licensed
+   libraries or ask for original assets. Share a desktop build or web link.
 
-You can change your mind along the way. A saved review lets another assistant
-[continue the design](docs/DESIGN.md#switch-assistants) with your choices intact.
+## Pick a starting point
 
-## Learn more
+Choose a [platformer, top-down, isometric, first-person, third-person or
+chase camera](docs/KITS.md). Mix hand-drawn sprites, pixel art, textured
+models, smooth surfaces, flat shading and cel shading. You can also start
+with a blank scene.
 
-[How reviews work](docs/DESIGN.md) · [Using your own assets](docs/ASSETS.md) ·
-[Engine features and commands](docs/ENGINE.md) · [Build and installation](docs/BUILD.md)
+[Design reviews](docs/DESIGN.md) · [Art and audio](docs/ASSETS.md) · [Engine features](docs/ENGINE.md) · [Desktop setup](docs/BUILD.md) · [Web and mobile browsers](docs/WEB.md)
+
+Tato’s original code uses the **[BSD Zero Clause license](LICENSE)**.
+You can use, change and sell it without crediting Tato. Keep the
+[third-party notices](THIRD_PARTY.md) for the libraries you distribute.

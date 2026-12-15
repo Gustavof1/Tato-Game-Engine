@@ -1,5 +1,5 @@
-# Keep the same sources on both platforms. Each archive is verified before
-# extraction into the build tree. The host supplies OpenGL and threading.
+# Keep the same game libraries across platforms. Each archive is verified
+# before extraction into the build tree. Only desktop needs a GL loader.
 include(FetchContent)
 
 # All nine archives have distinct filenames. The CLI shares downloads
@@ -80,6 +80,13 @@ block(PROPAGATE sdl2_SOURCE_DIR sdl2_image_SOURCE_DIR assimp_SOURCE_DIR jolt_SOU
         PATCH_COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_LIST_DIR}/AssimpSkin.cmake"
         EXCLUDE_FROM_ALL)
     FetchContent_MakeAvailable(assimp)
+    if(EMSCRIPTEN)
+        # poly2tri's headers declare std::ostream without including it.
+        # Scope the libc++ compatibility include to those translation units.
+        file(GLOB_RECURSE poly2tri_sources "${assimp_SOURCE_DIR}/contrib/poly2tri/*.cc")
+        set_source_files_properties(${poly2tri_sources} TARGET_DIRECTORY assimp
+            PROPERTIES COMPILE_OPTIONS "-include;ostream")
+    endif()
 
     # Assimp handles file interchange. Ozz builds runtime tracks in memory
     # and samples/blends them, so artists need no external conversion tools.
@@ -126,6 +133,11 @@ block(PROPAGATE sdl2_SOURCE_DIR sdl2_image_SOURCE_DIR assimp_SOURCE_DIR jolt_SOU
         SOURCE_SUBDIR Build
         EXCLUDE_FROM_ALL)
     FetchContent_MakeAvailable(jolt)
+    if(EMSCRIPTEN)
+        # Jolt 5.3 uses std::is_trivial in its umbrella header. Recent
+        # libc++ versions no longer include <type_traits> transitively.
+        target_compile_options(Jolt PRIVATE "SHELL:-include type_traits")
+    endif()
 endblock()
 
 # For the remaining archives, a deliberately absent SOURCE_SUBDIR makes
@@ -154,12 +166,14 @@ FetchContent_Declare(imgui
     URL_HASH SHA256=DB3A2E02BFD6C269ADF0968950573053D002F40BDFB9EF2E4A90BCE804B0F286
     SOURCE_SUBDIR tato_download_only
     EXCLUDE_FROM_ALL)
-FetchContent_MakeAvailable(glew glm lua imgui)
-
-add_library(tato_glew STATIC EXCLUDE_FROM_ALL "${glew_SOURCE_DIR}/src/glew.c")
-target_include_directories(tato_glew PUBLIC "${glew_SOURCE_DIR}/include")
-target_compile_definitions(tato_glew PUBLIC GLEW_STATIC GLEW_NO_GLU)
-target_link_libraries(tato_glew PUBLIC OpenGL::GL)
+FetchContent_MakeAvailable(glm lua imgui)
+if(NOT EMSCRIPTEN)
+    FetchContent_MakeAvailable(glew)
+    add_library(tato_glew STATIC EXCLUDE_FROM_ALL "${glew_SOURCE_DIR}/src/glew.c")
+    target_include_directories(tato_glew PUBLIC "${glew_SOURCE_DIR}/include")
+    target_compile_definitions(tato_glew PUBLIC GLEW_STATIC GLEW_NO_GLU)
+    target_link_libraries(tato_glew PUBLIC OpenGL::GL)
+endif()
 
 add_library(tato_glm INTERFACE)
 target_include_directories(tato_glm INTERFACE "${glm_SOURCE_DIR}")
@@ -184,4 +198,9 @@ add_library(tato_imgui STATIC EXCLUDE_FROM_ALL
     "${imgui_SOURCE_DIR}/backends/imgui_impl_sdl2.cpp"
     "${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp")
 target_include_directories(tato_imgui PUBLIC "${imgui_SOURCE_DIR}" "${imgui_SOURCE_DIR}/backends")
-target_link_libraries(tato_imgui PRIVATE SDL2::SDL2-static OpenGL::GL ${CMAKE_DL_LIBS})
+target_link_libraries(tato_imgui PRIVATE SDL2::SDL2-static)
+if(EMSCRIPTEN)
+    target_compile_definitions(tato_imgui PRIVATE IMGUI_IMPL_OPENGL_ES3)
+else()
+    target_link_libraries(tato_imgui PRIVATE OpenGL::GL ${CMAKE_DL_LIBS})
+endif()

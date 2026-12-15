@@ -190,8 +190,10 @@ end
   lifetimes. Both spaces share 4096 slots. Extra emissions are dropped.
   `clear_particles()` removes all live particles in the scene.
 - `rect(x, y, width, height, r, g, b, a)` draws a filled rectangle.
-  `text(x, y, message)` draws white text. Use drawable pixels measured
-  from the top left and RGBA values from 0 to 1.
+  `text(x, y, message [, pixels])` draws white text with an optional font
+  height of 1–512 drawable pixels. Use drawable pixels measured from the
+  top left and RGBA values from 0 to 1. When `touch_controls()` is true,
+  show larger labels and touch hints in place of keyboard shortcuts.
 - `language(code)` selects a language declared in
   `assets/localization/localization.json`. `translate(source)` returns
   the translation or the original English string when unavailable.

@@ -6,7 +6,11 @@ layout(location = 2) in vec2 uv;
 layout(location = 3) in ivec4 joints;
 layout(location = 4) in vec4 weights;
 
+#ifdef GL_ES
+uniform highp sampler2D uPalette;
+#else
 uniform samplerBuffer uPalette;
+#endif
 uniform mat4 uMeshNode;
 uniform vec4 uUVRect;
 uniform mat4 uWorldTransform;
@@ -18,9 +22,14 @@ out vec2 imageUV;
 
 mat4 bone(int index)
 {
+#ifdef GL_ES
+    return mat4(texelFetch(uPalette, ivec2(0, index), 0), texelFetch(uPalette, ivec2(1, index), 0),
+                texelFetch(uPalette, ivec2(2, index), 0), texelFetch(uPalette, ivec2(3, index), 0));
+#else
     int i = index * 4;
     return mat4(texelFetch(uPalette, i), texelFetch(uPalette, i + 1),
                 texelFetch(uPalette, i + 2), texelFetch(uPalette, i + 3));
+#endif
 }
 
 void main()

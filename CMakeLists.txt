@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(TatoGameEngine VERSION 0.3.0 LANGUAGES C CXX)
+project(TatoGameEngine VERSION 0.4.0 LANGUAGES C CXX)
 
 # Use a predictable default for single-configuration generators on Linux.
 if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
@@ -10,8 +10,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 option(TATO_TOOLS "Enable F1 inspector, F2 colliders and F5 reload" ON)
 set(TATO_APP_NAME "Tato" CACHE STRING "Executable name without extension")
 
-find_package(Threads REQUIRED)
-find_package(OpenGL REQUIRED)
+if(EMSCRIPTEN)
+    # Lua, asset importers and the engine report recoverable errors using
+    # exceptions. Compile the dependencies and the host with the same ABI.
+    add_compile_options(-fexceptions)
+    add_link_options(-fexceptions)
+    set(TATO_TOOLS OFF)
+else()
+    find_package(Threads REQUIRED)
+    find_package(OpenGL REQUIRED)
+endif()
 include(cmake/Dependencies.cmake)
 
 add_library(tato_engine STATIC
@@ -34,10 +42,6 @@ add_library(tato_engine STATIC
     source/Scripting/Motion.cpp
     source/Scripting/Services.cpp
     source/Storage/Storage.cpp
-    source/Tools/Capture.cpp
-    source/Tools/Colliders.cpp
-    source/Tools/Inspect.cpp
-    source/Tools/Preview.cpp
     source/Threading/ThreadPool.cpp)
 add_library(Tato::Engine ALIAS tato_engine)
 target_compile_features(tato_engine PUBLIC cxx_std_17)
@@ -49,9 +53,13 @@ target_include_directories(tato_engine
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/vendor" "${CMAKE_CURRENT_SOURCE_DIR}/vendor/miniaudio")
 target_link_libraries(tato_engine
     PUBLIC SDL2::SDL2-static tato_glm
-    PRIVATE SDL2_image tato_glew assimp::assimp ozz_animation_offline ozz_animation
-            Jolt::Jolt tato_lua tato_imgui
-            Threads::Threads ${CMAKE_DL_LIBS})
+    PRIVATE SDL2_image assimp::assimp ozz_animation_offline ozz_animation
+            Jolt::Jolt tato_lua tato_imgui)
+if(NOT EMSCRIPTEN)
+    target_sources(tato_engine PRIVATE source/Tools/Capture.cpp
+        source/Tools/Colliders.cpp source/Tools/Inspect.cpp source/Tools/Preview.cpp)
+    target_link_libraries(tato_engine PRIVATE tato_glew Threads::Threads ${CMAKE_DL_LIBS})
+endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_libraries(tato_engine PRIVATE m)
 endif()
@@ -74,10 +82,23 @@ set_target_properties(tato_app PROPERTIES
     VS_DEBUGGER_COMMAND_ARGUMENTS "\"${CMAKE_CURRENT_SOURCE_DIR}\"")
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT tato_app)
 
+if(EMSCRIPTEN)
+    # An ordinary static host needs no cross-origin isolation headers.
+    # The game loop yields after each frame. Content is packed separately
+    # by tools/web.py, so editing a scene never relinks the WebAssembly.
+    set_target_properties(tato_app PROPERTIES OUTPUT_NAME "game" SUFFIX ".js")
+    target_link_options(tato_app PRIVATE
+        -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2
+        -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=67108864 -sSTACK_SIZE=4194304
+        -sENVIRONMENT=web -sFORCE_FILESYSTEM=1 -lidbfs.js
+        "-sEXPORTED_RUNTIME_METHODS=callMain,ccall,FS,IDBFS,FS_createPath,FS_createDataFile,addRunDependency,removeRunDependency")
+    return()
+endif()
+
 # Install a relocatable folder. The host looks beside itself for content
 # unless a developer supplies an explicit project root on the command line.
 install(TARGETS tato_app RUNTIME DESTINATION . COMPONENT Runtime)
 install(DIRECTORY assets shaders DESTINATION . COMPONENT Runtime
     PATTERN "*.md" EXCLUDE PATTERN "*.schema.json" EXCLUDE)
 install(DIRECTORY notices DESTINATION . COMPONENT Runtime)
-install(FILES THIRD_PARTY.md DESTINATION . COMPONENT Runtime)
+install(FILES LICENSE THIRD_PARTY.md DESTINATION . COMPONENT Runtime)

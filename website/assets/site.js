@@ -38,12 +38,12 @@
   const illustrations = document.querySelectorAll('.frames img');
   const captions = pt ? [
     ['Revisão do jogo', 'Uma proposta temática no Tato Design Studio'],
-    ['Primeiro teste', 'Um salto entre blocos na demo do navegador'],
-    ['Cenário final', 'O mesmo salto com a arte ligada']
+    ['Primeiro teste', 'Um protótipo de plataforma capturado na Tato'],
+    ['Arte conceitual', 'Uma ideia de direção de arte para o salto']
   ] : [
     ['Design review', 'A themed review in Tato Design Studio'],
-    ['First playtest', 'A jump made of blocks in the browser demo'],
-    ['Finished scene', 'The same jump with the art switched on']
+    ['First playtest', 'A platformer prototype captured in Tato'],
+    ['Concept art', 'One way to illustrate a leap']
   ];
   chapters.forEach((item, i) => item.addEventListener('toggle', () => {
     if (!item.open) return;
@@ -64,6 +64,10 @@
   ];
   const idea = one('#pitch');
   const style = one('#style');
+  const styleNote = document.createElement('small');
+  styleNote.setAttribute('role', 'status');
+  styleNote.hidden = true;
+  style.after(styleNote);
   const output = one('#output');
   const ready = one('.ready');
   const status = one('#status');
@@ -71,6 +75,7 @@
     ready.hidden = true;
     status.textContent = '';
     idea.setCustomValidity('');
+    styleNote.hidden = true;
   }
   form.querySelectorAll('[data-idea]').forEach(button => button.addEventListener('click', () => {
     const [pitch, look] = examples[Number(button.dataset.idea)];
@@ -82,6 +87,63 @@
     reset();
     idea.focus();
   }));
+  // The gallery deliberately pairs illustrations with engine captures.
+  // Ordinary links still lead to the starter guides without JavaScript.
+  const compare = one('#compare');
+  let selected;
+  function showArt(concept) {
+    one('#artwork').hidden = !concept;
+    one('#graybox').hidden = concept;
+    one('#concept').setAttribute('aria-pressed', String(concept));
+    one('#prototype').setAttribute('aria-pressed', String(!concept));
+  }
+  if (compare?.showModal) {
+    document.querySelectorAll('.scene-card').forEach(card => card.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      e.preventDefault();
+      selected = card;
+      const title = card.querySelector('strong').textContent;
+      const picture = card.querySelector('img');
+      one('#world-title').textContent = title;
+      one('#world-copy').textContent = card.dataset.description;
+      one('#kit-link').href = card.href;
+      one('#artwork').src = picture.src.replace('-sm.webp', '.webp');
+      one('#artwork').alt = picture.alt;
+      one('#graybox').src = card.dataset.preview;
+      one('#graybox').alt = (pt ? 'Captura do protótipo na Tato. ' : 'Tato prototype screenshot. ') + title;
+      showArt(true);
+      compare.showModal();
+      compare.scrollTop = 0;
+    }));
+    one('#concept').addEventListener('click', () => showArt(true));
+    one('#prototype').addEventListener('click', () => showArt(false));
+    one('#compare .close').addEventListener('click', () => compare.close());
+    compare.addEventListener('click', e => {
+      const rect = compare.getBoundingClientRect();
+      if (e.target === compare && (e.clientX < rect.left || e.clientX > rect.right ||
+          e.clientY < rect.top || e.clientY > rect.bottom)) compare.close();
+    });
+    one('#choose').addEventListener('click', () => {
+      // Preserve any custom style notes. Choosing again can combine looks.
+      const direction = selected.querySelector('strong').textContent + ' / ' +
+        selected.querySelector('small').textContent;
+      const combined = style.value.includes(direction) ? style.value :
+        [style.value.trim(), direction].filter(Boolean).join(', ');
+      const fits = combined.length <= style.maxLength;
+      if (fits) style.value = combined;
+      compare.close();
+      reset();
+      const field = !fits || idea.value.trim() ? style : idea;
+      if (!fits) {
+        // The previous draft is still valid and can be submitted as-is.
+        styleNote.textContent = pt ? 'O estilo não coube. Encurte o texto para incluir outro estilo.' :
+          'That style didn’t fit. Shorten the text to add another style.';
+        styleNote.hidden = false;
+      }
+      one('#start').scrollIntoView();
+      field.focus({preventScroll:true});
+    });
+  }
   form.addEventListener('input', reset);
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -90,20 +152,27 @@
       idea.reportValidity();
       return;
     }
+    const targets = [...form.querySelectorAll('input[name="target"]:checked')].map(input =>
+      input.value === 'web' ? (pt ? 'web (incluindo controles por toque no navegador do celular)' :
+        'web (including touch controls for mobile browsers)') : input.value);
+    const platforms = targets.length ? targets.join(', ') :
+      (pt ? 'Vamos escolher as plataformas juntos.' : 'Help me choose the platforms.');
     const sections = pt ? [
       'Ajude-me a criar um jogo com a Tato Game Engine. Trabalhe em português do Brasil.',
       'Minha ideia\n' + idea.value.trim(),
+      'Plataformas\n' + platforms,
       style.value.trim() ? 'Estilo e clima\n' + style.value.trim() : '',
-      'Se tiver acesso a https://github.com/Gustavof1/Tato-Game-Engine, leia AGENTS.md e comece em uma pasta separada. Sem acesso à engine privada, podemos planejar o jogo aqui na conversa.',
+      'Use https://github.com/Gustavof1/Tato-Game-Engine, leia AGENTS.md e trabalhe em uma pasta separada. Se não puder editar arquivos, faça o planejamento comigo na conversa.',
       'Primeiro, faça uma revisão interativa do jogo em HTML. Use a capa, as cores e a linguagem do estilo que descrevi. Mostre uma situação de jogo, os controles, o que testar primeiro e uma alternativa. Quero concordar, discordar e deixar comentários.',
-      'Espere minha resposta antes de programar. Depois que concordarmos e a engine estiver disponível, crie e teste um protótipo jogável com formas simples. Quero experimentá-lo antes da produção de arte e som.'
+      'Espere minha resposta antes de programar. Depois que concordarmos, use o script do projeto para criar e testar o mesmo protótipo com formas simples nas plataformas que escolhi. Quero experimentá-lo antes da produção de arte e som.'
     ] : [
       'Help me design a game with Tato Game Engine.',
       'My idea\n' + idea.value.trim(),
+      'Platforms\n' + platforms,
       style.value.trim() ? 'Look and feel\n' + style.value.trim() : '',
-      'If you have access to https://github.com/Gustavof1/Tato-Game-Engine, read AGENTS.md and start in a separate game folder. If you cannot access the private engine, we can still design the game together in chat.',
+      'Use https://github.com/Gustavof1/Tato-Game-Engine, read AGENTS.md and work in a separate game folder. If you cannot edit files, help me plan the game in chat.',
       'First, give me an interactive HTML game design review. Match its cover, tone and colors to the style I described. Include a moment of play, controls, what to test first and a meaningful alternative. Let me agree, disagree and leave notes.',
-      'Wait for my feedback before building. Once we agree and the engine is available, build and test a small playable prototype with simple shapes. Let me try it before producing final art and sound.'
+      'Wait for my feedback before building. Once we agree, use the project script to build and test the same small prototype with simple shapes on my chosen platforms. Let me try it before producing final art and sound.'
     ];
     output.value = sections.filter(Boolean).join('\n\n');
     ready.hidden = false;

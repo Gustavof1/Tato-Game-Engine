@@ -16,6 +16,7 @@ def blank_files() -> dict[str, str]:
     smoke = [{"name": "Startup completes", "ticks": 120, "expect": {"ticks": 120}}]
     return {
         "assets/scene.json": json.dumps(scene, indent=2) + "\n",
+        "web/controls.json": '{"move": null, "look": null, "buttons": []}\n',
         "assets/localization/pt-BR.json": '{"strings": {}}\n',
         "assets/scripts/main.lua": (
             "-- Keep rules in separate modules as the prototype grows.\n"

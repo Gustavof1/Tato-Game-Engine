@@ -7,6 +7,13 @@ input devices are destroyed while their platform APIs are still usable.
 Pass SDL events to ImGui and Input, call `beginUI()`, run simulation and
 render the scene, then call `present()` to submit UI and swap buffers.
 
+The [browser](../../docs/WEB.md) uses WebGL 2 and GLSL ES 3.00. The
+[game shell](../../web/host.js) calls `tato_key` for each change in touch
+input. `Input` combines those keys with the physical keyboard. Use
+`touchControls()` or Lua `tato.touch_controls()` to choose touch hints.
+This reports the presence of the pads or buttons, independent of whether
+a finger is currently down.
+
 ## Input
 
 `tato::Input` uses [SDL2](https://www.libsdl.org/) by Sam Lantinga and

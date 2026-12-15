@@ -1,5 +1,10 @@
 # Build, run and deploy
 
+**Targets** · [Windows](#windows-x64) · [Linux](#linux-x64) · [Web and mobile browsers](WEB.md)
+
+Each version uses the same scenes, assets, Lua and C++ game code. See
+[camera starters](KITS.md) for the first prototype after design review.
+
 Run [tools/tato.py](../tools/tato.py) from the project root. It uses only the
 Python 3.10+ standard library. Build on each target desktop with CMake 3.28+
 and a C++17 toolchain. The graphical application and PNG captures need an
@@ -99,6 +104,9 @@ into its root and run `cmake -P /absolute/path/to/Tato/cmake/AssimpSkin.cmake`
 before configuration. The script edits only the glTF 2 importer in that copy.
 
 ## Deploy a game
+
+For the browser version, use [web packaging](WEB.md#share-a-build).
+The following steps create the Windows and Linux packages.
 
 Run the tests first. Replace `MyGame` with a stable application name. It sets
 the executable filename and [per-user save directory](../source/Storage/README.md).

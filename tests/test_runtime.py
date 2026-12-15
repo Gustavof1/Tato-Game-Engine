@@ -141,7 +141,7 @@ class RuntimeTests(NativeFixture):
         self.assertIn("snapshot.bad", self.rejected("--simulate", "0"))
 
     def test_graybox_and_resolved_colliders(self):
-        kinds = ("sphere", "ramp", "cone", "cylinder", "polygon", "plane", "cube", "sprite")
+        kinds = ("sphere", "ramp", "cone", "cylinder", "polygon", "plane", "quad", "cube", "sprite")
         shapes = [{"name": shape, "visual": {"shape": shape}} for shape in kinds]
         shapes.append({"name": "trigger", "body": "static", "scale": [1, 2, 3],
                        "collider": {"sensor": True}})
@@ -153,6 +153,17 @@ class RuntimeTests(NativeFixture):
         shapes[4]["visual"]["sides"] = 2
         self.scene(entities=shapes)
         self.assertIn("side count", self.rejected("--inspect"))
+
+    def test_visual_styles_and_validation(self):
+        visuals = [{"name": mode, "visual": {"shape": "sphere", "shading": mode, "filter": "nearest"}}
+                   for mode in ("smooth", "flat", "cel", "unlit")]
+        self.scene(entities=visuals)
+        for entry in self.query("--inspect")["entities"]:
+            self.assertEqual(entry["shading"], entry["name"])
+            self.assertEqual(entry["filter"], "nearest")
+        for field in ("filter", "shading"):
+            self.scene(entities=[{"name": "wrong", "visual": {"shape": "quad", field: "unknown"}}])
+            self.assertIn(field, self.rejected("--inspect"))
 
     def test_embedded_animation_and_attachment(self):
         self.write("assets/rig.gltf", triangle_rig())

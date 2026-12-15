@@ -1,5 +1,9 @@
 # Third-party credits
 
+Tato's original code uses the [BSD Zero Clause license](LICENSE). Other
+authors' work retains the terms in the notices below. The website fonts
+have their own OFL files and stay outside game exports.
+
 Tato adapts the actor/component design from Sanjay Madhav's
 [Game Programming in C++](https://github.com/gameprogcpp/code).
 The [BSD terms](notices/game-programming-in-cpp.txt) accompany the adapted code.
@@ -8,10 +12,11 @@ thread pool. The preview uses procedural geometry and solid colors.
 
 ## Direct dependencies
 
-Tato pins eleven direct libraries. The checkout includes two as headers.
-CMake downloads nine source archives and verifies their SHA-256 checksums.
-No system-wide install of these libraries is required. The operating system
-supplies OpenGL, native graphics and audio backends and the compiler runtime.
+The checkout includes two headers. CMake verifies eight common archives
+and a ninth for the desktop OpenGL loader. No system-wide install of these
+libraries is required. The web target uses [Emscripten](https://emscripten.org/)
+to compile the same sources and package their data. The web command copies
+the SDK license into the site's notices folder when provided by the SDK.
 
 | Library | Version | Integration | Notice |
 | --- | --- | --- | --- |
@@ -39,7 +44,7 @@ more dependencies. Include their notices when enabling them.
 
 ## Rendering references
 
-The renderer implements these techniques in GLSL for OpenGL 3.3.
+The renderer implements these techniques in GLSL for OpenGL 3.3 and WebGL 2.
 
 - Timothy Lottes, NVIDIA, [FXAA](https://developer.download.nvidia.com/assets/gamedev/files/sdk/11/FXAA_WhitePaper.pdf)
   (2011) informed the directional edge filter in `resolve.frag`.

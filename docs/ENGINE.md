@@ -4,6 +4,9 @@ For a new game, begin with [your idea](../README.md#start-with-your-idea)
 and [Design Studio](DESIGN.md). Use this reference for the included
 movement example, development commands and engine capabilities.
 
+For a specific perspective, see the six [camera starters](KITS.md).
+For a game that runs from a link, follow [web setup](WEB.md).
+
 ## Play the engine preview
 
 1. Choose **Use this template** on GitHub and clone the new game repository.
@@ -59,6 +62,9 @@ and next change so another assistant can continue the work.
 | Replay a jump and inspect the final game state | `python tools/tato.py simulate --ticks 132 --input tests/jump.json` |
 | See the colliders mid-jump in `out/preview.png` | `python tools/tato.py capture --ticks 63 --input tests/jump.json --colliders` |
 | Install a standalone desktop folder | `python tools/tato.py package MyGame` |
+| List the starter cameras and controls | `python tools/tato.py kit` |
+| Build and serve a browser playtest | `python tools/tato.py web MyGame --serve` |
+| Pack the web game with an index page at the root | `python tools/tato.py web MyGame --archive` |
 
 For data-only edits, add `--no-build` to reuse a current executable, for
 example `python tools/tato.py test --no-build`. [Test and capture](../source/Tools/README.md)
@@ -78,7 +84,7 @@ original creations and authorized AI services.
 | Game design | Portable HTML proposals, individual choices and notes, review history, Markdown GDD, English and Brazilian Portuguese controls | [Design Studio](DESIGN.md) · [Agent skill](../.agents/skills/tato-game-engine/SKILL.md) |
 | Scenes | Named entities, transforms, scene changes, validation, hot reload | [Scene format](../source/Scene/README.md) · [Schema](../assets/scene.schema.json) |
 | Animation | GLB/glTF skeletons, GPU skinning, clip playback, crossfades, joint queries and attachments | [Animation](../source/Animation/README.md) |
-| Graphics | OpenGL 3.3, perspective and orthographic cameras, primitives, GLB/glTF and OBJ, textures, sprite sheets and culling | [Renderer](../source/Renderer/README.md) |
+| Graphics | OpenGL 3.3 and WebGL 2, perspective and orthographic cameras, world sprites, GLB/glTF and OBJ, texture filters, sprite sheets and culling | [Renderer](../source/Renderer/README.md) · [Art styles](KITS.md#materials) |
 | Effects | Sun shadows, point lights, sky, fog, tone mapping, FXAA and particles | [Shaders](../shaders/README.md) · [Particles](../source/Components/Particles/README.md) |
 | Behavior | Lua 5.4, reusable behaviors, paths, timelines, dialogue, native hooks and fixed 60 Hz updates | [Lua API](../source/Scripting/README.md) · [Modules](../assets/scripts/tato/README.md) · [C++](../source/README.md) |
 | Physics | Jolt bodies, boxes, capsules, spheres, sensors, materials, overlap queries, impulses and raycasts | [Physics](../source/Components/Physics/README.md) |
@@ -87,8 +93,9 @@ original creations and authorized AI services.
 | Services | Save slots with backup recovery, translations and background jobs | [Storage](../source/Storage/README.md) · [Localization](../assets/localization/README.md) · [Threading](../source/Threading/README.md) |
 | Developer tools | JSON inspection, fixed-tick replays, game state assertions, PNG capture, timings, collider overlays and hot reload | [Tooling](../source/Tools/README.md) |
 
-The desktop presets target Windows x64 and Linux x64. Other platforms require
-compatible window, graphics and dependency support. Supply your own models,
+The desktop presets target Windows x64 and Linux x64. The web target
+compiles the same game to WebAssembly for desktop and mobile browsers
+with WebGL 2. Supply your own models,
 clips, sound files and game logic in a project created from this template.
 The [animation guide](../source/Animation/README.md#import-limits) describes rig limits.
 

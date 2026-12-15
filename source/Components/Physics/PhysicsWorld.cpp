@@ -1,10 +1,15 @@
 // Jolt Physics by Jorrit Rouwe and contributors (MIT).
 // https://github.com/jrouwe/JoltPhysics
 // The umbrella header configures the platform before other Jolt headers.
+#include <type_traits>
 #include <Jolt/Jolt.h>
 #include <Jolt/RegisterTypes.h>
 #include <Jolt/Core/Factory.h>
+#ifdef __EMSCRIPTEN__
+#include <Jolt/Core/JobSystemSingleThreaded.h>
+#else
 #include <Jolt/Core/JobSystemThreadPool.h>
+#endif
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Body/BodyFilter.h>
@@ -58,6 +63,7 @@ struct Registration
     }
 };
 
+#ifndef __EMSCRIPTEN__
 int workerCount()
 {
     // The calling thread also runs jobs. Leave room for rendering and audio
@@ -65,6 +71,7 @@ int workerCount()
     const unsigned cpus = std::thread::hardware_concurrency();
     return cpus > 1 ? static_cast<int>(std::min(cpus - 1, 4u)) : 0;
 }
+#endif
 
 bool validVector(const Vector3& v)
 {
@@ -109,7 +116,11 @@ struct PhysicsWorld::Impl
 {
     Registration registration;
     JPH::TempAllocatorImplWithMallocFallback scratch{10 * 1024 * 1024};
+#ifdef __EMSCRIPTEN__
+    JPH::JobSystemSingleThreaded jobs{JPH::cMaxPhysicsJobs};
+#else
     JPH::JobSystemThreadPool jobs{JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers, workerCount()};
+#endif
     JPH::BroadPhaseLayerInterfaceTable layers{2, 2};
     JPH::ObjectLayerPairFilterTable pairs{2};
     std::optional<JPH::ObjectVsBroadPhaseLayerFilterTable> filter;

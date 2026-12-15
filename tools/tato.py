@@ -1,4 +1,4 @@
-"""One stable command for game authors and coding agents on either desktop preset."""
+"""One stable command for game authors and agents on desktop and the web."""
 
 import argparse
 import json
@@ -17,6 +17,7 @@ if not __package__:
 from tools.asset_manifest import check_assets
 from tools.build import DEFAULT_JOBS, PRESET, ROOT, ToolError, build, development, doctor, find_cmake, logged
 from tools.new_project import create
+from tools.kits import KITS, activate
 from tools.playtest import cases, play, report
 from tools.project_json import load_json
 
@@ -49,8 +50,13 @@ def project_context(symbol: str | None = None) -> dict:
         "design": {"guide": "docs/DESIGN.md", "plan": "design/plan.json", "record": "design/GDD.md",
                    "review": "design/Game-Design.html", "exists": (ROOT / "design/plan.json").is_file()},
         "commands": ["doctor", "context", "new", "design", "build", "check", "test", "run", "api", "inspect",
-                     "model", "simulate", "capture", "package"],
+                     "model", "simulate", "capture", "package", "web", "kit"],
+        "kits": list(KITS),
+        "targets": {"desktop": ["windows", "linux"], "web": "WebGL 2, keyboard and touch",
+                    "webGuide": "docs/WEB.md", "touch": "web/controls.json"},
         "shapes": definitions["visual"]["properties"]["shape"]["enum"],
+        "shading": definitions["visual"]["properties"]["shading"]["enum"],
+        "filters": definitions["visual"]["properties"]["filter"]["enum"],
         "colliders": definitions["collider"]["properties"]["shape"]["enum"],
         "modules": sorted("tato." + p.stem for p in (ROOT / "assets/scripts/tato").glob("*.lua")),
         "bindings": re.findall(r"^function tato\.(\w+\([^)]*\))", hints, re.MULTILINE),
@@ -126,11 +132,15 @@ def archive_runtime(folder: Path) -> Path:
     return output
 
 
-def package(name: str, jobs: int, archive: bool = False) -> None:
+def check_name(name: str) -> None:
     # Separate build trees keep the development shortcuts and save ID intact.
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,62}", name) or re.fullmatch(
             r"(?i:con|prn|aux|nul|com[1-9]|lpt[1-9])", name):
         raise ToolError("Choose a portable application name, e.g. MyGame.")
+
+
+def package(name: str, jobs: int, archive: bool = False) -> None:
+    check_name(name)
     destination = ROOT / "dist" / str(PRESET) / name
     if destination.resolve() != destination or destination.exists():
         raise ToolError(f"Already exists: {destination}. Move the previous package before installing.")
@@ -170,6 +180,8 @@ def main() -> int:
     new = commands.add_parser("new", help="export the local template commit into a new game folder")
     new.add_argument("directory", type=Path)
     new.add_argument("--blank", action="store_true", help="start in design with an empty scene and a startup test")
+    kit = commands.add_parser("kit", help="list camera starters or apply one in an untouched --blank game")
+    kit.add_argument("name", nargs="?", choices=tuple(KITS))
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--jobs", type=int, default=DEFAULT_JOBS, help="parallel native jobs")
     iteration = argparse.ArgumentParser(add_help=False, parents=[common])
@@ -204,6 +216,12 @@ def main() -> int:
     release = commands.add_parser("package", parents=[common], help="install a fresh desktop release")
     release.add_argument("name", help="portable application and save directory name")
     release.add_argument("--archive", action="store_true", help="also create a ZIP or Linux tar.gz")
+    browser = commands.add_parser("web", parents=[iteration], help="build a playable static WebAssembly site")
+    browser.add_argument("name", nargs="?", default="Tato", help="stable browser save ID")
+    browser.add_argument("--archive", action="store_true", help="write a new ZIP with index.html at its root")
+    browser.add_argument("--serve", action="store_true", help="start a local playtest server after staging")
+    browser.add_argument("--port", type=int, default=8080, help="localhost port for --serve")
+    browser.add_argument("--configure", action="store_true", help="refresh the web toolchain options")
     args = parser.parse_args()
     action = args.command
     if action in ("simulate", "capture"):
@@ -220,8 +238,19 @@ def main() -> int:
         guide = "start with AGENTS.md and python tools/tato.py design init --help" if args.blank else (
             "read AGENTS.md and use python tools/tato.py test for the preview")
         print(f"Created {args.directory.resolve()}. Open that folder and {guide}.")
+    elif action == "kit":
+        if args.name:
+            activate(ROOT, args.name)
+            print(f"Applied {args.name}. Check the route with python tools/tato.py test.")
+        else:
+            print(json.dumps(KITS, indent=2, ensure_ascii=False))
     elif action == "package":
         package(args.name, args.jobs, args.archive)
+    elif action == "web":
+        from tools.web import web
+        check_name(args.name)
+        static_checks()
+        web(args.name, args.jobs, args.no_build, args.configure, args.archive, args.serve, args.port)
     elif action == "build":
         print(build(args.jobs, args.configure, tuple(args.definitions)))
     elif action in ("check", "test"):

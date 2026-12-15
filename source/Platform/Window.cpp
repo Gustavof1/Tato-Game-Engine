@@ -1,4 +1,4 @@
-#include <GL/glew.h>
+#include "../Renderer/GL.h"
 #include "Window.h"
 #include <SDL_image.h>
 #include <imgui.h>
@@ -20,17 +20,31 @@ void Window::open(bool hidden)
         throw std::runtime_error(IMG_GetError());
 
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+#ifdef __EMSCRIPTEN__
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+    constexpr const char* shaderVersion = "#version 300 es";
+#else
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    constexpr const char* shaderVersion = "#version 330 core";
+#endif
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     // Captures use a fixed drawable without popping a window on screen.
+#ifdef __EMSCRIPTEN__
+    // CSS scales the fixed design viewport to fit phones and desktop tabs.
+    // SDL maps pointer coordinates back into that same drawable.
+    const Uint32 flags = 0;
+#else
     const Uint32 flags = hidden ? SDL_WINDOW_HIDDEN : SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
+#endif
     window = SDL_CreateWindow("Tato Game Engine", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
         1280, 720, SDL_WINDOW_OPENGL | flags);
     if (!window) throw std::runtime_error(SDL_GetError());
     context = SDL_GL_CreateContext(window);
     if (!context) throw std::runtime_error(SDL_GetError());
+#ifndef __EMSCRIPTEN__
     if (!hidden) SDL_GL_SetSwapInterval(1);
     glewExperimental = GL_TRUE;
     const auto result = glewInit();
@@ -46,6 +60,7 @@ void Window::open(bool hidden)
     // GLEW's extension probe can leave GL_INVALID_ENUM on a core context.
     // Clear it before attributing GL errors to scene rendering or readback.
     glGetError();
+#endif
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
@@ -53,7 +68,7 @@ void Window::open(bool hidden)
     if (hidden) ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
     ImGui::StyleColorsDark();
     uiPlatform = ImGui_ImplSDL2_InitForOpenGL(window, context);
-    if (uiPlatform) uiGraphics = ImGui_ImplOpenGL3_Init("#version 330 core");
+    if (uiPlatform) uiGraphics = ImGui_ImplOpenGL3_Init(shaderVersion);
     if (!uiGraphics) throw std::runtime_error("Failed to initialize Dear ImGui");
 }
 

@@ -3,6 +3,9 @@
 #include "Scripting/Script.h"
 #include "Tools/PerfTimer.h"
 #include "Tools/Colliders.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include <imgui.h>
 #include <imgui_impl_sdl2.h>
 #include <algorithm>
@@ -32,7 +35,7 @@ struct Session
 
 struct Runtime
 {
-    const fs::path& root;
+    const fs::path root;
     Game& game;
     Window& window;
     Input input;
@@ -188,70 +191,100 @@ struct Runtime
         window.present();
     }
 
-    void loop()
+    double accumulator = 0;
+    Clock::time_point previous;
+
+    void initialize()
     {
         std::string error;
         if (!physics.initialize(error)) throw std::runtime_error(error);
         if (!audio.initialize(error)) SDL_Log("%s. Continuing silently.", error.c_str());
+        previous = Clock::now();
+    }
 
-        double accumulator = 0;
-        auto previous = Clock::now();
-        for (;;)
+    // Both hosts own the same event, simulation and rendering sequence.
+    // A browser must return to JavaScript before it can display a frame.
+    bool frame()
+    {
+        simulationMs = physicsMs = renderMs = 0;
+        bool reload = !active;
+        SDL_Event event;
+        while (SDL_PollEvent(&event))
         {
-            simulationMs = physicsMs = renderMs = 0;
-            bool reload = !active;
-            SDL_Event event;
-            while (SDL_PollEvent(&event))
-            {
-                ImGui_ImplSDL2_ProcessEvent(&event);
-                input.handle(event);
-                if (event.type == SDL_QUIT ||
-                    (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_CLOSE))
-                    return;
+            ImGui_ImplSDL2_ProcessEvent(&event);
+            input.handle(event);
+            if (event.type == SDL_QUIT ||
+                (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_CLOSE))
+                return false;
 #ifdef TATO_TOOLS
-                if (event.type == SDL_KEYDOWN && !event.key.repeat)
-                {
-                    if (event.key.keysym.sym == SDLK_F1) inspect = !inspect;
-                    if (event.key.keysym.sym == SDLK_F2) showColliders = !showColliders;
-                    if (event.key.keysym.sym == SDLK_F5) reload = true;
-                }
+            if (event.type == SDL_KEYDOWN && !event.key.repeat)
+            {
+                if (event.key.keysym.sym == SDLK_F1) inspect = !inspect;
+                if (event.key.keysym.sym == SDLK_F2) showColliders = !showColliders;
+                if (event.key.keysym.sym == SDLK_F5) reload = true;
+            }
 #endif
-            }
-            window.beginUI();
-            const auto& io = ImGui::GetIO();
-            input.refresh(window.get(), io.WantCaptureKeyboard, io.WantCaptureMouse);
-
-            if (reload || !active->context->nextScene.empty())
-            {
-                std::string path = "assets/scene.json";
-                if (active)
-                {
-                    path = reload ? active->file : active->context->nextScene;
-                    active->context->nextScene.clear();
-                }
-                if (!load(path) && !active) throw std::runtime_error(loadError);
-                // Loading time must never turn into physics catch-up work.
-                previous = Clock::now();
-                accumulator = 0;
-            }
-
-            // Limit catch-up after a breakpoint or a long drag of the window.
-            // Pending input survives frames shorter than a simulation tick.
-            const auto now = Clock::now();
-            accumulator += std::min(0.1, std::chrono::duration<double>(now - previous).count());
-            previous = now;
-            while (accumulator >= tick && !active->context->quit && active->context->nextScene.empty())
-            {
-                simulate();
-                accumulator -= tick;
-            }
-            if (active->context->quit) return;
-            render();
-            if (active->context->quit) return;
-            if (SDL_GetWindowFlags(window.get()) & SDL_WINDOW_MINIMIZED) SDL_Delay(50);
         }
+        window.beginUI();
+        const auto& io = ImGui::GetIO();
+        input.refresh(window.get(), io.WantCaptureKeyboard, io.WantCaptureMouse);
+
+        if (reload || !active->context->nextScene.empty())
+        {
+            std::string path = "assets/scene.json";
+            if (active)
+            {
+                path = reload ? active->file : active->context->nextScene;
+                active->context->nextScene.clear();
+            }
+            if (!load(path) && !active) throw std::runtime_error(loadError);
+            // Loading time must never turn into physics catch-up work.
+            previous = Clock::now();
+            accumulator = 0;
+        }
+
+        // Limit catch-up after a breakpoint or a long drag of the window.
+        // Pending input survives frames shorter than a simulation tick.
+        const auto now = Clock::now();
+        accumulator += std::min(0.1, std::chrono::duration<double>(now - previous).count());
+        previous = now;
+        while (accumulator >= tick && !active->context->quit && active->context->nextScene.empty())
+        {
+            simulate();
+            accumulator -= tick;
+        }
+        if (active->context->quit) return false;
+        render();
+        if (active->context->quit) return false;
+        return true;
     }
 };
+
+#ifdef __EMSCRIPTEN__
+// Keep the window and all its GL clients alive after main returns. Destroy
+// the runtime before the window when a game ends or a scene fails to load.
+struct BrowserSession
+{
+    Window window;
+    std::unique_ptr<Runtime> runtime;
+
+    static void advance(void* data)
+    {
+        auto* session = static_cast<BrowserSession*>(data);
+        try
+        {
+            if (session->runtime->frame()) return;
+            EM_ASM({ Module["gameEnded"](""); });
+        }
+        catch (const std::exception& error)
+        {
+            EM_ASM({ Module["gameEnded"](UTF8ToString($0)); }, error.what());
+        }
+        emscripten_cancel_main_loop();
+        delete session;
+    }
+};
+#endif
 }
 
 void prepareGraphics(const std::filesystem::path& root, Scene& scene, Renderer& renderer)
@@ -288,16 +321,30 @@ int run(const std::filesystem::path& root, Game& game)
 {
     try
     {
+#ifdef __EMSCRIPTEN__
+        auto session = std::make_unique<BrowserSession>();
+        session->window.open();
+        session->runtime = std::make_unique<Runtime>(root, game, session->window);
+        session->runtime->initialize();
+        emscripten_set_main_loop_arg(BrowserSession::advance, session.release(), 0, false);
+#else
         Window window;
         window.open();
         Runtime runtime(root, game, window);
-        runtime.loop();
+        runtime.initialize();
+        while (runtime.frame())
+            if (SDL_GetWindowFlags(window.get()) & SDL_WINDOW_MINIMIZED) SDL_Delay(50);
+#endif
         return 0;
     }
     catch (const std::exception& e)
     {
         std::fprintf(stderr, "Tato: %s\n", e.what());
+#ifdef __EMSCRIPTEN__
+        EM_ASM({ Module["gameEnded"](UTF8ToString($0)); }, e.what());
+#else
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Tato Game Engine", e.what(), nullptr);
+#endif
         return 1;
     }
 }

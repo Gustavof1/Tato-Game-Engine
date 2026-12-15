@@ -32,6 +32,11 @@ specific answers to the important unknowns. Avoid a long intake form.
    particles, sound effects, music, assets, tools, performance and polish.
    Explain specific lessons from game and artistic references. Mark only
    choices needed for the first playtest as core. Defer production work.
+   Treat Windows, Linux and web as available targets. Honor the player's
+   chosen subset. Discuss mobile browser touch, orientation, readable HUD,
+   download size and performance when web is in scope. Choose camera and
+   art direction separately. Pixel art, painted sprites, low-poly models,
+   smooth or textured surfaces and mixed styles are all options.
 3. Run `python tools/tato.py design build`, inspect the result and **share
    design/Game-Design.html** as a link or attachment. Invite agreement,
    disagreement and notes. Explain how to return the saved page, JSON or
@@ -74,6 +79,11 @@ specific answers to the important unknowns. Avoid a long intake form.
 | Capture a PNG with physics outlines | `python tools/tato.py capture --colliders` |
 | Play the current checkout | `python tools/tato.py run` |
 | Stage a desktop release and archive | `python tools/tato.py package MyGame --archive` |
+| List the six art-free camera starters | `python tools/tato.py kit` |
+| Apply a starter to a blank game after review | `python tools/tato.py kit third-person` |
+| Compile and serve the browser game locally | `python tools/tato.py web MyGame --serve` |
+| Repack scene, input, shader and Lua edits | `python tools/tato.py web MyGame --no-build` |
+| Make a web ZIP for static hosting | `python tools/tato.py web MyGame --archive` |
 
 Reuse the script and the existing build tree. For script and scene edits,
 iterate with F5 in the preview or add `--no-build` to test, simulate or
@@ -83,6 +93,16 @@ See [setup](docs/BUILD.md).
 Never claim that a check ran if the environment blocked it.
 
 ## Make the first build playable
+
+- See [camera starters](docs/KITS.md). Use a fitting starter in a blank
+  game, adapt its replays, or take just the reusable helpers you need.
+  Never reset an existing game to apply a starter. Match the agreed camera
+  and loop before adding final art.
+- Share game logic, assets and rules across targets. Keep browser-only
+  layout and touch mappings in `web/`. See [web builds](docs/WEB.md).
+  Verify the same scene and controls on requested targets. Exercise actual
+  touch events, rotation, restart, audio and saving. Report emulated and
+  physical-device results separately. Web builds need an HTTP server.
 
 - Start with one small, playable loop. Use primitives, flat colors, simple
   colliders where needed, plain text for essential feedback and a way to
@@ -119,7 +139,7 @@ Never claim that a check ran if the environment blocked it.
 Use the existing API first. Prefer mature libraries behind adapters for
 formats, platform APIs, animation, physics and audio. Implement small
 project-specific behavior directly. Before adding a library, compare
-maintenance, licensing, Windows and Linux support and deployment cost.
+maintenance, licensing, Windows, Linux and WebAssembly support and deployment cost.
 Pin source and SHA-256 in [Dependencies.cmake](cmake/Dependencies.cmake),
 credit it at the integration point and update notices, [credits](THIRD_PARTY.md)
 and [setup](docs/BUILD.md). Keep vendor sources separate from engine edits.

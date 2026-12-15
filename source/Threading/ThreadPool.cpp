@@ -15,7 +15,12 @@ ThreadPool::ThreadPool()
     // Reserve one core for the main thread (input + GL submit + audio
     // callback dispatch). On a 1- or 2-core machine, run zero workers and
     // ParallelFor will degrade to single-threaded.
+#ifdef __EMSCRIPTEN__
+    // A static-hosted web build cannot assume SharedArrayBuffer support.
+    constexpr unsigned hw = 1;
+#else
     unsigned hw = std::thread::hardware_concurrency();
+#endif
     if (hw <= 2)
         mNumThreads = 0;
     else

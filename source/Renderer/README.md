@@ -2,8 +2,8 @@
 
 `Renderer.h` defines the scene-facing `Visual` and `Camera` types. One renderer
 owns the shader programs, render targets and a cache of models and textures. Keep its lifetime
-inside that of the current SDL2 OpenGL 3.3 core context. Initialize GLEW and
-SDL_image before calling `initialize(root, error)`.
+inside the current SDL2 OpenGL 3.3 or [WebGL 2](../../docs/WEB.md) context.
+Initialize SDL_image and, on desktop, GLEW before `initialize(root, error)`.
 
 Call `prepare(visual, error, &entity.animator)` while loading a scene to catch
 broken paths, decode assets and bind the requested pose. A new renderer gets a fresh
@@ -17,6 +17,7 @@ draws its own tools and swaps the window after `end`.
 | --- | --- |
 | `Cube` | Centered unit box with a separate normal and UV square for each face |
 | `Plane` | Centered unit square in XZ, lit from the +Y side |
+| `Quad` | Centered unit square in XY, facing −Z. The image stays upright for a camera looking along +Z. |
 | `Sphere` | Radius 0.5 with smooth normals, 24 longitude slices and 12 latitude bands |
 | `Ramp` | Unit wedge. The slope rises from the low end at −Z to the high end at +Z |
 | `Cylinder` | Faceted prism along Y with radius 0.5 and height 1 |
@@ -49,6 +50,11 @@ for matching a sphere or slope with a simple collider.
 
 ## Model and image import
 
+Choose linear or nearest filtering independently for each visual. A shared
+image can appear on both crisp and smoothly filtered surfaces. Choose
+smooth, flat, cel or unlit shading independently of texture filtering.
+See [material options](../../docs/KITS.md#materials).
+
 Use project-relative paths such as `assets/models/prop.glb` and
 `assets/images/panel.png`. Bundle all companion files within the project,
 including any OBJ material libraries. Treat model bundles as trusted input.
@@ -68,7 +74,8 @@ geometry. Blended 3D surfaces receive no automatic depth sorting.
 The [animator](../Animation/README.md) produces a model-space pose per entity.
 Rigid parts use the placed node matrix. Weighted vertices use up to four
 joint matrices multiplied by the corresponding per-mesh inverse binds. The
-palette uses an OpenGL texture buffer so larger skeletons fit on GL 3.3.
+palette uses an OpenGL texture buffer on desktop. WebGL 2 stores one
+matrix per row in a four-column floating-point texture.
 The surface shader uses the same pose and transparent cutouts for both passes.
 The renderer culls rigid parts by their local bounding boxes. Deforming meshes
 skip that optimization because their pose can exceed the bind-pose bounds.

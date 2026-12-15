@@ -76,3 +76,24 @@ launcher. Avoid reading game-specific scenes or changing real saves. The
 runner uses Python's standard library. For tools-only work,
 `python -m unittest discover -s tests` skips native fixtures unless the
 executable is set. The regular `test` command sets it automatically.
+
+## Browser build
+
+Build the [web package](../docs/WEB.md) and install the Node.js
+`playwright` package in a local test environment. With Chrome or Edge
+installed, run one of the following commands from the project root.
+Use `NODE_PATH` if the dependency lives outside this checkout.
+
+```sh
+node tests/web_browser.cjs build-web/site chrome
+node tests/web_browser.cjs build-web/site msedge
+```
+
+The test serves the package at a subpath, loads it in two fresh browser
+contexts and places a Lua probe in browser memory. It checks WebGL 2,
+key edges, two independent touches, cancellation, rotation, automatic
+save persistence and restarting the original scene. Adapt the probe and
+selectors if you change the template's Move, Jump or Reset controls.
+Pass an extracted release directory to check the upload itself.
+Touch emulation is useful for regressions. Check physical devices for
+frame time, audio, thermal limits, Safari support and readability.

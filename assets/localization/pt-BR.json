@@ -1,6 +1,7 @@
 {
   "strings": {
     "Reach the yellow pad": "Chegue à plataforma amarela",
+    "Pad reached! Tap Reset": "Você chegou! Toque em Reset",
     "Pad reached!  R to restart": "Você chegou!  R para reiniciar",
     "WASD / arrows to move     Space to jump     R to restart": "WASD / setas para mover     Espaço para pular     R para reiniciar"
   }

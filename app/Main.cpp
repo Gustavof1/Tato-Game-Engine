@@ -9,12 +9,20 @@
 // checkout as argv[1] so F5 reads the exact files being edited.
 int main(int argc, char** argv)
 {
+    // Change this one type to install game hooks on every target. Browser
+    // callbacks keep using this instance after main returns.
+    using ProjectGame = tato::Game;
+#ifdef __EMSCRIPTEN__
+    static ProjectGame game;
+    return tato::run("/", game);
+#else
     if (argc > 1 && std::string_view(argv[1]) == "--capture")
         return tato::capture(argc, argv);
     if (argc > 1 && std::string_view(argv[1]).substr(0, 2) == "--")
         return tato::inspect(argc, argv);
     std::unique_ptr<char, decltype(&SDL_free)> base(SDL_GetBasePath(), SDL_free);
     const auto root = std::filesystem::u8path(argc > 1 ? argv[1] : (base ? base.get() : "."));
-    tato::Game game;
+    ProjectGame game;
     return tato::run(root, game);
+#endif
 }

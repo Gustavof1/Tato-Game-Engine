@@ -46,10 +46,16 @@ std::optional<fs::path> slotFile(const std::string& name)
     if (app.empty() || app.back() == '.' || app.back() == ' ' ||
         app.find_first_of("/\\:") != std::string_view::npos)
         return std::nullopt;
+#ifdef __EMSCRIPTEN__
+    // The web host mounts a separate IndexedDB filesystem per game here
+    // and restores it before starting the first scene.
+    return fs::path("/saves") / ("slot-" + name + ".dat");
+#else
     std::unique_ptr<char, decltype(&SDL_free)> root(SDL_GetPrefPath("Tato", app.data()), SDL_free);
     if (!root) return std::nullopt;
     // A prefix prevents device names like CON from being special on Windows.
     return fs::u8path(root.get()) / ("slot-" + name + ".dat");
+#endif
 }
 
 std::string header(const std::string& text)

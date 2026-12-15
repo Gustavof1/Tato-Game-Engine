@@ -79,8 +79,14 @@ struct Renderer::State
     graphics::ShadowMap shadow;
     bool shadowPass = false;
     RenderStats stats;
-    GLuint program = 0, palette = 0, buffer = 0;
-    GLint meshNode = -1, uvRect = -1;
+    GLuint program = 0, palette = 0;
+#ifdef __EMSCRIPTEN__
+    static constexpr GLenum paletteTarget = GL_TEXTURE_2D;
+#else
+    static constexpr GLenum paletteTarget = GL_TEXTURE_BUFFER;
+    GLuint buffer = 0;
+#endif
+    GLint meshNode = -1, uvRect = -1, shading = -1, nearest = -1;
     std::vector<Matrix4> matrices;
     GLint viewProj = -1, transform = -1, tint = -1, textured = -1, overlay = -1;
     Matrix4 cameraMatrix{1.0f}, pixelMatrix{1.0f};
@@ -91,7 +97,9 @@ struct Renderer::State
     {
         if (program) glDeleteProgram(program);
         if (palette) glDeleteTextures(1, &palette);
+#ifndef __EMSCRIPTEN__
         if (buffer) glDeleteBuffers(1, &buffer);
+#endif
     }
 
     void uploadPose(const std::vector<graphics::Bone>& bones, const std::vector<Matrix4>& pose)
@@ -101,10 +109,20 @@ struct Renderer::State
         matrices.resize(bones.size());
         for (size_t i = 0; i < bones.size(); ++i)
             matrices[i] = pose.at(bones[i].joint) * bones[i].inverseBind;
+#ifdef __EMSCRIPTEN__
+        // One column per texel, one matrix per row. The rig limit (1024)
+        // fits even the smallest WebGL 2 texture-size guarantee.
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(paletteTarget, palette);
+        glTexImage2D(paletteTarget, 0, GL_RGBA32F, 4, static_cast<GLsizei>(matrices.size()),
+                     0, GL_RGBA, GL_FLOAT, matrices.data());
+        glActiveTexture(GL_TEXTURE0);
+#else
         glBindBuffer(GL_TEXTURE_BUFFER, buffer);
         glBufferData(GL_TEXTURE_BUFFER, static_cast<GLsizeiptr>(matrices.size() * sizeof(Matrix4)),
                      matrices.data(), GL_STREAM_DRAW);
         glBindBuffer(GL_TEXTURE_BUFFER, 0);
+#endif
     }
 
     void loadShaders(const std::filesystem::path& directory)
@@ -115,14 +133,20 @@ struct Renderer::State
         // A texture buffer sidesteps the small vertex uniform budget on
         // GL 3.3. Four RGBA texels store the columns of each joint matrix.
         const Matrix4 identity(1);
+        glGenTextures(1, &palette);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(paletteTarget, palette);
+#ifdef __EMSCRIPTEN__
+        glTexImage2D(paletteTarget, 0, GL_RGBA32F, 4, 1, 0, GL_RGBA, GL_FLOAT, glm::value_ptr(identity));
+        glTexParameteri(paletteTarget, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(paletteTarget, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+#else
         glGenBuffers(1, &buffer);
         glBindBuffer(GL_TEXTURE_BUFFER, buffer);
         glBufferData(GL_TEXTURE_BUFFER, sizeof(identity), glm::value_ptr(identity), GL_STREAM_DRAW);
-        glGenTextures(1, &palette);
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_BUFFER, palette);
         glTexBuffer(GL_TEXTURE_BUFFER, GL_RGBA32F, buffer);
         glBindBuffer(GL_TEXTURE_BUFFER, 0);
+#endif
         glActiveTexture(GL_TEXTURE0);
 
         // Uniform locations stay valid until the next program link.
@@ -133,6 +157,8 @@ struct Renderer::State
         overlay = glGetUniformLocation(program, "uOverlay");
         meshNode = glGetUniformLocation(program, "uMeshNode");
         uvRect = glGetUniformLocation(program, "uUVRect");
+        shading = glGetUniformLocation(program, "uShading");
+        nearest = glGetUniformLocation(program, "uNearest");
         glUseProgram(program);
         glUniform1i(glGetUniformLocation(program, "uPalette"), 1);
         glUniform1i(glGetUniformLocation(program, "uShadowMap"), 2);
@@ -240,6 +266,8 @@ void Renderer::draw(const Visual& visual, const Matrix4& world, const Animator* 
         if (sprite) glDisable(GL_DEPTH_TEST);
         else glEnable(GL_DEPTH_TEST);
         glUniform1i(state->overlay, sprite);
+        glUniform1i(state->shading, static_cast<GLint>(visual.shading));
+        glUniform1i(state->nearest, visual.nearest);
         const Matrix4& projection = sprite ? state->pixelMatrix : state->cameraMatrix;
         glUniformMatrix4fv(state->viewProj, 1, GL_FALSE, glm::value_ptr(projection));
         glUniformMatrix4fv(state->transform, 1, GL_FALSE, glm::value_ptr(world));
@@ -249,7 +277,7 @@ void Renderer::draw(const Visual& visual, const Matrix4& world, const Animator* 
         if (model.rig)
         {
             glActiveTexture(GL_TEXTURE1);
-            glBindTexture(GL_TEXTURE_BUFFER, state->palette);
+            glBindTexture(State::paletteTarget, state->palette);
             glActiveTexture(GL_TEXTURE0);
         }
         for (const auto& placement : model.placements)

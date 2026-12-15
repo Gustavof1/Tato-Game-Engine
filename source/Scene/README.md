@@ -88,11 +88,15 @@ The default transform is at the origin with zero rotation and unit scale.
 
 Omit `visual` for a marker or invisible collider. With a visual, specify
 `shape`, optionally add an RGBA `color` tint and a `texture` image.
+Use `shading` to choose `smooth` (default), `flat`, `cel` or `unlit`.
+Use `filter` to choose `linear` (default) or `nearest` image sampling.
+See [materials](../../docs/KITS.md#materials) for the visual differences.
 
 | Shape | Dimensions and placement |
 | --- | --- |
 | `cube` | One meter per side, centered on the actor. |
 | `plane` | One meter square on the XZ plane, facing +Y. |
+| `quad` | One meter square in the XY plane, facing −Z. Uses the world camera, depth and material. |
 | `sphere` | Diameter one meter. A nonuniform scale creates an ellipsoid. |
 | `ramp` | Wedge inside a one-meter cube. The slope rises along +Z. |
 | `cylinder` | One meter high along Y, base radius 0.5 meters. Set `sides` for a prism. |

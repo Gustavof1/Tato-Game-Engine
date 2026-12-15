@@ -1,7 +1,7 @@
 [
   ["vision",true,"Player fantasy","What should the player feel, and who is this for?","Experiência","O que a pessoa deve sentir e para quem é o jogo?"],
   ["loop",true,"Gameplay loop","What does the player do, decide and try again in the first minute?","Jogabilidade","O que a pessoa faz, decide e repete no primeiro minuto?"],
-  ["controls",true,"Platforms & controls","Where and how do we play, and what can the player see?","Plataformas e controles","Onde e como jogar, e o que aparece na tela?"],
+  ["controls",true,"Platforms & controls","Which devices, controls and camera fit the game? How would touch work in a phone browser?","Plataformas e controles","Quais aparelhos, controles e câmera combinam com o jogo? Como seria o toque no navegador do celular?"],
   ["playtest",true,"First playtest","Which small playable slice would tell us whether the idea works?","Primeiro teste","Que trecho jogável mostra se a ideia funciona?"],
   ["world",false,"World & story","What does the player want, and what does the world reveal through play?","Mundo e história","O que a pessoa quer e o que o mundo revela durante o jogo?"],
   ["systems",false,"Rules & progression","How do challenge, failure, rewards and progress evolve?","Regras e progressão","Como evoluem o desafio, as falhas, as recompensas e o progresso?"],

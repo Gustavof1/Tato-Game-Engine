@@ -34,6 +34,7 @@ public:
     float axis(const char* name) const;
     Vector2 mouse() const { return cursor; }
     Vector2 size() const { return drawable; }
+    bool touchControls() const { return hasTouchControls; }
 
 private:
     struct Buttons
@@ -53,5 +54,6 @@ private:
     Axes axes{};
     Vector2 cursor{0.0f};
     Vector2 drawable{0.0f};
+    bool hasTouchControls = false;
 };
 }

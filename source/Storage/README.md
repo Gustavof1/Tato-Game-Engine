@@ -17,6 +17,12 @@ these modes never open the per-user directory and discard their data on exit.
 | Windows | `%APPDATA%\Tato\<TATO_APP_NAME>\` |
 | Linux | `$XDG_DATA_HOME/Tato/<TATO_APP_NAME>/` or `~/.local/share/Tato/<TATO_APP_NAME>/` |
 
+The [web build](../../docs/WEB.md) uses `/saves` backed by Emscripten
+IDBFS. The game shell restores the database before enabling Start.
+Writes persist asynchronously. Keep the origin and the web build's
+application name stable between updates. If browser storage is unavailable,
+the start screen warns that saves may last only for the current session.
+
 Slot names accept 1–64 ASCII letters, digits, underscores and hyphens.
 Names are case-insensitive. Payloads can contain up to 4 MiB of data.
 The storage layer never interprets a game's data format. For structured

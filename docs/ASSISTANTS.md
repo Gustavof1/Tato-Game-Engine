@@ -13,16 +13,16 @@ if possible. With only a saved Tato HTML file it can still
 
 | Available tools | How to start |
 | --- | --- |
-| Git, a terminal and permission to read this private repo | Send the repository link and your idea. Ask the agent to read [AGENTS.md](../AGENTS.md), create a separate game and share its HTML proposal first. |
+| Git and a terminal | Send the [public repository link](https://github.com/Gustavof1/Tato-Game-Engine) and your idea. Ask the agent to read [AGENTS.md](../AGENTS.md), create a separate game and share its HTML proposal first. |
 | Local files and a terminal | Open an authorized checkout. For a downloaded template ZIP, unpack a fresh copy for the game. Preserve the hidden `.agents` folder. |
 | A host with skills, without an engine checkout yet | Give it the complete [Tato skill](../.agents/skills/tato-game-engine/SKILL.md). Design in a fresh folder. Bring the resulting `design/` into an authorized engine copy when ready. |
 | Chat only | Share the pitch and the skill instructions as text. Ask for a self-contained HTML artifact with topic choices, notes and an export for chat. A chat without execution access can discuss the design. Move to a coding environment to compile and verify it. |
 
-A private GitHub link requires an account or integration with repository
-access. For example, [connecting GitHub to ChatGPT](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt)
-controls which repositories the chat can read. The ability to clone, edit
-files and execute tools depends on the particular session. Keep tokens out
-of chat. Give the agent only material you have permission to share.
+The [prompt builder](https://gustavof1.github.io/Tato-Game-Engine/#start)
+can include a camera, look and target platforms. Choose Windows, Linux
+or web, including phone browsers. Public source is readable without a
+GitHub login. A session's tools determine whether it can fetch files,
+edit them and run tests. Keep access tokens out of chat.
 
 ## Repository instructions
 
@@ -61,8 +61,8 @@ python "/path/to/tato-game-engine/scripts/tato_design.py" demo
 ## Optional Codex plugin
 
 Use this for access outside a game checkout. The repository also serves
-as a private [Codex plugin marketplace](https://developers.openai.com/plugins/build/plugins).
-Choose one source. The Git option requires authenticated Git access.
+as a [Codex plugin marketplace](https://developers.openai.com/plugins/build/plugins).
+Choose one of the following sources.
 
 ```sh
 codex plugin marketplace add https://github.com/Gustavof1/Tato-Game-Engine.git --ref main

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../Math.h"
-#include <GL/glew.h>
+#include "GL.h"
 
 namespace tato::graphics
 {

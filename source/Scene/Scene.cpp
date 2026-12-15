@@ -135,7 +135,7 @@ Collider readCollider(const Json& entity, const Vector3& scale)
 // Share the spelling of every visual between the loader and --inspect.
 struct ShapeEntry { const char* name; Shape shape; };
 constexpr ShapeEntry shapes[] = {
-    {"cube", Shape::Cube}, {"plane", Shape::Plane}, {"mesh", Shape::Mesh},
+    {"cube", Shape::Cube}, {"plane", Shape::Plane}, {"quad", Shape::Quad}, {"mesh", Shape::Mesh},
     {"sprite", Shape::Sprite}, {"sphere", Shape::Sphere}, {"ramp", Shape::Ramp},
     {"cylinder", Shape::Cylinder}, {"cone", Shape::Cone}, {"polygon", Shape::Polygon}
 };
@@ -147,11 +147,28 @@ Shape readShape(const std::string& name)
     throw std::runtime_error("Unknown shape '" + name + "'");
 }
 
+struct ShadingEntry { const char* name; Shading shading; };
+constexpr ShadingEntry styles[] = {
+    {"smooth", Shading::Smooth}, {"flat", Shading::Flat},
+    {"cel", Shading::Cel}, {"unlit", Shading::Unlit}
+};
+
+Shading readShading(const std::string& name)
+{
+    for (const auto& entry : styles)
+        if (name == entry.name) return entry.shading;
+    throw std::runtime_error("Unknown shading '" + name + "'");
+}
+
 Visual readVisual(const Json& data)
 {
-    fields(data, {"shape", "color", "mesh", "texture", "animation", "sheet", "sides"});
+    fields(data, {"shape", "color", "mesh", "texture", "animation", "sheet", "sides", "shading", "filter"});
     Visual v;
     v.shape = readShape(data.at("shape").get<std::string>());
+    v.shading = readShading(data.value("shading", "smooth"));
+    const auto filter = data.value("filter", "linear");
+    require(filter == "linear" || filter == "nearest", "Expected filter 'linear' or 'nearest'");
+    v.nearest = filter == "nearest";
     if (data.contains("sides"))
     {
         require(v.usesSides(), "Only cylinder, cone and polygon visuals accept sides");
@@ -208,6 +225,13 @@ const char* shapeName(Shape shape)
     for (const auto& entry : shapes)
         if (entry.shape == shape) return entry.name;
     throw std::runtime_error("Unknown visual shape");
+}
+
+const char* shadingName(Shading shading)
+{
+    for (const auto& entry : styles)
+        if (entry.shading == shading) return entry.name;
+    throw std::runtime_error("Unknown shading");
 }
 
 bool relativePath(const std::filesystem::path& path)

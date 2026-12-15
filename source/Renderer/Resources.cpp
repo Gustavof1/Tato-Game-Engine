@@ -197,6 +197,9 @@ Model primitive(Shape shape, int sides)
     const Vector3 x{1, 0, 0}, y{0, 1, 0}, z{0, 0, 1};
     if (shape == Shape::Sprite)
         face(Vector3(0), x, y, z);
+    else if (shape == Shape::Quad)
+        // In the XY world, +Y is up. The default side camera faces +Z.
+        face(Vector3(0), x, -y, -z);
     else if (shape == Shape::Plane)
         face(Vector3(0), x, -z, y);
     else if (shape == Shape::Sphere)

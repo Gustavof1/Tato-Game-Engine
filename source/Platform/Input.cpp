@@ -3,11 +3,37 @@
 #include <SDL_mouse.h>
 #include <algorithm>
 #include <stdexcept>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 namespace tato
 {
+#ifdef __EMSCRIPTEN__
+namespace
+{
+// Touch buttons and real keyboards may hold the same key at the same
+// time. Keep separate states and merge only when updating the game.
+std::array<Uint8, SDL_NUM_SCANCODES> touchHeld{}, touchPressed{};
+}
+
+extern "C" EMSCRIPTEN_KEEPALIVE int tato_key(const char* key, int down)
+{
+    const auto code = SDL_GetScancodeFromName(key);
+    if (code <= SDL_SCANCODE_UNKNOWN || code >= SDL_NUM_SCANCODES) return 0;
+    if (down && !touchHeld[code]) touchPressed[code] = 1;
+    touchHeld[code] = down != 0;
+    return 1;
+}
+#endif
+
 Input::Input()
 {
+#ifdef __EMSCRIPTEN__
+    // The host decides once per launch whether it actually shows controls.
+    // A laptop with a touchscreen can also opt out of the on-screen pads.
+    hasTouchControls = EM_ASM_INT({ return Module["touchControls"] ? 1 : 0; }) != 0;
+#endif
     connectController();
 }
 
@@ -66,7 +92,13 @@ void Input::handle(const SDL_Event& event)
         }
         break;
     case SDL_WINDOWEVENT:
-        if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) pending = {};
+        if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+        {
+            pending = {};
+#ifdef __EMSCRIPTEN__
+            touchHeld = touchPressed = {};
+#endif
+        }
         break;
     }
 }
@@ -87,6 +119,9 @@ void Input::refresh(SDL_Window* window, bool captureKeyboard, bool captureMouse)
     if (SDL_GetKeyboardFocus() != window)
     {
         pending = {};
+#ifdef __EMSCRIPTEN__
+        touchPressed.fill(0);
+#endif
         return;
     }
 
@@ -98,7 +133,17 @@ void Input::refresh(SDL_Window* window, bool captureKeyboard, bool captureMouse)
         int count = 0;
         const Uint8* state = SDL_GetKeyboardState(&count);
         std::copy_n(state, (std::min)(count, int(SDL_NUM_SCANCODES)), held.keys.begin());
+#ifdef __EMSCRIPTEN__
+        for (size_t i = 0; i < held.keys.size(); ++i)
+        {
+            held.keys[i] |= touchHeld[i];
+            pending.keys[i] |= touchPressed[i];
+        }
+#endif
     }
+#ifdef __EMSCRIPTEN__
+    touchPressed.fill(0);
+#endif
     if (captureMouse) pending.mouseMask = 0;
     else held.mouseMask = mask;
 

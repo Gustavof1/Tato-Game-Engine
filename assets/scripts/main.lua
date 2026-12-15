@@ -47,6 +47,10 @@ function draw()
     local hint = "WASD / arrows to move     Space to jump     R to restart"
     tato.rect(0, 0, width, 68, 0.025, 0.035, 0.055, 1)
     tato.rect(20, 16, 4, 36, 0.12, 0.88, 0.78, 1)
-    tato.text(36, 16, tato.translate(prompt))
-    tato.text(36, 39, tato.translate(hint))
+    if tato.touch_controls() then
+        tato.text(36, 13, tato.translate(reached and "Pad reached! Tap Reset" or prompt), 42)
+    else
+        tato.text(36, 9, tato.translate(prompt), 24)
+        tato.text(36, 37, tato.translate(hint), 19)
+    end
 end

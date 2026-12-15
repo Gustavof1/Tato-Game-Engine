@@ -5,39 +5,39 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>How to Make Your First Game with AI | Tato Game Engine</title>
   <meta name="description" content="Start with one jump. Use a copyable AI game prompt, review the design, test a simple prototype and turn player feedback into a better first game.">
-  <link rel="canonical" href="https://gustavof1.github.io/tato-engine/guide/">
-  <link rel="alternate" hreflang="en" href="https://gustavof1.github.io/tato-engine/guide/">
-  <link rel="alternate" hreflang="pt-BR" href="https://gustavof1.github.io/tato-engine/pt-br/guia/">
-  <link rel="alternate" hreflang="x-default" href="https://gustavof1.github.io/tato-engine/guide/">
+  <link rel="canonical" href="https://gustavof1.github.io/Tato-Game-Engine/guide/">
+  <link rel="alternate" hreflang="en" href="https://gustavof1.github.io/Tato-Game-Engine/guide/">
+  <link rel="alternate" hreflang="pt-BR" href="https://gustavof1.github.io/Tato-Game-Engine/pt-br/guia/">
+  <link rel="alternate" hreflang="x-default" href="https://gustavof1.github.io/Tato-Game-Engine/guide/">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="pt_BR">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <link rel="icon" type="image/svg+xml" href="../assets/img/tato.svg">
-  <link rel="preload" href="../assets/fonts/jersey-10.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../assets/site.css">
   <meta name="theme-color" content="#43d1f9">
   <meta property="og:site_name" content="Tato Game Engine">
-  <meta property="og:image" content="https://gustavof1.github.io/tato-engine/assets/img/social.png">
+  <meta property="og:image" content="https://gustavof1.github.io/Tato-Game-Engine/assets/img/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Tato leaping between two pixel islands by the sea. Make games with AI.">
+  <meta property="og:image:alt" content="Tato leaps across a sunny coast in 3D.">
   <meta name="twitter:card" content="summary_large_image">
   <meta property="og:title" content="How to make your first game with AI">
   <meta property="og:type" content="article">
-  <meta property="og:url" content="https://gustavof1.github.io/tato-engine/guide/">
+  <meta property="og:url" content="https://gustavof1.github.io/Tato-Game-Engine/guide/">
   <meta property="og:description" content="Try the one-jump experiment, then write a game prompt that gives your assistant something specific to build and test.">
   <script type="application/ld+json">
   {
     "@context":"https://schema.org","@graph":[
       {"@type":"Article","headline":"How to make your first game with AI",
-       "url":"https://gustavof1.github.io/tato-engine/guide/","mainEntityOfPage":"https://gustavof1.github.io/tato-engine/guide/",
-       "description":"A practical guide to planning and playtesting an AI-assisted desktop game, starting with a single jump.",
-       "image":"https://gustavof1.github.io/tato-engine/assets/img/social.png","inLanguage":"en",
-       "author":{"@type":"Organization","name":"Tato Game Engine","url":"https://gustavof1.github.io/tato-engine/"}},
+       "url":"https://gustavof1.github.io/Tato-Game-Engine/guide/","mainEntityOfPage":"https://gustavof1.github.io/Tato-Game-Engine/guide/",
+       "description":"A practical guide to planning and playtesting an game for desktop and web with AI, starting with a single jump.",
+       "image":"https://gustavof1.github.io/Tato-Game-Engine/assets/img/social.png","inLanguage":"en",
+       "author":{"@type":"Organization","name":"Tato Game Engine","url":"https://gustavof1.github.io/Tato-Game-Engine/"}},
       {"@type":"BreadcrumbList","itemListElement":[
-        {"@type":"ListItem","position":1,"name":"Tato Game Engine","item":"https://gustavof1.github.io/tato-engine/"},
-        {"@type":"ListItem","position":2,"name":"First-game guide","item":"https://gustavof1.github.io/tato-engine/guide/"}
+        {"@type":"ListItem","position":1,"name":"Tato Game Engine","item":"https://gustavof1.github.io/Tato-Game-Engine/"},
+        {"@type":"ListItem","position":2,"name":"First-game guide","item":"https://gustavof1.github.io/Tato-Game-Engine/guide/"}
       ]}
     ]
   }
@@ -75,16 +75,16 @@
   <main id="main" class="reading">
     <article>
       <p class="opening">Imagine a gap between two islands. You can reach the next one by holding a button and letting go. When should you release it?</p>
-      <p>That single question is enough to start a game. You and your AI assistant can answer it by playing a small experiment. Try the <a href="../#demo">island jump demo</a> and turn off the art. The islands become blocks. The flag becomes a square. The timing decision is still there.</p>
+      <p>Start with a single jump. Will people have more fun judging the distance or steering in the air? Your assistant can start with the <a href="../#styles">platformer starter</a> and test both rules using plain blocks. A finished character can come later.</p>
       <div class="pair">
-        <figure><img src="../assets/img/blocks.webp" width="1280" height="820" alt="A teal block on a platform, three pickups and a yellow target."><figcaption>The first playtest</figcaption></figure>
-        <figure><img src="../assets/img/finished.webp" width="1280" height="820" alt="Tato facing three coins and a flag on a floating island."><figcaption>Same rules, finished art</figcaption></figure>
+        <figure><img src="../assets/img/kit-platformer.webp" width="1280" height="720" alt="A teal block, a low barrier and a yellow goal."><figcaption>The platformer starter in Tato</figcaption></figure>
+        <figure><img src="../assets/img/platformer-sm.webp" width="640" height="360" alt="A hand-drawn hare jumps between branches."><figcaption>One possible art direction</figcaption></figure>
       </div>
 
       <h2 id="prompt">1. Give the AI one moment of play</h2>
       <p>Say what the player does, what changes as a result and how it should feel. Name any constraints you care about. An assistant can suggest the rest. Try copying this first message.</p>
       <blockquote>
-        I want a tiny island game for Windows and Linux. Hold one button to charge a jump, release to leap, and try to collect three coins before landing. Make it cheerful and forgiving, with sunny pixel art.<br><br>
+        Use <a href="https://github.com/Gustavof1/Tato-Game-Engine">https://github.com/Gustavof1/Tato-Game-Engine</a>. Read AGENTS.md. I want the same little platformer on Windows, Linux and the web. Hold a button or touch the screen to charge a jump, release to leap and collect three coins. Give it a moonlit forest and hand-drawn sprites.<br><br>
         First, give me an interactive HTML design review in that style. Propose two ways to judge the distance and explain how we can test them. Let me agree, disagree or leave notes. Wait for my feedback before you build.
       </blockquote>
       <p>Making something different? Try the <a href="../#start">game prompt builder</a>. A detective game might start with one witness and two conflicting clues. A farming game could begin with a choice between watering a seed and saving the last drop for tomorrow.</p>
@@ -112,11 +112,11 @@
       <p>Bring original assets, player-provided files or library assets you have permission to use. Keep a record of sources and credits. Try a landing sound, then check that the game is still clear with audio muted.</p>
 
       <h2>6. Share a build</h2>
-      <p>Ask the assistant to package the game for your target desktop system and test a clean copy outside the development folder. Give a new player one instruction, “Reach the flag.” Watch the first thing they try. That is the start of your next design review.</p>
+      <p>Ask your assistant to build and test Windows and Linux packages. For a link you can share, have it make a <a href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/docs/WEB.md">browser build</a> from the same project. Check the jump with a keyboard and with a thumb on a phone. A landing that feels obvious on a big monitor may be hard to read on a small screen.</p>
       <aside class="guide-cta">
         <h2>Start with your idea.</h2>
-        <p>Anyone can create a prompt. Tato’s desktop engine is in private testing. A coding assistant needs repository access and a computer that can build the game.</p>
-        <div class="actions"><a href="../#start" class="btn gold">Create my prompt <svg class="arrow" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 8h11L8 4l2-2 7 7-7 7-2-2 4-4H1z" fill="currentColor"/></svg></a><a href="https://github.com/Gustavof1/tato-engine/issues/new?title=Early%20access%20request&amp;body=I%20would%20like%20to%20try%20Tato%20Game%20Engine." rel="noopener" target="_blank">Request access on GitHub ↗</a></div>
+        <p>The engine and all six starters are on GitHub. Send the link with your idea to an AI coding assistant.</p>
+        <div class="actions"><a href="../#start" class="btn gold">Create my prompt <svg class="arrow" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 8h11L8 4l2-2 7 7-7 7-2-2 4-4H1z" fill="currentColor"/></svg></a><a href="https://github.com/Gustavof1/Tato-Game-Engine">Get Tato on GitHub ↗</a></div>
       </aside>
     </article>
   </main>
@@ -125,7 +125,7 @@
           <img src="../assets/img/tato.svg" width="44" height="44" alt="">
           <span>Tato</span><small>Game<br>Engine</small>
         </a>
-    <a href="../#demo">Play the demo</a><a href="../#start">Create a prompt</a>
+    <a href="../#styles">Explore styles</a><a href="../#start">Create a prompt</a>
       <a href="../pt-br/guia/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a><a href="#main">Back to top ↑</a>
   </div></footer>
 </body>

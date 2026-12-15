@@ -1,0 +1,8 @@
+{
+  "move": ["A", "D", "W", "S"],
+  "look": null,
+  "buttons": [
+    {"label": "Jump", "key": "Space"},
+    {"label": "Reset", "key": "R"}
+  ]
+}

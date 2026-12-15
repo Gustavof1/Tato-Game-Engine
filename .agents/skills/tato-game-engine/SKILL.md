@@ -96,10 +96,26 @@ No network, packages, API key or compiler are needed for design.
 
 ## Build the agreed slice
 
+Respect the agreed release targets. Windows, Linux and web share the same
+game. For mobile browsers plan touch controls, screen orientation, text
+size and a realistic graphics budget. Treat camera, geometry and artistic
+style as separate decisions. A platformer can use hand-painted sprites
+or 3D models as easily as pixel art.
+
+Once the player requests a prototype, list the six camera starters with
+`python tools/tato.py kit`. If one fits an untouched blank project, apply
+it with e.g. `python tools/tato.py kit first-person`. Otherwise reuse
+selected helpers as described in `docs/KITS.md`. Keep existing gameplay
+and the player's decisions intact.
+
 Record the agreed scope and test in the project brief. Use the game's
 `AGENTS.md`, `docs/WORKFLOW.md` and `python tools/tato.py context`. Start
 with plain shapes, essential collisions, text feedback and restart. Build
 and test with `python tools/tato.py test` and the appropriate graphics or
 live checks. Use `--no-build` for data-only changes with a current binary.
+For a browser target use `python tools/tato.py web MyGame --serve` and
+`--archive` for delivery. Check `docs/WEB.md` and `web/controls.json`.
+Test the same loop with keyboard and touch. State which browsers and
+devices ran the build and where emulation was used.
 Deliver the playable build and ask about feel. Iterate before producing
 art. Follow `docs/ASSETS.md` for authorized sources, credits and rights.

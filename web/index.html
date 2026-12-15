@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <title>@@TITLE@@</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="host.css">
+</head>
+<body>
+  <main id="game">
+    <canvas id="canvas" width="1280" height="720" tabindex="0" aria-label="@@TITLE@@"></canvas>
+    <section id="cover">
+      <h1>@@TITLE@@</h1>
+      <p id="status" role="status">Loading the game…</p>
+      <button id="start" disabled>Start game</button>
+      <small id="save-note"></small>
+      <noscript>Enable JavaScript to start this game.</noscript>
+    </section>
+    <div id="touch" hidden>
+      <div class="pad" id="move" role="group" aria-label="Move"><i></i></div>
+      <div class="pad" id="look" role="group" aria-label="Look"><i></i></div>
+      <div id="buttons"></div>
+    </div>
+    <button type="button" hidden id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen">⛶</button>
+  </main>
+  <script type="application/json" id="controls">@@CONTROLS@@</script>
+  <script src="host.js"></script>
+  <script src="content.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

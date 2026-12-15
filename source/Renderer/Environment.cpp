@@ -1,6 +1,9 @@
 #include "Environment.h"
 #include "Renderer.h"
-#include <GL/glew.h>
+#include "GL.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten/html5_webgl.h>
+#endif
 #include <SDL_log.h>
 #include <algorithm>
 #include <array>
@@ -21,7 +24,14 @@ void attach(GLuint program, GLenum type, const std::filesystem::path& path)
     if (!input) throw std::runtime_error("Cannot read shader " + path.u8string());
     std::ostringstream contents;
     contents << input.rdbuf();
-    const auto source = contents.str();
+    auto source = contents.str();
+#ifdef __EMSCRIPTEN__
+    // Keep one set of shaders. #line preserves artist-facing error locations.
+    if (source.rfind("#version 330 core", 0) == 0)
+        source.replace(0, source.find('\n'),
+            "#version 300 es\nprecision highp float;\nprecision highp int;\n"
+            "precision highp sampler2DShadow;\n#line 2");
+#endif
     const char* text = source.c_str();
     const GLuint shader = glCreateShader(type);
     if (!shader) throw std::runtime_error("Cannot allocate shader " + path.u8string());
@@ -74,7 +84,15 @@ struct WorldTarget
         {
             glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
             glBindTexture(GL_TEXTURE_2D, color);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, w, h, 0, GL_RGBA, GL_FLOAT, nullptr);
+#ifdef __EMSCRIPTEN__
+            // Some mobile GPUs can sample float textures but cannot render to
+            // them. Keep exposure and the display transform on an LDR target.
+            if (!emscripten_webgl_enable_extension(emscripten_webgl_get_current_context(),
+                                                   "EXT_color_buffer_float"))
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+            else
+#endif
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, w, h, 0, GL_RGBA, GL_HALF_FLOAT, nullptr);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);

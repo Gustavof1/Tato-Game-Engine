@@ -288,8 +288,18 @@
       "required": ["shape"],
       "properties": {
         "shape": {
-          "enum": ["cube", "plane", "sphere", "ramp", "cylinder", "cone", "polygon", "mesh", "sprite"],
+          "enum": ["cube", "plane", "quad", "sphere", "ramp", "cylinder", "cone", "polygon", "mesh", "sprite"],
           "description": "Visual geometry. A physics body uses an independent collider."
+        },
+        "shading": {
+          "description": "Use mesh normals, triangle normals, bands of light or the base color. Screen sprites always bypass lighting.",
+          "enum": ["smooth", "flat", "cel", "unlit"],
+          "default": "smooth"
+        },
+        "filter": {
+          "description": "Use linear filtering with mipmaps or crisp original texels for pixel art.",
+          "enum": ["linear", "nearest"],
+          "default": "linear"
         },
         "sides": {
           "type": "integer",

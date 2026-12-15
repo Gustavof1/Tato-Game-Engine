@@ -61,12 +61,12 @@ def doctor() -> str:
     return cmake
 
 
-def logged(args: list[str], log: Path) -> None:
+def logged(args: list[str], log: Path, cwd: Path = ROOT) -> None:
     """Limit console noise for assistants. Preserve the whole command output on disk."""
     log.parent.mkdir(parents=True, exist_ok=True)
     print(f"{log.stem} -> {log.relative_to(ROOT)}", file=sys.stderr, flush=True)
     with log.open("wb") as stream:
-        result = subprocess.run(args, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, check=False)
+        result = subprocess.run(args, cwd=cwd, stdout=stream, stderr=subprocess.STDOUT, check=False)
     if result.returncode:
         raw = log.read_bytes()
         try:

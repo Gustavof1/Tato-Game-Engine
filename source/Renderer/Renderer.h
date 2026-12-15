@@ -10,7 +10,10 @@
 
 namespace tato
 {
-enum class Shape { Cube, Plane, Mesh, Sprite, Sphere, Ramp, Cylinder, Cone, Polygon };
+enum class Shape { Cube, Plane, Mesh, Sprite, Sphere, Ramp, Cylinder, Cone, Polygon, Quad };
+// Keep values in sync with shaders/surface.frag. Smooth uses the model's
+// own vertex normals, which may already contain artist-authored hard edges.
+enum class Shading { Smooth = 0, Flat = 1, Cel = 2, Unlit = 3 };
 class Animator;
 
 struct Playback
@@ -28,6 +31,8 @@ struct Visual
     std::string mesh;     // Relative to the project root. Required for Mesh.
     std::string texture;  // An empty path keeps the imported base color map.
     std::optional<Playback> animation;
+    Shading shading = Shading::Smooth;
+    bool nearest = false; // Sample the original texels, including on shared sheets.
 
     // The sheet clock belongs to this instance. Geometry and texture caches
     // stay shared when several actors use the same image at different rates.

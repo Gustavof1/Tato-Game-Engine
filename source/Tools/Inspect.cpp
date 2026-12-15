@@ -122,7 +122,12 @@ Json inspectScene(const fs::path& root, const std::string& path)
     {
         Json record{{"name", item->actor.name}, {"visible", item->visible}};
         record["position"] = coordinates(item->actor.position);
-        if (item->visual) record["shape"] = shapeName(item->visual->shape);
+        if (item->visual)
+        {
+            record["shape"] = shapeName(item->visual->shape);
+            record["shading"] = shadingName(item->visual->shading);
+            record["filter"] = item->visual->nearest ? "nearest" : "linear";
+        }
         // Report resolved collider dimensions, including scale-derived boxes.
         // This lets an asset replacement be checked against the original body.
         if (item->body != Body::None)

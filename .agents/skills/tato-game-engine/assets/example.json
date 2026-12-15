@@ -42,10 +42,10 @@
       "core": true,
       "label": "Platforms & controls",
       "question": "How should the player control the jump?",
-      "proposal": "Start on Windows and Linux with a fixed, elevated camera. Map movement to WASD, arrows or the left stick. Jump with Space or A and restart with R or Y.",
+      "proposal": "Use one fixed, elevated view on Windows, Linux and the web. Move with WASD, arrows or a stick. Use Space or A to jump and R or Y to restart. On a phone, try a left thumb pad and two touch buttons.",
       "why": "A steady camera keeps both routes in view. Players can compare distances without turning the camera.",
       "alternative": "Use a follow camera with right-stick rotation. It makes movement more personal but can hide the landing pad.",
-      "test": "Try the first crossing on keyboard and controller. The pad and the near edge of the wall should stay visible."
+      "test": "Try the crossing on keyboard, controller and a phone browser. Can you see the wall and the goal while holding a direction and jumping with your other thumb?"
     },
     {
       "id": "playtest",
@@ -165,10 +165,10 @@
       "core": false,
       "label": "Tools & polish",
       "question": "What would make this ready to share?",
-      "proposal": "Use Tato scenes for layout, Lua for movement and Jolt for contacts. Target 60 frames per second at 1280 × 720 on the agreed test machines. Package a desktop build for each target.",
+      "proposal": "Use Tato scenes for layout, Lua for movement and Jolt for contacts. Aim for 60 frames per second at 1280 × 720 on the agreed devices. Build Windows, Linux and a browser version from the same project.",
       "why": "These tools let us tune movement without recompiling C++. A named device and resolution make performance reports useful.",
       "alternative": "Start with a 2D overhead version. It simplifies delivery, but replaces the physical jump with a different timing problem.",
-      "test": "Measure frame times on both devices. Extract each package in a fresh folder and check startup, both routes, restart and exit."
+      "test": "Measure frame times on each device. Extract the packages into fresh folders and serve the web build over HTTP. Check loading, both routes, restart and a browser reload."
     }
   ]
 }
