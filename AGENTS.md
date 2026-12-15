@@ -57,6 +57,7 @@ specific answers to the important unknowns. Avoid a long intake form.
 | Need | Command |
 | --- | --- |
 | Resume a design review and read player decisions | `python tools/tato.py design status` |
+| Recover the current proposal in a fresh workspace with only a saved HTML | `python tools/tato.py design resume "saved-review.html"` |
 | Discover shapes, modules and Lua calls | `python tools/tato.py context` |
 | Get one function's parameters, units and results | `python tools/tato.py context raycast` |
 | Check prerequisites | `python tools/tato.py doctor` |

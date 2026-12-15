@@ -97,11 +97,14 @@ def blockers(plan, answers):
             and answers.get(topic["id"], {}).get("decision") != "agree"]
 
 
-def validate_feedback(data, plan, number):
+def validate_feedback(data, plan, number=None):
     require(isinstance(data, dict) and set(data) == FEEDBACK_FIELDS, "Expected a Tato feedback export.")
     require(type(data["version"]) is int and data["version"] == 1, "Unsupported feedback version.")
     require(data["project"] == plan["project"], "Feedback belongs to another project.")
-    require(type(data["round"]) is int and data["round"] == number and data["revision"] == fingerprint(plan),
+    # A standalone handoff carries its own starting round. Normal imports
+    # must also match the local sequence, including skipped or repeated files.
+    require(type(data["round"]) is int and 0 < data["round"] < 2**53
+            and (number is None or data["round"] == number) and data["revision"] == fingerprint(plan),
             "This review is stale or already imported. Compare notes with the current plan before proceeding.")
     require(data["next"] in ("", "revise", "prototype"), "Unknown handoff choice.")
     answers = data["answers"]
@@ -142,18 +145,19 @@ def for_review(plan, number, previous=None):
     return data, changes
 
 
-class FeedbackReader(HTMLParser):
+class DataReader(HTMLParser):
     """Only read the data island. A returned HTML file is never executed or copied into the app."""
-    def __init__(self):
+    def __init__(self, name):
         super().__init__()
+        self.name = name
         self.found = False
         self.reading = False
         self.parts = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == "script" and attrs.get("id") == "tato-feedback":
-            require(not self.found and attrs.get("type") == "application/json", "Ambiguous feedback block.")
+        if tag == "script" and attrs.get("id") == "tato-" + self.name:
+            require(not self.found and attrs.get("type") == "application/json", f"Ambiguous {self.name} block.")
             self.found = self.reading = True
 
     def handle_data(self, data):
@@ -165,12 +169,27 @@ class FeedbackReader(HTMLParser):
             self.reading = False
 
 
+def data_block(source, name):
+    reader = DataReader(name)
+    reader.feed(source)
+    reader.close()
+    require(reader.found and not reader.reading, f"Missing complete Tato {name} block.")
+    return parse("".join(reader.parts))
+
+
 def read_feedback(file: Path):
     source = read(file)
-    if file.suffix.lower() in (".html", ".htm"):
-        reader = FeedbackReader()
-        reader.feed(source)
-        reader.close()
-        require(reader.found and not reader.reading, "Missing complete Tato feedback block.")
-        source = "".join(reader.parts)
-    return parse(source)
+    return data_block(source, "feedback") if file.suffix.lower() in (".html", ".htm") else parse(source)
+
+
+def read_handoff(file: Path):
+    # A new assistant may have only a downloaded page. Discard all markup
+    # and previous comparisons, retaining the matching current plan and votes.
+    source = read(file)
+    packet = data_block(source, "packet")
+    require(isinstance(packet, dict) and "plan" in packet, "Missing Tato proposal.")
+    plan = packet["plan"]
+    validate_plan(plan)
+    feedback = data_block(source, "feedback")
+    validate_feedback(feedback, plan)
+    return {"plan": plan, "feedback": feedback}

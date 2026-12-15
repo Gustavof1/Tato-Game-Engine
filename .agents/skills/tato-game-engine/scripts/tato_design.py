@@ -8,7 +8,7 @@ import re
 import sys
 from uuid import uuid4
 
-from review import (blockers, for_review, parse, read, read_feedback, require, valid_text,
+from review import (blockers, for_review, parse, read, read_feedback, read_handoff, require, valid_text,
                     validate_feedback, validate_plan)
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -17,6 +17,7 @@ SOURCE = FOLDER / "plan.json"
 HTML = FOLDER / "Game-Design.html"
 GDD = FOLDER / "GDD.md"
 HISTORY = FOLDER / "history"
+HANDOFF = HISTORY / "resumed.json"
 
 
 def initial(title, idea, language):
@@ -140,20 +141,29 @@ def publish(path, content):
     temp.replace(path)
 
 
+def snapshot(path, number=None):
+    last = parse(read(path))
+    require(isinstance(last, dict) and set(last) == {"plan", "feedback"}, "Invalid review history.")
+    validate_plan(last["plan"])
+    validate_feedback(last["feedback"], last["plan"], number)
+    return last
+
+
 def load_round():
     require(SOURCE.is_file(), "Start with design init --title ... --idea ... in the game folder.")
     plan = parse(read(SOURCE))
     validate_plan(plan)
-    paths = sorted(HISTORY.glob("review-*.json"))
-    last = None
+    # A saved HTML file contains one review, never the full project history.
+    # Keep its round number without creating placeholder approvals or files.
+    last = snapshot(HANDOFF) if HANDOFF.exists() else None
+    offset = last["feedback"]["round"] if last else 0
+    paths = set(HISTORY.glob("review-*.json"))
+    count = offset + len(paths)
     if paths:
-        latest = HISTORY / f"review-{len(paths):04}.json"
-        require(paths[-1] == latest, "Keep review history in its original order.")
-        last = parse(read(latest))
-        require(isinstance(last, dict) and set(last) == {"plan", "feedback"}, "Invalid review history.")
-        validate_plan(last["plan"])
-        validate_feedback(last["feedback"], last["plan"], len(paths))
-    feedback, changes = for_review(plan, len(paths) + 1, last)
+        expected = {HISTORY / f"review-{i:04}.json" for i in range(offset + 1, count + 1)}
+        require(paths == expected, "Keep review history in its original order.")
+        last = snapshot(HISTORY / f"review-{count:04}.json", count)
+    feedback, changes = for_review(plan, count + 1, last)
     last_message = last["feedback"]["message"] if last and last["plan"] != plan else ""
     return plan, feedback, changes, last_message
 
@@ -194,6 +204,8 @@ def main(argv=None):
     commands.add_parser("status", help="report agreements, notes and open first-playtest choices as JSON")
     receive = commands.add_parser("import", help="record a returned JSON or HTML review and refresh the GDD")
     receive.add_argument("file", type=Path)
+    resume = commands.add_parser("resume", help="continue from a saved HTML in a fresh game folder")
+    resume.add_argument("file", type=Path)
     commands.add_parser("demo", help="render the example review without touching a game plan")
     args = parser.parse_args(argv)
     if args.command == "demo":
@@ -216,6 +228,16 @@ def main(argv=None):
     elif args.command == "build":
         build()
     else:
+        if args.command == "resume":
+            handoff = read_handoff(args.file)
+            checked_directory(FOLDER)
+            require(not any(FOLDER.iterdir()), "Design folder is in use. Use design import for an existing review.")
+            checked_directory(HISTORY)
+            create_json(HANDOFF, handoff)
+            create_json(SOURCE, handoff["plan"])
+            print("Restored the current proposal and feedback. Earlier review history stays with the original game.",
+                  file=sys.stderr)
+            build()
         plan, current, changes, last_message = load_round()
         if args.command == "import":
             feedback = read_feedback(args.file)

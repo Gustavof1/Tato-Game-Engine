@@ -176,6 +176,41 @@ class DesignTests(unittest.TestCase):
         self.plan["idea"] = "A different game"
         self.assertEqual(self.build()["answers"], {})
 
+    def test_new_assistant_can_resume_with_only_a_saved_page(self):
+        # Produce a second-round document, then put it into a different
+        # workspace. The new project should never invent round one.
+        feedback = self.build()
+        feedback.update(next="revise", message="Try it without a timer.")
+        feedback["answers"]["loop"] = {"decision": "discuss", "note": "Show the route. 🌕"}
+        save(self.review, feedback)
+        self.cli("import", self.review)
+        page = read(self.html)
+        saved = self.root / "saved.html"
+        saved.write_text(page + "<script>untrustedCode()</script>", encoding="utf-8")
+        self.assertIn("in use", self.cli("resume", saved, ok=False))
+        new = self.root / "fresh"
+        new.mkdir()
+        os.chdir(new)
+        bad = self.root / "changed.html"
+        bad.write_text(page.replace("Short Hop", "Edited proposal"), encoding="utf-8")
+        self.assertIn("stale", self.cli("resume", bad, ok=False))
+        self.assertIn("packet", self.cli("resume", self.review, ok=False))
+        self.assertFalse((new / "design").exists())
+        status = json.loads(self.cli("resume", saved))
+        self.assertEqual(status["round"], 3)
+        self.assertEqual(status["message"], feedback["message"])
+        self.assertEqual(status["answers"], feedback["answers"])
+        design = new / "design"
+        self.assertEqual(json.loads(read(design / "plan.json")), self.plan)
+        self.assertNotIn("untrustedCode", read(design / "Game-Design.html"))
+        self.assertEqual([p.name for p in (design / "history").iterdir()], ["resumed.json"])
+        revised = island(read(design / "Game-Design.html"), "feedback")
+        revised["message"] = "Try a taller barrier."
+        save(new / "new.json", revised)
+        self.assertEqual(json.loads(self.cli("import", "new.json"))["round"], 4)
+        self.assertTrue((design / "history/review-0003.json").exists())
+        self.assertEqual(read(self.html), page)
+
     def test_reject_broken_reviews_before_recording_history(self):
         feedback = self.build()
         generated = read(self.html)

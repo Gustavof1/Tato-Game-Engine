@@ -32,7 +32,8 @@ plugin and chat-only options. Tato runs locally without an AI account or key.
 **Try Design Studio** with `python tools/tato.py design demo` and open
 `out/Tato-Design.html` in a browser. Python 3.10+ is enough. Choose **Agree**,
 **Disagree**, **Discuss** or **Decide later**. Return your notes in chat
-using **Review & share**. [See how the GDD evolves](docs/DESIGN.md).
+using **Review & share**. Switching assistants? Share the saved HTML to
+[continue the design in a new chat](docs/DESIGN.md#switch-assistants).
 
 ## Play the engine preview
 
@@ -79,6 +80,7 @@ and next change so another assistant can continue the work.
 | Turn a pitch into a proposal outline | `python tools/tato.py design init --title "Title" --idea "Pitch"` |
 | Render an authored proposal as HTML and Markdown | `python tools/tato.py design build` |
 | Record a returned review and see the remaining decisions | `python tools/tato.py design import "review.html"` |
+| Continue in an empty workspace with only a saved HTML | `python tools/tato.py design resume "review.html"` |
 | See current feedback and first-playtest scope | `python tools/tato.py design status` |
 | Discover features, modules and Lua signatures without compiling | `python tools/tato.py context` |
 | Look up arguments and results for one Lua function | `python tools/tato.py context raycast` |

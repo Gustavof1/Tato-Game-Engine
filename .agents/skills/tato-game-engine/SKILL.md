@@ -16,6 +16,11 @@ file. The page is offline and cannot send messages on its own.
 - In an existing Tato game, read `AGENTS.md`, `docs/PROJECT.md` and any
   `design/GDD.md`. Continue at the current phase. A request to fix an
   existing game does not restart design.
+- If the player supplies a saved Tato review and the original project is
+  unavailable, use `design resume "saved-review.html"` in a fresh folder.
+  Continue from its current proposal and answers. Read the restored GDD.
+  The HTML cannot restore earlier rounds, code or assets. Use `design import`
+  when the original game is present.
 - For a new game, use an available clean Tato template. With Git access,
   clone `https://github.com/Gustavof1/Tato-Game-Engine.git` into a fresh
   folder if needed. From the template run `python tools/tato.py new ../MyGame --blank`,

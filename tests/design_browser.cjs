@@ -105,6 +105,12 @@ async function run() {
     const result = JSON.parse(cli('import', 'review.html'));
     assert.deepEqual(result.answers, json.answers);
     assert.equal(result.next, 'prototype');
+    const fresh = path.join(folder, 'new-assistant');
+    fs.mkdirSync(fresh);
+    const resumed = execFileSync(process.env.PYTHON || 'python', [studio, 'resume', '../review.html'],
+      { cwd:fresh, encoding:'utf8', stdio:['ignore','pipe','pipe'] });
+    assert.deepEqual(JSON.parse(resumed), result);
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(fresh,'design/plan.json'),'utf8')), plan);
     const controls = plan.topics.find(t => t.id === 'controls');
     const oldProposal = controls.proposal;
     controls.proposal = 'Test a single tap to move. 🌕';

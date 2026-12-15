@@ -5,6 +5,10 @@ The assistant writes a proposal from the conversation. Tato renders it,
 records feedback and gives the assistant a consistent way to build and test.
 The engine and design page do not call a model or upload your idea.
 
+**Already have a review?** Give the next assistant the existing game folder
+if possible. With only a saved Tato HTML file it can still
+[resume the current design](DESIGN.md#switch-assistants) in a fresh workspace.
+
 ## Choose the entry point
 
 | Available tools | How to start |
