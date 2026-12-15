@@ -14,7 +14,7 @@ if possible. With only a saved Tato HTML file it can still
 | Available tools | How to start |
 | --- | --- |
 | Git and a terminal | Send the [public repository link](https://github.com/Gustavof1/Tato-Game-Engine) and your idea. Ask the agent to read [AGENTS.md](../AGENTS.md), create a separate game and share its HTML proposal first. |
-| Local files and a terminal | Open an authorized checkout. For a downloaded template ZIP, unpack a fresh copy for the game. Preserve the hidden `.agents` folder. |
+| Local files and a terminal | Extract the full [template ZIP](https://github.com/Gustavof1/Tato-Game-Engine/archive/refs/heads/main.zip), including the hidden `.agents` folder. Run the same [start command](WORKFLOW.md#start-locally) as a clone. |
 | A host with skills, without an engine checkout yet | Give it the complete [Tato skill](../.agents/skills/tato-game-engine/SKILL.md). Design in a fresh folder. Bring the resulting `design/` into an authorized engine copy when ready. |
 | Chat only | Share the pitch and the skill instructions as text. Ask for a self-contained HTML artifact with topic choices, notes and an export for chat. A chat without execution access can discuss the design. Move to a coding environment to compile and verify it. |
 

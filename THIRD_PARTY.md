@@ -18,6 +18,11 @@ libraries is required. The web target uses [Emscripten](https://emscripten.org/)
 to compile the same sources and package their data. The web command copies
 the SDK license into the site's notices folder when provided by the SDK.
 
+The [portable preview](docs/PREVIEW.md) includes compiled versions of
+the web dependencies in `runtime/tato-web.zip`, alongside their notices
+and the Emscripten SDK license. The offline HTML offers these credits as
+a download. Node.js can run local checks and is installed separately.
+
 | Library | Version | Integration | Notice |
 | --- | --- | --- | --- |
 | [SDL2](https://github.com/libsdl-org/SDL) | 2.32.2 | Sam Lantinga and contributors, window, events, controllers, user data paths and CRC32 | [zlib](notices/SDL2.txt) |

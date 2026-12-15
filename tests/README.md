@@ -1,5 +1,12 @@
 # Test a game by replaying its controls
 
+For a quick game check with Python and Node.js, run
+`python tools/tato.py test --portable`. The [included engine](../docs/PREVIEW.md)
+runs the same game replays without compiling. Use `preview --test` to
+generate `out/Play.html` if they pass. For native changes use the full
+suite below. To rerun game checks only with a current desktop binary,
+use `python tools/tato.py test --game --no-build`.
+
 Run `python tools/tato.py test` from the project root. It builds once, checks
 assets, Lua syntax and engine bindings, exercises the startup scene for up to
 120 ticks, and runs [the cases](playtests.json) followed by Python tests.

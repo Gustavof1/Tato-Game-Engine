@@ -182,6 +182,22 @@ def summary(plan, feedback, changes):
             "message": feedback["message"], "answers": answers}
 
 
+def status():
+    require(SOURCE.is_file(), "Start with design init --title ... --idea ... in the game folder.")
+    plan = parse(read(SOURCE))
+    missing = validate_plan(plan, draft=True)
+    if missing:
+        return {"title": plan["title"], "next": "draft", "missing": missing, "reviewCurrent": False}
+    plan, current, changes, last_message = load_round()
+    result = summary(plan, current, changes)
+    # Timestamps don't survive cloning or moving a project. Compare generated
+    # text so a stale handoff or a player-saved copy never looks ready to send.
+    result["reviewCurrent"] = (HTML.is_file() and GDD.is_file()
+                               and read(HTML) == render(plan, current, changes, last_message)
+                               and read(GDD) == document(plan, current, changes, last_message))
+    return result
+
+
 def check_outputs():
     checked_directory(FOLDER)
     check_target(HTML, '<meta name="generator" content="Tato Design Studio">')
@@ -234,6 +250,8 @@ def main(argv=None):
         print(f"Fill in {SOURCE} from the player's idea, then run design build. See the skill's SKILL.md.")
     elif args.command == "build":
         build()
+    elif args.command == "status":
+        print(json.dumps(status(), ensure_ascii=False, separators=(",", ":")))
     else:
         if args.command == "resume":
             handoff = read_handoff(args.file)
@@ -257,7 +275,7 @@ def main(argv=None):
             print(f"Recorded {path}", file=sys.stderr)
             build()
             plan, current, changes, last_message = load_round()
-        print(json.dumps(summary(plan, current, changes), ensure_ascii=False, separators=(",", ":")))
+        print(json.dumps(status(), ensure_ascii=False, separators=(",", ":")))
 
 
 def run(argv=None):

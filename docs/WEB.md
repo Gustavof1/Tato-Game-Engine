@@ -3,15 +3,40 @@
 A game can run from a link on a desktop, phone or tablet with **WebGL 2**
 and **WebAssembly**. The browser runs the same C++ engine, gameplay hooks,
 Lua, scenes and assets as the [desktop game](BUILD.md). Use HTTP or HTTPS
-to load the build. Opening the HTML file directly will fail.
+to load the hosted build. For one local file that opens without a server,
+see the [offline playtest](PREVIEW.md).
 
-## Set up once
+## Package a game with Python
+
+For a game built with the included engine, Python 3.10+ can make a site
+without a web compiler. From the game folder, run
+
+```sh
+python tools/tato.py web MyGame --portable --archive --serve
+```
+
+Open the local address printed by the command. The site is in
+`build-web/site/`. The ZIP in `dist/` can go to a static host when you're
+ready to publish. The local server accepts connections only from this
+computer. Use a hosted HTTPS link for testing on a phone. The game can
+store saves in the browser. Keep the same name across updates.
+
+This command uses the bundled WebAssembly engine. It packages the current
+scenes, Lua, assets, shaders and web controls. It refuses a mismatched
+native build. Use the [offline preview](PREVIEW.md) to test game rules and
+share a single file before hosting. Neither command uploads anything.
+
+## Compile from source
+
+Use this path for native changes or to produce the smaller web-only
+executable without the inspection commands.
 
 Use Python 3.10+, Git, CMake 3.28+, Ninja and the official
 [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html).
 The commands below use the tested version 7.0.4. If you already have a
 working SDK, activate it and skip installation. A web-only build needs
 neither a native C++ compiler nor system OpenGL development packages.
+Check the web toolchain with `python tools/tato.py doctor --web`.
 
 Run from the game root. The first build downloads verified libraries,
 compiles them and caches the results. Keep the checkout path short on
@@ -55,6 +80,7 @@ the package on an HTTPS host you control.
 
 | Change | Command |
 | --- | --- |
+| Use the bundled build with current game data | `python tools/tato.py web MyGame --portable` |
 | C++, native libraries or build configuration | `python tools/tato.py web MyGame` |
 | Lua, scene data, shaders, assets, touch layout or host styling | `python tools/tato.py web MyGame --no-build` |
 | Refresh tool settings or reduce peak memory | `python tools/tato.py web MyGame --configure --jobs 2` |
@@ -120,7 +146,9 @@ a fresh URL and check the first load with an empty browser cache.
 - [CMake](../CMakeLists.txt) uses the pinned SDL, Jolt, Ozz, Assimp, Lua,
   ImGui and miniaudio integrations. The desktop GL loader is unnecessary
   on WebGL. Emscripten's [file packager](https://emscripten.org/docs/porting/files/packaging_files.html)
-  stages content separately from the compiled module.
+  stages content separately from the compiled module for SDK builds.
+  The [portable loader](../web/portable.js) instead reads file sizes and
+  the same runtime files packed by Python, before enabling the start button.
 - [The runtime](../source/Engine.cpp) presents one frame per animation
   callback. Desktop and browser share the same 60 Hz simulation.
   The browser uses a single-threaded Jolt scheduler and inline jobs.

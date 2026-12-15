@@ -12,7 +12,8 @@ the proposal, controls and notes, with no tracking or network requests.
    should propose the missing pieces and say what it is assuming.
 2. Open the downloaded **Game-Design.html** in a browser. Start with
    **First playtest**. Read the suggested direction, the reason, an
-   alternative and how to check the result. Explore **Full game** when
+   alternative and how to check the result. On small screens, expand the
+   comparison below the proposal. Explore **Full game** when
    you want to discuss story, style, sound, progression or production.
 3. Choose **Agree**, **Disagree**, **Discuss** or **Decide later** for each
    topic you care about. Pick **I prefer the alternative** to ask for that
@@ -21,7 +22,8 @@ the proposal, controls and notes, with no tracking or network requests.
 4. Open **Review & share**. Filter to open decisions or notes. Choose
    **Revise together** to keep designing. **Request a prototype** becomes
    available after you agree on the first-playtest topics. Other decisions
-   can wait. You can share incomplete feedback at any time.
+   can wait. Unresolved choices link back to the exact question.
+   You can share incomplete feedback at any time.
 5. **Save HTML** downloads a new copy you can reopen and send back. You can
    also **Export JSON** or **Copy for chat** and paste it in the conversation.
    Send the new download, since the original file stays unchanged.
@@ -55,8 +57,9 @@ verify the source of the file and clarify any conflicting instructions in chat.
 ## For the assistant
 
 Read the [agent instructions](../AGENTS.md) first. Use an independent game
-folder for each pitch. A new game from a clean template clone starts with
-`python tools/tato.py new ../MyGame --blank`. Change to that new folder.
+folder for each pitch. From a clean template clone or extracted ZIP, run
+`python tools/tato.py start ../MyGame --idea "Player pitch"` once.
+Change to that new folder. It already contains `design/plan.json`.
 For a game already in progress, read `docs/PROJECT.md` and any current GDD.
 Continue the existing work. No compiler is required for the design phase.
 
@@ -64,17 +67,26 @@ Continue the existing work. No compiler is required for the design phase.
 
 Use Python 3.10+ with the standard library. `design demo` is a separate,
 fictional review of the engine preview in `out/Tato-Design.html`.
-Always author the player's own plan for the real review.
+Always author the player's own plan for the real review. Run
+`python tools/tato.py status` to see what still needs writing.
+Only in a game **without a plan**, create one like this.
 
 ```sh
 python tools/tato.py design init --title "Harbor Bells" --idea "I guide boats through fog using bells."
 ```
 
-Use `--language pt-BR` on `init` for Brazilian Portuguese controls and
+Use `--language pt-BR` on `start` or `init` for Brazilian Portuguese controls and
 headings. English is the default. Write the content in the player's language.
 For complex quotes or multiline pitches, replace `--idea "…"` with
 `--idea-file "pitch.txt"` to read a UTF-8 file. Avoid putting sensitive text
-into shell history. An existing plan is preserved.
+into shell history. Keep the actual pitch verbatim, excluding tool setup
+directions and the engine URL. For a long request, add a top-level
+`coverLine` of up to 160 characters. The full pitch remains available
+in the review and the GDD. An existing plan is preserved.
+
+`design status` reports all incomplete fields together as `missing`
+while drafting. Once the proposal is complete, `reviewCurrent` indicates
+whether the HTML and Markdown match the plan and player feedback.
 
 The command creates `design/plan.json`. Fill it in using the conversation.
 The renderer never calls a model. Keep `version` and `project` intact. Give

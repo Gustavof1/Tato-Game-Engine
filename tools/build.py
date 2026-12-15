@@ -33,16 +33,22 @@ def find_cmake() -> str:
     raise ToolError("CMake 3.28+ missing. Set CMAKE to its executable. See docs/BUILD.md.")
 
 
-def doctor() -> str:
-    if not PRESET:
-        raise ToolError("Available desktop presets are windows and linux.")
+def check_cmake() -> str:
     cmake = find_cmake()
     result = subprocess.run([cmake, "--version"], text=True, capture_output=True, check=False)
     match = re.search(r"cmake version (\d+)\.(\d+)", result.stdout)
     if not match or tuple(map(int, match.groups())) < (3, 28):
         raise ToolError(f"Need CMake 3.28 or newer. Found {cmake}.")
-    print(f"{PRESET} | Python {sys.version.split()[0]} | {result.stdout.splitlines()[0]}")
+    print(f"Python {sys.version.split()[0]} | {result.stdout.splitlines()[0]}")
     print(f"CMake: {cmake}")
+    return cmake
+
+
+def doctor() -> str:
+    if not PRESET:
+        raise ToolError("Available desktop presets are windows and linux.")
+    print(f"Target: {PRESET}")
+    cmake = check_cmake()
     if PRESET == "linux":
         for name in ("ninja", os.environ.get("CXX", "c++")):
             if not shutil.which(name):
@@ -149,6 +155,13 @@ def build(jobs: int, configure: bool = False, definitions: tuple[str, ...] = (),
 
     # Both generators track modified headers and CMake inputs automatically.
     # Always target the game, never every utility in third-party projects.
-    logged([cmake, "--build", str(folder), "--config", "Release", "--target",
-            "tato_app", "--parallel", str(jobs)], logs / "build.log")
+    args = [cmake, "--build", str(folder), "--config", "Release", "--target",
+            "tato_app", "--parallel", str(jobs)]
+    if PRESET == "windows":
+        # CMake limits concurrent VS projects. Dependencies also enable /MP,
+        # which can otherwise launch a full CPU's worth of compilers per project.
+        # Give all projects the same shared compiler budget for this build only.
+        args.extend(["--", "/p:UseMultiToolTask=true", "/p:EnforceProcessCountAcrossBuilds=true",
+                     f"/p:CL_MPCount={jobs}"])
+    logged(args, logs / "build.log")
     return executable(folder)

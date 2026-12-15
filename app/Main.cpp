@@ -13,6 +13,12 @@ int main(int argc, char** argv)
     // callbacks keep using this instance after main returns.
     using ProjectGame = tato::Game;
 #ifdef __EMSCRIPTEN__
+#ifdef TATO_PORTABLE
+    // The portable build can also run the same read-only inspection and
+    // fixed-tick tests as desktop. A regular web compilation omits them.
+    if (argc > 1 && std::string_view(argv[1]).substr(0, 2) == "--")
+        return tato::inspect(argc, argv);
+#endif
     static ProjectGame game;
     return tato::run("/", game);
 #else

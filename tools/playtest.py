@@ -7,12 +7,15 @@ import subprocess
 
 from tools.project_json import load_json
 
+Runner = Path | tuple[str | Path, ...]
 
-def report(root: Path, exe: Path, *arguments: str) -> dict:
+
+def report(root: Path, exe: Runner, *arguments: str) -> dict:
     # Keep stderr out of the JSON channel. Cap each run so an accidental Lua
     # loop cannot indefinitely hold the rest of an assistant's check suite.
     try:
-        result = subprocess.run([exe, *arguments], cwd=root, capture_output=True,
+        command = exe if isinstance(exe, tuple) else (exe,)
+        result = subprocess.run([*command, *arguments], cwd=root, capture_output=True,
                                 timeout=90, encoding="utf-8", errors="replace")
     except subprocess.TimeoutExpired as exc:
         raise ValueError(f"{arguments[0]} timed out after 90 seconds") from exc
@@ -80,7 +83,7 @@ def cases(root: Path) -> list[dict]:
     return tests
 
 
-def play(root: Path, exe: Path, case: dict) -> None:
+def play(root: Path, exe: Runner, case: dict) -> None:
     args = ["--simulate", str(case["ticks"]), case.get("scene", "assets/scene.json")]
     if "input" in case:
         args.append(case["input"])

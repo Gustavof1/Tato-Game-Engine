@@ -2,8 +2,18 @@
 
 **Targets** · [Windows](#windows-x64) · [Linux](#linux-x64) · [Web and mobile browsers](WEB.md)
 
+Use `--jobs 2` on a memory-constrained machine. The desktop script
+defaults to at most four jobs. On Windows it also sets a shared
+[MSBuild compiler limit](https://devblogs.microsoft.com/cppblog/cpp-build-throughput-investigation-and-tune-up/)
+across dependencies for this build.
+
 Each version uses the same scenes, assets, Lua and C++ game code. See
 [camera starters](KITS.md) for the first prototype after design review.
+
+To try the game before setting up a compiler, use the
+[single-file preview](PREVIEW.md). Run `python tools/tato.py preview --test`
+with Node.js, or `python tools/tato.py preview` with Python alone.
+Open `out/Play.html` in a desktop browser.
 
 Run [tools/tato.py](../tools/tato.py) from the project root. It uses only the
 Python 3.10+ standard library. Build on each target desktop with CMake 3.28+

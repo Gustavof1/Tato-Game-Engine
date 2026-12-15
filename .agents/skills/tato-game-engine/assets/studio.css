@@ -97,7 +97,7 @@ progress::-moz-progress-bar { background:var(--accent) }
   min-height:218px; border-radius:19px 19px 0 0; color:#fff;
   background:radial-gradient(65% 230% at 84% 20%,#32375d,transparent),linear-gradient(108deg,#14192c,#222640);
 }
-.sky { position:absolute; z-index:-1; right:0; width:47%; top:0; bottom:0; pointer-events:none }
+.sky { position:absolute; z-index:-1; right:0; width:42%; top:0; bottom:0; pointer-events:none }
 .sky svg { width:100%; height:100%; display:block }
 .story { padding:28px 0 30px 34px; flex:0 0 57%; min-width:0 }
 .overline { display:flex; align-items:center; gap:10px; color:#fbe8de; font-size:10.5px; letter-spacing:.14em }
@@ -105,6 +105,15 @@ progress::-moz-progress-bar { background:var(--accent) }
 .overline i { height:11px; width:1px; margin:0 3px; background:#ffffff50 }
 .pitch h1 { margin:10px 0 12px; font-size:clamp(40px,3.7vw,58px); line-height:1.08; letter-spacing:-.052em; font-weight:760 }
 .pitch p { font-size:clamp(15px,1.15vw,17px); color:#daddf0; line-height:1.55; max-width:610px; white-space:pre-line }
+.pitch.strip { min-height:0; border-radius:14px; padding:16px 22px; display:flex; gap:12px; justify-content:space-between }
+.pitch.strip h1 { font-size:25px; max-width:none; margin:0; min-width:0 }
+.strip button { flex:none; font-size:14px; padding:9px 0; display:flex; gap:8px; align-items:center; font-weight:600 }
+.strip button:hover { text-decoration:underline }
+.reasoning summary { font-size:14px; font-weight:650; color:var(--red); cursor:pointer; padding:9px 0 }
+.reasoning[open] summary { border-bottom:1px solid var(--line) }
+.pending { display:flex; flex-wrap:wrap; gap:0 14px }
+.pending button { padding:10px 0; overflow-wrap:anywhere; max-width:100% }
+.steps+.explore { width:100%; padding:14px 4px 2px }
 .beats { display:flex; align-items:baseline; gap:22px; font-size:14px; background:white; border:1px solid var(--line); border-top:0; border-radius:0 0 18px 18px; padding:17px 30px; box-shadow:0 2px 4px #1e264108 }
 .beats>span { display:inline-flex; align-items:center; flex:none; gap:9px; padding-right:22px; border-right:1px solid var(--line); font-weight:700; color:var(--ink) }
 .beats>span .i { color:#de4920; width:19px; height:19px }
@@ -155,7 +164,8 @@ textarea::placeholder { color:#747a89 }
 .proposal>* { min-width:0 }
 .point>div { min-width:0 }
 .quote { border-left:3px solid #95a5db; padding:9px 15px; margin-bottom:16px; font-size:15px; background:#edeffa }
-.quote b { font-size:13px; color:#3e5093 }
+.quote summary { font-size:13px; color:var(--red) }
+.quote blockquote { margin-top:5px; white-space:pre-line }
 .palette { display:grid; grid-template-columns:repeat(auto-fit,minmax(100px,1fr)); list-style:none; padding:0; gap:12px }
 .palette span { border-radius:9px; height:55px; display:block; margin-bottom:7px; box-shadow:inset 0 0 0 1px #10102018 }
 .palette b,.palette code { display:block; font-size:13px }
@@ -269,9 +279,9 @@ dialog textarea { margin-top:16px }
   .beats>span { border:0; padding-right:0; margin-bottom:7px }
   #workspace { padding:19px 18px 32px }
   .pitch { min-height:0 }
-  .sky { width:45% }
+  .sky { width:41% }
   .pitch h1 { font-size:37px }
-  .story { flex-basis:62%; padding:22px 0 23px 22px }
+  .story { flex-basis:58%; padding:22px 0 23px 22px }
   .beats ol,.beats li { column-gap:8px }
 }
 @media(max-width:575px) {
@@ -285,21 +295,32 @@ dialog textarea { margin-top:16px }
   .actions .button { padding:8px 11px; gap:6px; font-size:13px; min-height:39px }
   #save span { display:none }
   #workspace { padding:13px 13px 26px }
-  .pitch { display:block; border-radius:15px 15px 0 0 }
-  .story { padding:20px 19px }
+  /* Reserve a row for the motif. Long names get the whole width underneath. */
+  .pitch { display:grid; grid-template-columns:minmax(0,1fr) 36%; padding:8px 16px 16px; border-radius:15px 15px 0 0 }
+  .story { display:contents }
   .story p { font-size:14px; line-height:1.5 }
-  .pitch h1 { font-size:34px; max-width:61%; margin:12px 0 16px; line-height:1.05 }
-  .overline { font-size:9px; gap:6px; letter-spacing:.08em; width:60%; flex-wrap:wrap }
-  .sky { width:43%; top:1px; bottom:auto; right:-4px; height:92px }
+  .pitch h1 { font-size:clamp(28px,8vw,36px); margin:3px 0 9px; line-height:1.08 }
+  .pitch h1, .pitch p { grid-column:1/-1 }
+  .overline { font-size:9px; gap:6px; letter-spacing:.08em; flex-wrap:wrap }
+  .sky { position:static; grid-area:1/2; width:100%; height:clamp(48px,14vw,74px) }
+  .pitch.strip { padding:9px 15px; flex-wrap:wrap; gap:0 9px }
+  .pitch.strip h1 { font-size:21px }
+  .pitch.strip button { font-size:13px }
   .beats { padding:13px 18px; border-radius:0 0 15px 15px }
   .beats>span { font-size:13px }
+  .beats { padding:10px 16px }
+  .beats>span { display:none }
+  .quote { margin-bottom:11px; padding:8px 12px }
   .beats ol { font-size:12px; gap:5px 7px }
   .beats li { gap:7px }
   .beats li .i { width:12px }
   .proposal { padding:2px 5px }
   .proposal h2 { margin:11px 0; font-size:25px }
-  .recommendation { margin-bottom:18px; line-height:1.56 }
-  .topic-kicker { font-size:11px }
+  .recommendation { margin-bottom:8px; line-height:1.5 }
+  .topic-kicker { font-size:11px; flex-wrap:wrap; gap:7px }
+  .topic-kicker span { letter-spacing:.01em }
+  .columns { gap:12px; margin-top:16px }
+  textarea { font-size:16px }
   .decision,.row { padding:17px }
   .point p { font-size:14.5px }
   .filters { gap:5px }

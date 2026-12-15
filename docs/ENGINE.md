@@ -9,6 +9,12 @@ For a game that runs from a link, follow [web setup](WEB.md).
 
 ## Play the engine preview
 
+From a fresh Tato download, run `python tools/tato.py preview --open`
+with Python 3.10+ for the [offline example](PREVIEW.md). Add `--test`
+with Node.js to verify movement and collisions first.
+
+For desktop development, follow these steps.
+
 1. Choose **Use this template** on GitHub and clone the new game repository.
    From a local template clone, you can also run `python tools/tato.py new ../MyGame`
    to [create a separate game folder](WORKFLOW.md#start-locally). Add
@@ -49,7 +55,10 @@ and next change so another assistant can continue the work.
 
 | Task | Command from the project root |
 | --- | --- |
-| Turn a pitch into a proposal outline | `python tools/tato.py design init --title "Title" --idea "Pitch"` |
+| Start a separate game from a pitch | `python tools/tato.py start ../MyGame --idea "Pitch"` |
+| Resume an existing game | `python tools/tato.py status` |
+| Turn a pitch into an outline in a game without a plan | `python tools/tato.py design init --title "Title" --idea "Pitch"` |
+| Test and bundle an offline game | `python tools/tato.py preview --test` |
 | Render an authored proposal as HTML and Markdown | `python tools/tato.py design build` |
 | Record a returned review and see the remaining decisions | `python tools/tato.py design import "review.html"` |
 | Continue in an empty workspace with only a saved HTML | `python tools/tato.py design resume "review.html"` |

@@ -1,10 +1,12 @@
 """One stable command for game authors and agents on desktop and the web."""
 
 import argparse
+from contextlib import nullcontext
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -18,7 +20,7 @@ from tools.asset_manifest import check_assets
 from tools.build import DEFAULT_JOBS, PRESET, ROOT, ToolError, build, development, doctor, find_cmake, logged
 from tools.new_project import create
 from tools.kits import KITS, activate
-from tools.playtest import cases, play, report
+from tools.playtest import Runner, cases, play, report
 from tools.project_json import load_json
 
 SCENE = "assets/scene.json"
@@ -49,8 +51,8 @@ def project_context(symbol: str | None = None) -> dict:
         "timing": "Access tato inside callbacks only. update runs at 60 Hz. snapshot is simulation-only.",
         "design": {"guide": "docs/DESIGN.md", "plan": "design/plan.json", "record": "design/GDD.md",
                    "review": "design/Game-Design.html", "exists": (ROOT / "design/plan.json").is_file()},
-        "commands": ["doctor", "context", "new", "design", "build", "check", "test", "run", "api", "inspect",
-                     "model", "simulate", "capture", "package", "web", "kit"],
+        "commands": ["start", "status", "doctor", "context", "new", "design", "preview", "build", "check",
+                     "test", "run", "api", "inspect", "model", "simulate", "capture", "package", "web", "kit"],
         "kits": list(KITS),
         "targets": {"desktop": ["windows", "linux"], "web": "WebGL 2, keyboard and touch",
                     "webGuide": "docs/WEB.md", "touch": "web/controls.json"},
@@ -78,7 +80,7 @@ def static_checks() -> None:
         raise ToolError(f"Missing startup scene {SCENE}")
 
 
-def native_checks(exe: Path, scene: str) -> None:
+def native_checks(exe: Runner, scene: str) -> None:
     declared = [entry.partition("(")[0] for entry in project_context()["bindings"]]
     registered = report(ROOT, exe, "--api")["functions"]
     if sorted(declared) != sorted(registered) or len(set(registered)) != len(registered):
@@ -90,7 +92,7 @@ def native_checks(exe: Path, scene: str) -> None:
           f"{len(registered)} bindings | asset credits")
 
 
-def run_tests(exe: Path, graphics: bool, live: bool) -> None:
+def run_tests(exe: Runner, graphics: bool, live: bool, game_only: bool = False) -> None:
     checks = cases(ROOT)
     # Even an empty game project gets one exercise of the real start/update path.
     report(ROOT, exe, "--simulate", "120", SCENE)
@@ -101,7 +103,7 @@ def run_tests(exe: Path, graphics: bool, live: bool) -> None:
     if graphics:
         frame = report(ROOT, exe, "--capture")
         print(f"OK  rendered {frame['width']} x {frame['height']} to {frame['path']}")
-    if (ROOT / "tests").is_dir():
+    if not game_only and (ROOT / "tests").is_dir():
         # Each engine fixture launches this exact executable in its own
         # temporary project. There is no second build or global test install.
         sys.stdout.flush()
@@ -166,104 +168,26 @@ def package(name: str, jobs: int, archive: bool = False) -> None:
         print(f"Archive: {archive_runtime(destination)}")
 
 
-def main() -> int:
-    # The skill also works on its own, before a game or compiler exists.
-    if sys.argv[1:2] == ["design"]:
-        studio = ROOT / ".agents/skills/tato-game-engine/scripts/tato_design.py"
-        return subprocess.run([sys.executable, str(studio), *sys.argv[2:]], cwd=ROOT).returncode
-    parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("design", help="co-design the game in HTML before prototyping (see design --help)")
-    commands.add_parser("doctor", help="report local prerequisites without installing anything")
-    context = commands.add_parser("context", help="print a compact JSON catalog without building")
-    context.add_argument("symbol", nargs="?", help="one Lua function, e.g. raycast or tato.raycast")
-    new = commands.add_parser("new", help="export the local template commit into a new game folder")
-    new.add_argument("directory", type=Path)
-    new.add_argument("--blank", action="store_true", help="start in design with an empty scene and a startup test")
-    kit = commands.add_parser("kit", help="list camera starters or apply one in an untouched --blank game")
-    kit.add_argument("name", nargs="?", choices=tuple(KITS))
-    common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--jobs", type=int, default=DEFAULT_JOBS, help="parallel native jobs")
-    iteration = argparse.ArgumentParser(add_help=False, parents=[common])
-    iteration.add_argument("--no-build", action="store_true",
-                           help="reuse an existing executable after data-only changes")
-    native = commands.add_parser("build", parents=[common], help="incrementally compile the game")
-    native.add_argument("--configure", action="store_true", help="refresh cached configure options")
-    native.add_argument("-D", dest="definitions", action="append", default=[], metavar="KEY=VALUE")
-    commands.add_parser("run", parents=[iteration], help="build and launch the current checkout")
-    check = commands.add_parser("check", parents=[iteration], help="check assets, Lua, bindings and scene")
-    check.add_argument("--static", action="store_true", help="JSON and asset checks only, no compiler")
-    check.add_argument("--scene", default=SCENE)
-    tests = commands.add_parser("test", parents=[iteration], help="check, simulate trusted logic and run tests")
-    tests.add_argument("--graphics", action="store_true",
-                       help="capture the startup frame and run OpenGL tests (requires a display)")
-    tests.add_argument("--live", action="store_true",
-                       help="include graphics and a short, self-closing live window test")
-    commands.add_parser("api", parents=[iteration], help="list native Lua bindings as JSON")
-    inspect = commands.add_parser("inspect", parents=[iteration], help="inspect a scene without executing Lua")
-    inspect.add_argument("scene", nargs="?", default=SCENE)
-    capture = commands.add_parser("capture", parents=[iteration], help="render a trusted scene to out/preview.png")
-    capture.add_argument("scene", nargs="?", default=SCENE)
-    capture.add_argument("--ticks", type=int, default=0, help="advance simulation before drawing")
-    capture.add_argument("--input", help="optional input replay, used with --ticks")
-    capture.add_argument("--colliders", action="store_true", help="overlay physics shapes, including sensors")
-    model = commands.add_parser("model", parents=[iteration], help="list actual joints and clips as JSON")
-    model.add_argument("path")
-    sim = commands.add_parser("simulate", parents=[iteration], help="run trusted logic and print final state")
-    sim.add_argument("--ticks", default=120, type=int)
-    sim.add_argument("--scene", default=SCENE)
-    sim.add_argument("--input", help="replay JSON, e.g. tests/jump.json")
-    release = commands.add_parser("package", parents=[common], help="install a fresh desktop release")
-    release.add_argument("name", help="portable application and save directory name")
-    release.add_argument("--archive", action="store_true", help="also create a ZIP or Linux tar.gz")
-    browser = commands.add_parser("web", parents=[iteration], help="build a playable static WebAssembly site")
-    browser.add_argument("name", nargs="?", default="Tato", help="stable browser save ID")
-    browser.add_argument("--archive", action="store_true", help="write a new ZIP with index.html at its root")
-    browser.add_argument("--serve", action="store_true", help="start a local playtest server after staging")
-    browser.add_argument("--port", type=int, default=8080, help="localhost port for --serve")
-    browser.add_argument("--configure", action="store_true", help="refresh the web toolchain options")
-    args = parser.parse_args()
+def run_game_command(args) -> int:
+    """Choose one backend for the whole command, including all replays."""
     action = args.command
-    if action in ("simulate", "capture"):
-        if not 0 <= args.ticks <= 36000:
-            parser.error("--ticks must be between 0 and 36000")
-        if args.input and not args.ticks:
-            parser.error("use a positive --ticks value with --input")
-    if action == "doctor":
-        doctor()
-    elif action == "context":
-        print(json.dumps(project_context(args.symbol), separators=(",", ":")))
-    elif action == "new":
-        create(ROOT, args.directory, args.blank)
-        guide = "start with AGENTS.md and python tools/tato.py design init --help" if args.blank else (
-            "read AGENTS.md and use python tools/tato.py test for the preview")
-        print(f"Created {args.directory.resolve()}. Open that folder and {guide}.")
-    elif action == "kit":
-        if args.name:
-            activate(ROOT, args.name)
-            print(f"Applied {args.name}. Check the route with python tools/tato.py test.")
-        else:
-            print(json.dumps(KITS, indent=2, ensure_ascii=False))
-    elif action == "package":
-        package(args.name, args.jobs, args.archive)
-    elif action == "web":
-        from tools.web import web
-        check_name(args.name)
-        static_checks()
-        web(args.name, args.jobs, args.no_build, args.configure, args.archive, args.serve, args.port)
-    elif action == "build":
-        print(build(args.jobs, args.configure, tuple(args.definitions)))
-    elif action in ("check", "test"):
+    portable = getattr(args, "portable", False)
+    if action in ("check", "test"):
         static_checks()
         if action == "check" and args.static:
             print("OK  JSON syntax and asset credits only")
             return 0
-        exe = development(args.jobs, args.no_build)
-        native_checks(exe, getattr(args, "scene", SCENE))
-        if action == "test":
-            run_tests(exe, args.graphics or args.live, args.live)
+    if portable:
+        from tools.portable import inspector
+        backend = inspector(ROOT)
     else:
-        exe = development(args.jobs, args.no_build)
+        backend = nullcontext(development(args.jobs, args.no_build))
+    with backend as exe:
+        if action in ("check", "test"):
+            native_checks(exe, getattr(args, "scene", SCENE))
+            if action == "test":
+                run_tests(exe, args.graphics or args.live, args.live, args.game or portable)
+            return 0
         if action == "run":
             return subprocess.run([exe, ROOT], cwd=ROOT).returncode
         if action == "capture":
@@ -282,8 +206,180 @@ def main() -> int:
             options = ["--api"]
         else:
             options = ["--inspect", args.scene]
-        # Preserve the engine's JSON stdout and exit status for other tools.
-        return subprocess.run([exe, *options], cwd=ROOT).returncode
+        if action == "simulate" and args.state_only:
+            data = report(ROOT, exe, *options)
+            data.pop("entities", None)
+            print(json.dumps(data, separators=(",", ":")))
+            return 0
+        # Preserve JSON and exit status for other tools. Bound a replay in
+        # case user-authored Lua accidentally enters an infinite loop.
+        command = exe if portable else (exe,)
+        try:
+            return subprocess.run([*command, *options], cwd=ROOT, timeout=90).returncode
+        except subprocess.TimeoutExpired as error:
+            raise ToolError(f"{action} timed out after 90 seconds.") from error
+
+
+def main() -> int:
+    if len(sys.argv) == 1:
+        from tools.workflow import project_status
+        state = project_status(ROOT)
+        print(f"Tato Game Engine | {state.get('title', state['project'])} | {state['stage']}")
+        print(state["action"])
+        if "command" in state:
+            print(state["command"])
+        print("Use --help to list commands or status for the full project summary.")
+        return 0
+    # The skill also works on its own, before a game or compiler exists.
+    if sys.argv[1:2] == ["design"]:
+        studio = ROOT / ".agents/skills/tato-game-engine/scripts/tato_design.py"
+        return subprocess.run([sys.executable, str(studio), *sys.argv[2:]], cwd=ROOT).returncode
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("design", help="co-design the game in HTML before prototyping (see design --help)")
+    commands.add_parser("status", help="show the current stage, unresolved choices and next step as JSON")
+    diagnostics = commands.add_parser("doctor", help="check desktop prerequisites without installing anything")
+    target = diagnostics.add_mutually_exclusive_group()
+    target.add_argument("--web", action="store_true", help="check web build tools instead")
+    target.add_argument("--preview", action="store_true", help="verify the bundled offline runtime instead")
+    context = commands.add_parser("context", help="print a compact JSON catalog without building")
+    context.add_argument("symbol", nargs="?", help="one Lua function, e.g. raycast or tato.raycast")
+    start = commands.add_parser("start", help="create a blank game and its design outline from a player's pitch")
+    start.add_argument("directory", type=Path, help="new folder outside the template, e.g. ../MyGame")
+    start.add_argument("--title", help="working title, defaults to the new folder name")
+    pitch = start.add_mutually_exclusive_group(required=True)
+    pitch.add_argument("--idea", help="the player's original idea")
+    pitch.add_argument("--idea-file", type=Path, help="UTF-8 pitch file, useful for long or multiline ideas")
+    start.add_argument("--language", choices=("en", "pt-BR"), default="en", help="review interface language")
+    new = commands.add_parser("new", help="export a game from a Git clone or extracted Tato ZIP")
+    new.add_argument("directory", type=Path)
+    new.add_argument("--blank", action="store_true", help="start in design with an empty scene and a startup test")
+    kit = commands.add_parser("kit", help="list camera starters or apply one in a fresh blank game")
+    kit.add_argument("name", nargs="?", choices=tuple(KITS))
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--jobs", type=int, default=DEFAULT_JOBS, help="parallel native jobs")
+    iteration = argparse.ArgumentParser(add_help=False, parents=[common])
+    iteration.add_argument("--no-build", action="store_true",
+                           help="reuse an existing executable after data-only changes")
+    preview = commands.add_parser("preview", help="make a single offline playtest HTML using the bundled engine")
+    preview.add_argument("--open", action="store_true", help="also open the result in the default browser")
+    preview.add_argument("--test", action="store_true", help="first run portable game checks and replays with Node.js")
+    inspection = argparse.ArgumentParser(add_help=False, parents=[iteration])
+    inspection.add_argument("--portable", action="store_true",
+                            help="use the bundled WebAssembly engine with Node.js, no compiler or engine fixtures")
+    native = commands.add_parser("build", parents=[common], help="incrementally compile the game")
+    native.add_argument("--configure", action="store_true", help="refresh cached configure options")
+    native.add_argument("-D", dest="definitions", action="append", default=[], metavar="KEY=VALUE")
+    commands.add_parser("run", parents=[iteration], help="build and launch the current checkout")
+    check = commands.add_parser("check", parents=[inspection], help="check assets, Lua, bindings and scene")
+    check.add_argument("--static", action="store_true", help="JSON and asset checks only, no compiler")
+    check.add_argument("--scene", default=SCENE)
+    tests = commands.add_parser("test", parents=[inspection], help="check, simulate trusted logic and run tests")
+    tests.add_argument("--game", action="store_true", help="run game checks and replays only, skip engine fixtures")
+    tests.add_argument("--graphics", action="store_true",
+                       help="capture the startup frame and run OpenGL tests (requires a display)")
+    tests.add_argument("--live", action="store_true",
+                       help="include graphics and a short, self-closing live window test")
+    commands.add_parser("api", parents=[inspection], help="list native Lua bindings as JSON")
+    inspect = commands.add_parser("inspect", parents=[inspection], help="inspect a scene without executing Lua")
+    inspect.add_argument("scene", nargs="?", default=SCENE)
+    capture = commands.add_parser("capture", parents=[iteration], help="render a trusted scene to out/preview.png")
+    capture.add_argument("scene", nargs="?", default=SCENE)
+    capture.add_argument("--ticks", type=int, default=0, help="advance simulation before drawing")
+    capture.add_argument("--input", help="optional input replay, used with --ticks")
+    capture.add_argument("--colliders", action="store_true", help="overlay physics shapes, including sensors")
+    model = commands.add_parser("model", parents=[inspection], help="list actual joints and clips as JSON")
+    model.add_argument("path")
+    sim = commands.add_parser("simulate", parents=[inspection], help="run trusted logic and print final state")
+    sim.add_argument("--ticks", default=120, type=int)
+    sim.add_argument("--scene", default=SCENE)
+    sim.add_argument("--state-only", action="store_true", help="omit the entity list from JSON output")
+    sim.add_argument("--input", help="replay JSON, e.g. tests/jump.json")
+    release = commands.add_parser("package", parents=[common], help="install a fresh desktop release")
+    release.add_argument("name", help="portable application and save directory name")
+    release.add_argument("--archive", action="store_true", help="also create a ZIP or Linux tar.gz")
+    browser = commands.add_parser("web", parents=[iteration], help="build a playable static WebAssembly site")
+    browser.add_argument("--portable", action="store_true", help="stage the bundled engine without installing an SDK")
+    browser.add_argument("name", nargs="?", default="Tato", help="stable browser save ID")
+    browser.add_argument("--archive", action="store_true", help="write a new ZIP with index.html at its root")
+    browser.add_argument("--serve", action="store_true", help="start a local playtest server after staging")
+    browser.add_argument("--port", type=int, default=8080, help="localhost port for --serve")
+    browser.add_argument("--configure", action="store_true", help="refresh the web toolchain options")
+    args = parser.parse_args()
+    action = args.command
+    if action == "test" and args.portable and (args.graphics or args.live):
+        parser.error("--portable is headless. Use preview --open for graphics or run test --live natively.")
+    if action == "check" and args.static and args.portable:
+        parser.error("choose either --static (Python only) or --portable (includes Lua and scene checks)")
+    if action == "test" and args.game and args.live:
+        parser.error("use --game --graphics for a game capture or --live for the full engine suite")
+    if action in ("simulate", "capture"):
+        if not 0 <= args.ticks <= 36000:
+            parser.error("--ticks must be between 0 and 36000")
+        if args.input and not args.ticks:
+            parser.error("use a positive --ticks value with --input")
+    if action == "doctor" and args.preview:
+        from tools.bundle import check_runtime
+        check_runtime(ROOT)
+        print("OK  offline preview runtime and native sources match. Use python tools/tato.py preview.")
+        if node := shutil.which("node"):
+            print(f"Node.js: {node}. Add --test to check game logic before creating the preview.")
+        else:
+            print("Node.js missing. Preview works with Python alone. Add Node.js to use preview --test.")
+    elif action == "doctor" and args.web:
+        from tools.web import doctor_web
+        doctor_web()
+    elif action == "doctor":
+        doctor()
+    elif action == "status":
+        from tools.workflow import project_status
+        print(json.dumps(project_status(ROOT), separators=(",", ":")))
+    elif action == "start":
+        pitch = f"--idea-file={args.idea_file.resolve()}" if args.idea_file else f"--idea={args.idea}"
+        title = args.title if args.title is not None else args.directory.name
+        create(ROOT, args.directory, True, [f"--title={title}", pitch, "--language", args.language])
+        print(f"Created {args.directory.resolve()}\nWork in that folder. Read AGENTS.md and fill design/plan.json "
+              "using docs/DESIGN.md. Run python tools/tato.py status to check progress. "
+              "Share the interactive review before implementing gameplay.")
+    elif action == "context":
+        print(json.dumps(project_context(args.symbol), separators=(",", ":")))
+    elif action == "new":
+        create(ROOT, args.directory, args.blank)
+        guide = "start with AGENTS.md and python tools/tato.py design init --help" if args.blank else (
+            "read AGENTS.md and use python tools/tato.py test for the preview")
+        print(f"Created {args.directory.resolve()}. Open that folder and {guide}.")
+    elif action == "kit":
+        if args.name:
+            activate(ROOT, args.name)
+            print(f"Applied {args.name}. Adapt the example rules, controls and replays to your game. "
+                  "Check the route with python tools/tato.py preview --test or use the native test command.")
+        else:
+            print(json.dumps(KITS, indent=2, ensure_ascii=False))
+    elif action == "preview":
+        from tools.preview import create_preview
+        static_checks()
+        if args.test:
+            from tools.portable import inspector
+            with inspector(ROOT) as exe:
+                native_checks(exe, SCENE)
+                run_tests(exe, False, False, game_only=True)
+        page = create_preview(ROOT)
+        print(f"Playtest: {page}\nOpen this file in a desktop browser. Saves reset on reload.")
+        if args.open:
+            import webbrowser
+            if not webbrowser.open(page.as_uri()):
+                raise ToolError(f"Open {page} manually.")
+    elif action == "package":
+        package(args.name, args.jobs, args.archive)
+    elif action == "web":
+        from tools.web import web
+        check_name(args.name)
+        static_checks()
+        web(args.name, args.jobs, args.no_build, args.configure, args.archive, args.serve, args.port, args.portable)
+    elif action == "build":
+        print(build(args.jobs, args.configure, tuple(args.definitions)))
+    else:
+        return run_game_command(args)
     return 0
 
 

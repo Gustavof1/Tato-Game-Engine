@@ -11,30 +11,35 @@ Linux and the web**, including compatible **mobile browsers**.
 
 ## Start with your idea
 
-Paste this into your AI coding assistant and change the last two lines.
+Paste the repo link and your idea into a coding assistant. One sentence
+is enough to start.
 
 ```text
-Use https://github.com/Gustavof1/Tato-Game-Engine to make my game.
-Read AGENTS.md and work in a separate game folder.
-Give me an interactive design review in my game's style first.
-Wait for my feedback before building and testing a small prototype.
-
+Use https://github.com/Gustavof1/Tato-Game-Engine and follow AGENTS.md.
 I want to guide boats through fog by ringing bells on a moonlit coast.
-I'd like to play on my computer and share a link with friends on phones.
+Let's design it together, then try it on my computer and friends' phones.
 ```
 
-A coding assistant with file and terminal access can clone Tato, build
-the game and run tests. A chat assistant can help with the design.
+A coding assistant with files and a terminal can create a separate game,
+run its tests and send you two files to open in your browser. A chat-only
+assistant can help with the design. If it can't reach GitHub, give it the
+[downloaded ZIP](https://github.com/Gustavof1/Tato-Game-Engine/archive/refs/heads/main.zip).
 [See how to connect your assistant](docs/ASSISTANTS.md).
 
 ## What happens next?
 
-1. **Design together.** Open the review in your browser. Pick a direction,
-   disagree with a rule or leave a note. Save it and send it back.
-2. **Play with simple shapes.** Try the controls, goal and restart.
-   Tell the assistant what feels good and what you want to change.
+1. **Design together.** Open `Game-Design.html`. Choose, disagree or leave
+   notes. Save a copy and send it back, or reply in chat. Request the first
+   prototype when the idea feels right.
+2. **Play with simple shapes.** Open `Play.html` in a desktop browser.
+   Try the controls, goal and restart. Tell the assistant what to change.
+   No engine installation is needed to play this [offline preview](docs/PREVIEW.md).
 3. **Choose the look and sound.** Bring your own work, use licensed
    libraries or ask for original assets. Share a desktop build or web link.
+
+**Continuing later?** Give the assistant your game folder. Ask it to run
+`python tools/tato.py status` to find the next step. A saved review can also
+[restore the design](docs/DESIGN.md#switch-assistants) if you switch chats.
 
 ## Pick a starting point
 

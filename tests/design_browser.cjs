@@ -43,11 +43,14 @@ async function run() {
     assert.equal(await page.inputValue('#note'), note);
     await click('#share');
     assert.equal(await page.isDisabled('[data-key="prototype"]'), true);
+    assert.equal(await page.locator('.pending button').count(), plan.topics.filter(t => t.core).length - 1);
     for (const id of ['controls','loop','playtest']) {
       await click('.nav-item[data-key="'+id+'"]');
       await click('.choice.agree');
     }
+    assert.equal(await page.locator('.steps .primary').getAttribute('data-do'), 'review');
     await click('[data-do="next"]');
+    assert.equal(await page.locator('.pitch.strip').count(), 1);
     await click('.choice.discuss');
     await click('[data-do="clear"]');
     await click('.nav-item[data-key="art"]');
@@ -81,7 +84,8 @@ async function run() {
     await copy.click('[data-do="copy"]');
     assert.deepEqual(JSON.parse(await copy.inputValue('#copy')), json);
     await copy.keyboard.press('Escape');
-    for (const width of [320,390,575,768,1000,1024,1280,1440]) {
+    const widths = [320,390,575,576,760,761,768,1000,1024,1280,1440];
+    for (const width of widths) {
       await copy.setViewportSize({width,height:820});
       const scrollWidth = await copy.evaluate(() => document.documentElement.scrollWidth);
       assert.equal(scrollWidth, width, 'Overflow in summary at ' + width);
@@ -131,7 +135,29 @@ async function run() {
     assert.equal(current.answers.vision.note, note);
     assert.deepEqual(errors, []);
     assert.deepEqual(urls, []);
-    console.log('Verified drafts, HTML, JSON, clipboard fallback, handoff, revisions and 8 viewport widths.');
+    plan.title = 'Constellation Station';
+    plan.coverLine = 'A short idea with a picture.';
+    writePlan();
+    cli('build');
+    const cover = await open(path.join(folder,'design/Game-Design.html'), true);
+    await cover.click('.nav-item[data-key="vision"]');
+    await cover.click('[data-do="pitch"]');
+    assert.equal(await cover.locator('.full-pitch').textContent(), plan.idea);
+    await cover.keyboard.press('Escape');
+    for (const width of widths) {
+      await cover.setViewportSize({width,height:820});
+      const overlap = await cover.evaluate(() => {
+        const art = document.querySelector('.sky').getBoundingClientRect();
+        return Array.from(document.querySelectorAll('.story h1,.story p,.story .overline')).some(item => {
+          const box = item.getBoundingClientRect();
+          return box.right > art.left + 1 && box.top < art.bottom - 1 && box.bottom > art.top + 1;
+        });
+      });
+      assert.equal(overlap, false, 'Artwork overlaps the idea at ' + width);
+    }
+    assert.deepEqual(errors, []);
+    assert.deepEqual(urls, []);
+    console.log('Verified drafts, HTML, JSON, clipboard fallback, handoff, revisions and', widths.length, 'viewport widths.');
     console.log('Returned feedback fixtures in',folder);
   } finally {
     await browser.close();

@@ -166,6 +166,6 @@ def activate(root: Path, name: str) -> None:
         path = root / relative
         if path.resolve() != path or (path.exists() and (
                 relative not in initial or path.read_text(encoding="utf-8") != initial[relative])):
-            raise ToolError(f"Keeping {relative}. Apply a kit in a new --blank game and copy selected parts.")
+            raise ToolError(f"Keeping {relative}. Apply a kit in a fresh blank game and copy selected parts.")
     for relative, text in replacements.items():
         (root / relative).write_text(text, encoding="utf-8", newline="\n")

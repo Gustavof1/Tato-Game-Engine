@@ -84,6 +84,11 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(sum(t["core"] for t in plan["topics"]), 4)
         self.assertEqual(plan["topics"][0]["label"], "Experiência")
         self.assertTrue(all(not t["proposal"] for t in plan["topics"]))
+        draft = json.loads(self.cli("status"))
+        self.assertEqual(draft["next"], "draft")
+        self.assertFalse(draft["reviewCurrent"])
+        self.assertIn("loop", draft["missing"])
+        self.assertEqual(len(draft["missing"]["topics"]), 12)
         self.assertIn("already exists", self.cli(*args, ok=False))
         self.assertIn("loop", self.cli("build", ok=False))
         self.assertFalse(self.html.exists())
@@ -97,6 +102,19 @@ class DesignTests(unittest.TestCase):
         self.assertIn("Ideia original", read(self.gdd))
         self.assertIn("Guio barcos com sinos.", read(self.gdd))
         self.assertIn("Primeiro teste", read(self.gdd))
+
+    def test_cover_line_is_optional_and_does_not_replace_the_original_words(self):
+        self.plan["coverLine"] = "A short line </script> on the cover."
+        self.build()
+        self.assertIn("A short line", read(self.html))
+        self.assertNotIn("A short line </script>", read(self.html))
+        self.assertTrue(json.loads(self.cli("status"))["reviewCurrent"])
+        self.plan["coverLine"] = "A different title card"
+        save(self.source, self.plan)
+        self.assertFalse(json.loads(self.cli("status"))["reviewCurrent"])
+        self.plan["coverLine"] = "x" * 161
+        save(self.source, self.plan)
+        self.assertIn("coverLine", self.cli("build", ok=False))
 
     def test_game_style_survives_handoff_without_accepting_external_content(self):
         theme = {"name": "A night at sea", "backdrop": "#082E43", "accent": "#FFCE71",

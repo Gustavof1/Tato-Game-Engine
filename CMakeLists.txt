@@ -87,11 +87,25 @@ if(EMSCRIPTEN)
     # The game loop yields after each frame. Content is packed separately
     # by tools/web.py, so editing a scene never relinks the WebAssembly.
     set_target_properties(tato_app PROPERTIES OUTPUT_NAME "game" SUFFIX ".js")
-    target_link_options(tato_app PRIVATE
+    set(tato_web_options
         -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2
         -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=67108864 -sSTACK_SIZE=4194304
-        -sENVIRONMENT=web -sFORCE_FILESYSTEM=1 -lidbfs.js
+        -sFORCE_FILESYSTEM=1)
+    target_link_options(tato_app PRIVATE ${tato_web_options} -sENVIRONMENT=web -lidbfs.js
         "-sEXPORTED_RUNTIME_METHODS=callMain,ccall,FS,IDBFS,FS_createPath,FS_createDataFile,addRunDependency,removeRunDependency")
+
+    # Offline playtests, quick web exports and automated checks share one
+    # portable engine. Only an explicit refresh builds this extra target.
+    add_executable(tato_preview EXCLUDE_FROM_ALL app/Main.cpp
+        source/Tools/Inspect.cpp source/Tools/Preview.cpp)
+    target_link_libraries(tato_preview PRIVATE Tato::Engine tato_lua assimp::assimp)
+    target_include_directories(tato_preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/vendor")
+    target_compile_definitions(tato_preview PRIVATE TATO_PORTABLE=1)
+    set_target_properties(tato_preview PROPERTIES OUTPUT_NAME "portable" SUFFIX ".js"
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/bin/$<CONFIG>")
+    target_link_options(tato_preview PRIVATE ${tato_web_options}
+        "-sENVIRONMENT=web,node" -sMODULARIZE=1 -sEXPORT_NAME=createTato -lidbfs.js
+        "-sEXPORTED_RUNTIME_METHODS=callMain,ccall,FS,IDBFS,addRunDependency,removeRunDependency")
     return()
 endif()
 

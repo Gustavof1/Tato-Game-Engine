@@ -116,6 +116,7 @@ async function check(browser, base, pt=false) {
   await page.click('#maker [type=submit]');
   const prompt = await page.inputValue('#output');
   assert.ok(prompt.includes(note) && prompt.includes('Paper collage') && prompt.includes('AGENTS.md'));
+  assert.ok(prompt.includes('Game-Design.html') && prompt.includes('Play.html'));
   assert.ok(prompt.includes(pt ? 'português do Brasil' : 'Help me design'));
   assert.ok(prompt.includes('Linux') && prompt.includes('Windows') && /mobile|celular/.test(prompt));
   assert.equal(await page.locator('.prompt-card img').count(),0);

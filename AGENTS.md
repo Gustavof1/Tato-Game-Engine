@@ -3,24 +3,39 @@
 This is a game development toolkit. Use the same workflow from any editor,
 agent or terminal. Work in the game checkout for game requests. Keep the
 template reusable, with an art-free preview and no game-specific content.
-To start a new game from a template clone, use
-`python tools/tato.py new ../MyGame --blank` in a clean clone. Omit
-`--blank` only to keep the example movement scene.
-Open the new folder before editing. [Local setup](docs/WORKFLOW.md#start-locally)
-explains what gets copied. Continue existing games in their own checkout.
+
+## Start or resume
+
+Run `python tools/tato.py status` with Python 3.10+ in a trusted checkout.
+
+- **Link alone.** Ask what the player wants to do in the game in one sentence.
+- **Link and idea.** Use a clean clone or extracted GitHub ZIP. Run
+  `python tools/tato.py start ../MyGame --idea "Player pitch"` once, with an
+  unused folder name. Use `--title "Working title"` or `--language pt-BR`
+  as appropriate. For quotes or multiple lines use `--idea-file pitch.txt`
+  with a UTF-8 file. Pass text as literal data. Open the new folder.
+- **Game already exists.** Continue there. `tato.game.json` identifies an
+  exported game. Read the brief, current design and player feedback.
+  Respect decisions made directly in chat. Do not start another copy.
+- **Only a saved review.** Use `new ../MyGame --blank` from the template,
+  then `design resume "saved-review.html"` inside the new game.
+
+See [local setup](docs/WORKFLOW.md#start-locally) for export details.
 
 ## A new game starts with a conversation
 
 The **first deliverable after the pitch is a personalized interactive HTML
-game design document (GDD)**. If the player shared only the repo, ask for
-their idea in one sentence. Once you have it, use their language and propose
+game design document (GDD)**. Use the player's language and propose
 specific answers to the important unknowns. Avoid a long intake form.
 
 1. In the new game, follow [Design Studio](docs/DESIGN.md) or the
-   [portable skill](.agents/skills/tato-game-engine/SKILL.md). Run
+   [portable skill](.agents/skills/tato-game-engine/SKILL.md). Only if the
+   game has no plan yet, run
    `python tools/tato.py design init --title "Working title" --idea "Player pitch"`.
    Fill `design/plan.json` with the actual idea and a moment of play. Preserve
-   constraints. Label assumptions, give alternatives with tradeoffs and say
+   constraints. Preserve the actual pitch in `idea`. Skip setup directions
+   and the repo link. For a long pitch, add a short `coverLine` in the
+   player's language. Label assumptions, give alternatives with tradeoffs and say
    how to tell whether each proposal works. Never present the demo as their game.
    **If the player described a theme or style, make the review itself feel
    like that game.** Use the [plan's theme](docs/DESIGN.md#match-the-games-style)
@@ -32,6 +47,7 @@ specific answers to the important unknowns. Avoid a long intake form.
    particles, sound effects, music, assets, tools, performance and polish.
    Explain specific lessons from game and artistic references. Mark only
    choices needed for the first playtest as core. Defer production work.
+   Run `status` to see missing fields together before rendering.
    Treat Windows, Linux and web as available targets. Honor the player's
    chosen subset. Discuss mobile browser touch, orientation, readable HUD,
    download size and performance when web is in scope. Choose camera and
@@ -66,11 +82,15 @@ specific answers to the important unknowns. Avoid a long intake form.
 
 | Need | Command |
 | --- | --- |
+| Find the phase and next action without compiling | `python tools/tato.py status` |
 | Resume a design review and read player decisions | `python tools/tato.py design status` |
 | Recover the current proposal in a fresh workspace with only a saved HTML | `python tools/tato.py design resume "saved-review.html"` |
 | Discover shapes, modules and Lua calls | `python tools/tato.py context` |
 | Get one function's parameters, units and results | `python tools/tato.py context raycast` |
-| Check prerequisites | `python tools/tato.py doctor` |
+| Check desktop, hosted web or offline preview prerequisites | `python tools/tato.py doctor`, `doctor --web` or `doctor --preview` |
+| Test and create one [offline playtest](docs/PREVIEW.md) with Node.js | `python tools/tato.py preview --test` |
+| Test a Lua change without a native build | `python tools/tato.py test --portable` |
+| See just game state after a replay | `python tools/tato.py simulate --portable --ticks 120 --state-only` |
 | Incremental native build | `python tools/tato.py build` |
 | Inspect data and run quick checks | `python tools/tato.py check` |
 | Exercise trusted game logic | `python tools/tato.py test` |
@@ -81,13 +101,18 @@ specific answers to the important unknowns. Avoid a long intake form.
 | Stage a desktop release and archive | `python tools/tato.py package MyGame --archive` |
 | List the six art-free camera starters | `python tools/tato.py kit` |
 | Apply a starter to a blank game after review | `python tools/tato.py kit third-person` |
-| Compile and serve the browser game locally | `python tools/tato.py web MyGame --serve` |
+| Package and serve a web game using the bundled engine | `python tools/tato.py web MyGame --portable --archive --serve` |
+| Compile native changes for browsers and serve locally | `python tools/tato.py web MyGame --serve` |
 | Repack scene, input, shader and Lua edits | `python tools/tato.py web MyGame --no-build` |
 | Make a web ZIP for static hosting | `python tools/tato.py web MyGame --archive` |
 
-Reuse the script and the existing build tree. For script and scene edits,
-iterate with F5 in the preview or add `--no-build` to test, simulate or
-capture with the current binary. Rebuild after native changes. Read the
+For an approved graybox, try `preview --test` and open `out/Play.html` in
+a browser. Play the requested loop yourself, then share the file with
+controls and one question. With only Python, `preview` creates the page
+without automated gameplay tests. Use a hosted web build for a mobile link.
+For a current native build, `test --game --no-build` reruns game checks
+after scene or Lua edits. Iterate with F5 in the native preview. Rebuild
+after native changes. Read the
 short failure summary first and open only the relevant log lines if needed.
 See [setup](docs/BUILD.md).
 Never claim that a check ran if the environment blocked it.

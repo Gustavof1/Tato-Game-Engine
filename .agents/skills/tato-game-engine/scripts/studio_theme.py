@@ -67,6 +67,7 @@ def styles(theme):
 .accent, .accent:hover {{ background:var(--accent); color:{accent_ink}; border:1px solid var(--red) }}
 .accent:hover {{ box-shadow:0 0 0 2px var(--red) }}
 .topic-kicker {{ color:var(--red) }}
+.beats>span .i {{ color:var(--red) }}
 .topic-kicker span, .iteration, .quote {{ background:var(--tint); border-color:var(--red) }}
 .nav-item[aria-current="page"]>.i {{ color:var(--red) }}
 .marker.updated, .nav-item[aria-current="page"] .marker {{ border-color:var(--red) }}

@@ -12,6 +12,7 @@ from tools.kits import KITS, activate
 from tools.new_project import blank_files
 from tools.playtest import cases, play, report
 from tools.web import controls
+from tools.workflow import game_progress
 
 
 def empty_game(root):
@@ -33,6 +34,7 @@ class KitTests(unittest.TestCase):
                 brief = root / "docs/PROJECT.md"
                 brief.write_text("Agreed pitch", encoding="utf-8")
                 activate(root, name)
+                self.assertEqual(game_progress(root), (name, False))
                 self.assertEqual(brief.read_text(encoding="utf-8"), "Agreed pitch")
                 self.assertIn("move", controls(root / "web/controls.json"))
                 self.assertEqual(len(cases(root)), 3)

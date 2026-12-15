@@ -24,7 +24,7 @@ class NewProjectTests(unittest.TestCase):
         self.target = self.root.parent / "My Game"
         archive = BytesIO()
         with ZipFile(archive, "w") as files:
-            for name in {"AGENTS.md", "CMakeLists.txt", "tools/tato.py", "assets/scripts/tato/ui.lua",
+            for name in {"AGENTS.md", "CMakeLists.txt", "tools/tato.py", "assets/scripts/tato/ui.lua", "README.md",
                          "docs/DESIGN.md", ".agents/skills/tato-game-engine/scripts/tato_design.py",
                          *blank_files()}:
                 files.writestr(name, "original")
@@ -38,6 +38,10 @@ class NewProjectTests(unittest.TestCase):
         self.assertEqual((self.target / "assets/scene.json").read_text(), "original")
         self.assertFalse((self.target / ".git").exists())
         self.assertFalse((self.target / ".env").exists())
+        self.assertIn("already the game folder", (self.target / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("status", (self.target / "README.md").read_text(encoding="utf-8"))
+        with self.assertRaisesRegex(ToolError, "already a game"):
+            create(self.target, self.root.parent / "Second", True)
 
     def test_blank_keeps_modules_and_replaces_preview_tests(self):
         with patch("tools.new_project.subprocess.run", return_value=self.result):

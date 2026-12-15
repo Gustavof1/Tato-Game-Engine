@@ -4,11 +4,13 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 const { chromium, firefox, webkit } = require("playwright");
 const channel = process.argv[3];
 const engine = channel === "firefox" ? firefox : channel === "webkit" ? webkit : chromium;
 
 const root = path.resolve(process.argv[2] || "build-web/site");
+const offline = path.extname(root).toLowerCase() === ".html";
 const types = {".wasm":"application/wasm", ".html":"text/html", ".js":"text/javascript", ".css":"text/css"};
 function serve(req, res) {
   const url = new URL(req.url, "http://localhost");
@@ -27,6 +29,14 @@ async function check(browser, base, phone) {
   });
   page.setDefaultTimeout(30000);
   const failures = [];
+  if (offline) {
+    // WebKit's offline mode also blocks the local file navigation.
+    // Intercept and fail every network attempt while allowing file URLs.
+    await page.route(/^https?:/, route => {
+      failures.push("Unexpected network request " + route.request().url());
+      return route.abort();
+    });
+  }
   page.on("pageerror", error => failures.push(error.message));
   page.on("response", response => {
     if (response.status() >= 400) failures.push(response.url());
@@ -47,6 +57,12 @@ async function check(browser, base, phone) {
   // Read the game's own configuration. Some kits only have Reset, and a
   // blank project has no touch UI. Button labels may be translated.
   const bindings = JSON.parse(await page.locator("#controls").textContent());
+  assert.equal(Boolean(bindings.preview), offline);
+  if (offline) {
+    assert.equal(await page.locator('#save-note a[download="Credits.txt"]').count(), 1);
+    assert.equal(await page.evaluate(() => ["/tests", "/design", "/.git"].some(
+      name => Module.FS.analyzePath(name).exists)), false);
+  }
   const padName = bindings.move ? "move" : bindings.look ? "look" : null;
   const buttons = bindings.buttons;
   const pads = phone && Boolean(padName || buttons.length);
@@ -77,7 +93,7 @@ end`;
     const fs = Module.FS;
     // Observe the SDK's automatic write. Forcing syncfs from the test
     // would hide a missing or broken autoPersist setting in the host.
-    Module.IDBFS.onAutoPersistStateChanged = active => {
+    if (Module.IDBFS) Module.IDBFS.onAutoPersistStateChanged = active => {
       if (!active) window.probeStored = true;
     };
     const scene = JSON.parse(fs.readFile("/assets/scene.json", {encoding:"utf8"}));
@@ -143,11 +159,16 @@ end`;
   if (phone && buttons.length) await page.locator("#buttons button").last().tap();
   else await page.keyboard.press("r");
   await page.waitForFunction(() => Module.FS.readFile("/probe", {encoding:"utf8"}).includes("tap"));
-  await page.waitForFunction(() => window.probeStored);
+  if (!offline) await page.waitForFunction(() => window.probeStored);
+  assert.ok(await page.evaluate(() => Module.FS.analyzePath("/saves/slot-browser.dat").exists));
   await page.reload();
   await ready();
-  const saved = await page.evaluate(() => Module.FS.readFile("/saves/slot-browser.dat", {encoding:"utf8"}));
-  assert.ok(saved.endsWith("persistent"), saved);
+  if (offline) {
+    assert.equal(await page.evaluate(() => Module.FS.analyzePath("/saves/slot-browser.dat").exists), false);
+  } else {
+    const saved = await page.evaluate(() => Module.FS.readFile("/saves/slot-browser.dat", {encoding:"utf8"}));
+    assert.ok(saved.endsWith("persistent"), saved);
+  }
   await page.click("#start");
   await page.waitForFunction(() => document.title.length && Module.canvas.getContext("webgl2"));
   await page.waitForTimeout(600);
@@ -156,22 +177,22 @@ end`;
   await page.close();
   const mode = dual ? "two-finger input, cancellation, portrait" :
     phone && padName ? "pad and portrait" : "keyboard and key edges";
-  console.log("OK", channel || "chromium", mode,
-              "• WebGL 2 • reload • saved slot");
+  console.log("OK", channel || "chromium", mode, "• WebGL 2 • reload •",
+              offline ? "offline, session saves" : "saved slot");
 }
 
 (async () => {
-  const server = http.createServer(serve);
-  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const server = offline ? null : http.createServer(serve);
+  if (server) await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   let browser;
   try {
     browser = await engine.launch(engine === chromium
       ? {channel, args:["--enable-unsafe-swiftshader"]} : {});
-    const base = "http://127.0.0.1:" + server.address().port + "/project/";
+    const base = offline ? pathToFileURL(root).href : "http://127.0.0.1:" + server.address().port + "/project/";
     await check(browser, base, false);
     await check(browser, base, true);
   } finally {
     await browser?.close();
-    server.close();
+    server?.close();
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });

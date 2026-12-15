@@ -7,6 +7,7 @@
 *.flac binary
 *.woff2 binary
 *.webp binary
+*.zip binary
 
 # The engine starter uses git archive. Keep marketing files out of each game.
 website export-ignore

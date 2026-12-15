@@ -4,6 +4,9 @@ const packet = JSON.parse($('#tato-packet').textContent);
 const { plan, changes, lastMessage } = packet;
 const initial = JSON.parse($('#tato-feedback').textContent);
 const topics = plan.topics;
+const core = topics.filter(topic => topic.core);
+const extras = topics.filter(topic => !topic.core);
+const narrow = matchMedia('(max-width:760px)');
 const ids = topics.map(topic => topic.id);
 const language = plan.language;
 const t = (english, portuguese) => language === 'pt-BR' ? portuguese : english;
@@ -77,7 +80,7 @@ try {
   if (validDraft(draft)) { feedback = draft; dirty = true; }
 } catch { storage = false; }
 const answer = id => feedback.answers[id] || {decision:'', note:''};
-const missing = () => topics.filter(topic => topic.core && answer(topic.id).decision !== 'agree');
+const missing = () => core.filter(topic => answer(topic.id).decision !== 'agree');
 const count = () => topics.filter(topic => answer(topic.id).decision).length;
 const statusLabel = id => labels[answer(id).decision];
 const reviewLabel = t('Review & share', 'Revisar e enviar');
@@ -107,7 +110,7 @@ function badge(id) {
   return `<span class="badge ${status}">${status ? icon(status) : ''}${statusLabel(id)}</span>`;
 }
 function renderSide() {
-  const n = count();
+  const n = core.length - missing().length;
   const group = (core, label) => {
     const list = topics.filter(topic => topic.core === core);
     if (!list.length) return '';
@@ -120,22 +123,24 @@ function renderSide() {
         ${decision ? icon(decision) : ''}<span class="sr">${status}</span></span></button>`;
     }).join('')}</section>`;
   };
-  $('#side').innerHTML = `<div class="side-top"><div class="side-heading"><b>${t('Design review','Revisão do jogo')}</b><span>${n} / ${topics.length}</span>
+  $('#side').innerHTML = `<div class="side-top"><div class="side-heading"><b>${t('Agreements','Aprovações')}</b><span>${n} / ${core.length}</span>
       <button class="icon-button close-menu" data-do="menu" aria-label="${t('Close menu','Fechar menu')}">${icon('disagree')}</button></div>
-      <progress max="${topics.length}" value="${n}" aria-label="${t('Topics reviewed','Tópicos revisados')}"></progress></div>
+      <progress max="${core.length}" value="${n}" aria-label="${t('First playtest agreements','Aprovações do primeiro teste')}"></progress></div>
     <nav aria-label="${t('Design topics','Tópicos do projeto')}">
       ${group(true,t('First playtest','Primeiro teste'))}
-      ${group(false,t('Full game','Jogo completo'))}
+      ${group(false,t('Full game · optional','Jogo completo · opcional'))}
       <section class="nav-foot"><button class="nav-item" data-do="review" aria-current="${current === 'review' ? 'page' : 'false'}">${icon('list')}${t('Your review','Sua revisão')}</button></section>
     </nav>
     <button class="help" data-do="help">${icon('help')}${t('How to share feedback','Como enviar comentários')}</button>`;
 }
 
-function cover() {
+function cover(index) {
+  if (index) return `<section class="pitch strip"><h1>${esc(plan.title)}</h1>
+    <button data-do="pitch">${t('Idea & loop','Ideia e ciclo')} ${icon('loop')}</button></section>`;
   const idea = Array.from(plan.idea);
-  const long = idea.length > 230 || plan.idea.split('\n').length > 4;
-  const pitch = long ? esc(idea.slice(0,205).join('').replace(/\s+/g, ' ').trim()) +
-    `… <button data-do="pitch">${t('Read full idea','Ler ideia completa')}</button>` : esc(plan.idea);
+  const long = plan.coverLine || idea.length > 200 || plan.idea.split('\n').length > 4;
+  const short = plan.coverLine || idea.slice(0,175).join('').replace(/\s+/g, ' ').trim() + '…';
+  const pitch = long ? esc(short) + ` <button data-do="pitch">${t('Read full idea','Ler ideia completa')}</button>` : esc(plan.idea);
   return `<section class="pitch"><div class="sky">${$('#art').innerHTML}</div>
     <div class="story"><div class="overline"><span class="dot"></span>${esc(plan.theme?.name || t('Your game idea', 'Sua ideia'))}<i></i>${round}</div>
     <h1>${esc(plan.title)}</h1><p>${pitch}</p></div></section>
@@ -167,28 +172,35 @@ function directions(topic) {
 }
 function steps(index) {
   const end = index === topics.length - 1;
+  const lastCore = topics[index] === core[core.length - 1] && !end;
   return `<div class="steps"><button class="button secondary" data-do="prev" ${index===0?'disabled':''}
     aria-label="${t('Previous topic','Tópico anterior')}">${icon('back')}</button>
-    <button class="button primary" data-do="next">${end ? reviewLabel : t('Next topic','Próximo tópico')}${icon('arrow')}</button></div>`;
+    <button class="button primary" data-do="${lastCore ? 'review' : 'next'}">${end || lastCore ? reviewLabel : t('Next topic','Próximo tópico')}${icon('arrow')}</button></div>
+    ${lastCore ? `<button class="text-button explore" data-do="next">${t('Explore optional topics','Ver tópicos opcionais')}${icon('arrow')}</button>` : ''}`;
 }
-function counter(index, label) {
-  return `<div class="topic-kicker"><span>${num(index+1)} / ${num(topics.length)}</span>${esc(label)}</div>`;
+function counter(topic) {
+  const group = topic.core ? core : extras;
+  const label = topic.core ? t('First playtest','Primeiro teste') : t('Optional','Opcional');
+  return `<div class="topic-kicker"><span>${label} · ${group.indexOf(topic)+1}/${group.length}</span>${esc(topic.label)}</div>`;
 }
 function topicPage() {
   const index = ids.indexOf(current);
   const topic = topics[index];
   const {note,decision} = answer(current);
-  return `${cover()}<div class="columns"><article class="proposal">
-    ${counter(index, topic.label)}
+  return `${cover(index)}<div class="columns"><article class="proposal">
+    ${counter(topic)}
     <h2>${esc(topic.question)}</h2>
-    ${topic.fromPlayer ? `<blockquote class="quote"><b>${t('You said','Você disse')}</b>
-      <p>${esc(topic.fromPlayer)}</p></blockquote>` : ''}
+    ${topic.fromPlayer && (index || topic.fromPlayer !== plan.idea) ? `<details class="quote" ${narrow.matches ? '' : 'open'}>
+      <summary>${t('In your words','Nas suas palavras')}</summary><blockquote>${esc(topic.fromPlayer)}</blockquote></details>` : ''}
     ${prior(topic)}
     <p class="recommendation">${esc(topic.proposal)}</p>
     ${directions(topic)}
-    ${section('why',t('Why try it','Por que experimentar'),topic.why)}
-    ${section('branch',t('Another direction','Outra direção'),topic.alternative)}
-    ${section('target',t('How to test it','Como testar'),topic.test)}
+    <details class="reasoning" ${!narrow.matches || decision === 'alternative' ? 'open' : ''}>
+      <summary>${t('See the alternative, reasons & test','Ver alternativa, motivos e teste')}</summary>
+      ${section('branch',t('Another direction','Outra direção'),topic.alternative)}
+      ${section('why',t('Why try it','Por que experimentar'),topic.why)}
+      ${section('target',t('How to test it','Como testar'),topic.test)}
+    </details>
     </article>
     <aside class="decision card" aria-label="${t('Your response','Sua resposta')}">
       <div class="answer-heading"><h2>${t('Your take','Sua opinião')}</h2>
@@ -215,7 +227,8 @@ function rows() {
       `<p class="empty">${t('No matching topics.','Nenhum tópico nesta seleção.')}</p>`;
 }
 function handoff() {
-  const blocked = missing().length > 0;
+  const open = missing();
+  const blocked = open.length > 0;
   return `<h2>${t('What happens next?','E agora?')}</h2>
     <div class="handoff">
       <button class="secondary button" data-do="handoff" data-key="revise" aria-pressed="${feedback.next === 'revise'}">${icon('discuss')}${t('Revise together','Revisar em conjunto')}</button>
@@ -224,7 +237,9 @@ function handoff() {
     <p class="subtle">${blocked ? t('You can share now. Agree on the first-playtest topics to request a prototype here.',
       'Já é possível enviar. Para pedir um protótipo, aprove os tópicos do primeiro teste.') :
       t('A prototype uses simple geometry. Other choices can stay open until you play.',
-      'O protótipo usa formas simples. Outras decisões podem aguardar o primeiro teste.')}</p>`;
+      'O protótipo usa formas simples. Outras decisões podem aguardar o primeiro teste.')}</p>
+    ${blocked ? `<div class="pending">${open.map(topic =>
+      `<button class="text-button" data-do="topic" data-key="${topic.id}">${esc(topic.label)}${icon('go')}</button>`).join('')}</div>` : ''}`;
 }
 function reviewPage() {
   const agreed = topics.filter(topic => answer(topic.id).decision === 'agree').length;
@@ -258,6 +273,11 @@ function render() {
   renderSide();
   $('#workspace').innerHTML = current === 'review' ? reviewPage() : topicPage();
 }
+narrow.addEventListener('change', () => {
+  for (const item of document.querySelectorAll('.quote, .reasoning')) {
+    item.open = !narrow.matches || (item.matches('.reasoning') && answer(current).decision === 'alternative');
+  }
+});
 function navigate(id) {
   current = id;
   if (id === 'review') filter = 'all';
@@ -279,6 +299,7 @@ function choose(decision) {
     choice.setAttribute('aria-pressed', String(choice.dataset.key === decision));
   }
   $('[data-do="clear"]').hidden = !decision;
+  if (decision === 'alternative') $('.reasoning').open = true;
 }
 function onInput(event) {
   const field = event.target;
@@ -392,7 +413,8 @@ document.addEventListener('click',event=>{
   else if (action === 'save' || action === 'export') download(action === 'export');
   else if (action === 'copy') copy();
   else if (action === 'help') { closeMenu(); help(); }
-  else if (action === 'pitch') dialog(t('Your game idea','Sua ideia'), `<p class="full-pitch">${esc(plan.idea)}</p>`);
+  else if (action === 'pitch') dialog(t('Your game idea','Sua ideia'),
+    `<p class="full-pitch">${esc(plan.idea)}</p><strong>${plan.loop.map(esc).join(' → ')}</strong>`);
   else if (action === 'close') $('#help').close();
   else if (action === 'menu') {
     menu($('#shade').hidden);

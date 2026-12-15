@@ -8,16 +8,18 @@ references for discussion. No finished characters, levels or art are installed.
 
 ## Start from an agreed idea
 
-From a clean template clone, run `python tools/tato.py new ../MyGame --blank`.
-Open the new folder and follow the [design review](DESIGN.md). Once the
+From the template, run `python tools/tato.py start ../MyGame --idea "Player pitch"`.
+Open the new game and follow the [design review](DESIGN.md). Once the
 player wants a playable prototype, choose one starter inside that game.
 
 ```sh
 python tools/tato.py kit
 python tools/tato.py kit platformer
-python tools/tato.py test
-python tools/tato.py run
+python tools/tato.py preview --test --open
 ```
+
+The [offline preview](PREVIEW.md) uses Node.js for `--test`. Use `preview --open`
+with Python alone or `test` and `run` for [desktop](BUILD.md).
 
 A starter fills the blank `assets/scene.json`, `assets/scripts/main.lua`,
 `web/controls.json` and `tests/playtests.json`, and adds two input replays.

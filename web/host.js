@@ -118,13 +118,19 @@ var Module = (() => {
     else if (event.message) gameEnded(event.message);
   }, true);
   window.addEventListener("unhandledrejection", event => gameEnded(String(event.reason)));
-  if (location.protocol === "file:") gameEnded("Serve this folder over HTTP or HTTPS.");
+  if (!config.preview && location.protocol === "file:") gameEnded("Serve this folder over HTTP or HTTPS.");
   else if (!window.WebAssembly || !window.WebGL2RenderingContext) {
     gameEnded("Use a browser with WebAssembly and WebGL 2 enabled.");
   }
 
   function restore() {
     const fs = Module.FS;
+    // A shared playtest must never touch a player's regular saves. This
+    // also works in browsers that deny persistent storage on file URLs.
+    if (config.preview) {
+      fs.mkdir("/saves");
+      return;
+    }
     // IDBFS names its database after the mount point. Use a separate
     // database for each game even when they share a hosting origin.
     const path = "/tato-" + config.id;

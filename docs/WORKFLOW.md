@@ -8,10 +8,26 @@ Review any code that will execute on your machine.
 
 ## Start locally
 
-From a Git clone of the template, use `python tools/tato.py new ../MyGame`.
-Add `--blank` for an empty scene, a minimal Lua entry point, a fresh brief
-and a startup test. Without the flag the new game includes the playable
-movement preview. Open the new folder before editing or building.
+From a trusted template clone or extracted [GitHub ZIP](https://github.com/Gustavof1/Tato-Game-Engine/archive/refs/heads/main.zip),
+use Python 3.10+ and choose an unused folder outside the template.
+
+```sh
+python tools/tato.py start ../MyGame --idea "I want to steer boats by ringing bells."
+cd ../MyGame
+python tools/tato.py status
+```
+
+The folder name supplies the working title. You can pass `--title`,
+`--language pt-BR` or a UTF-8 `--idea-file` instead of typing a long pitch.
+The game has its own README, brief, empty scene, startup test and editable
+`design/plan.json`. Keep working there. The assistant writes the proposals
+and shares the review. A new assistant can use `status` to find the next
+step, then `design status` for detailed decisions. Keep chat agreements
+in the brief and update its phase when proceeding.
+
+For a saved HTML from another chat, use `python tools/tato.py new ../MyGame --blank`
+instead of `start` and [resume](DESIGN.md#switch-assistants) from that game.
+Omit `--blank` to study the movement example in its own folder.
 
 The game keeps its own [web shell](WEB.md) and [camera toolkit](KITS.md).
 The engine's promotional site and public gallery stay in the source repo.
@@ -20,12 +36,10 @@ example, `python tools/tato.py kit isometric` fills the blank scene,
 controls and playtests while preserving the GDD and brief. Keep one set
 of rules for desktop and web. Record input and HUD differences per device.
 
-The command exports the local Git commit. It needs no network connection
-and includes neither Git history nor remotes. Uncommitted edits and local
-builds stay behind. Choose a new path outside the template. The exported
-folder is ready for its own source control. In a ZIP download, extract a
-fresh copy instead. Always create games from the clean template, since a
-game fork may contain its own committed content.
+A clone exports the local commit. An extracted ZIP copies only the
+[listed files](../tools/template-files.txt) from disk. Use a clean source,
+including the hidden `.agents` folder. Git history, remotes, the marketing
+site and build outputs stay behind. The game can have its own repository.
 
 ## A first request
 
@@ -59,6 +73,10 @@ feedback, surface a result, and provide a restart. Defer title screens,
 progression and asset searches until they help answer the question.
 
 ## 2. Build the graybox
+
+After editing the loop and tests, run `python tools/tato.py preview --test`
+with Node.js to check it and create [one playable file](PREVIEW.md). Open it,
+check the controls and share `out/Play.html` with one question.
 
 A graybox uses plain geometry to test the experience before investing in
 art. Replace the removable preview in [scene.json](../assets/scene.json)

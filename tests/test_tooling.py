@@ -32,6 +32,23 @@ class ToolTests(unittest.TestCase):
         with self.assertRaisesRegex(build.ToolError, "Unknown Lua function"):
             tato.project_context("missing_function")
 
+    def test_windows_jobs_apply_to_the_compilers_across_projects(self):
+        for preset in ("windows", "linux"):
+            with self.subTest(preset=preset), patch.object(build, "ROOT", self.root), \
+                    patch.object(build, "PRESET", preset), patch.object(build, "configure_key", return_value="key"), \
+                    patch.object(build, "find_cmake", return_value="cmake"), patch.object(build, "executable"), \
+                    patch.object(build, "logged") as run:
+                (self.root / ("build-" + preset)).mkdir()
+                build.build(2)
+                command = run.call_args.args[0]
+                self.assertEqual(command[command.index("--parallel") + 1], "2")
+                if preset == "windows":
+                    self.assertIn("/p:UseMultiToolTask=true", command)
+                    self.assertIn("/p:EnforceProcessCountAcrossBuilds=true", command)
+                    self.assertIn("/p:CL_MPCount=2", command)
+                else:
+                    self.assertFalse(any(option.startswith("/p:") for option in command))
+
     def test_json_rejects_lost_fields_and_nonfinite_numbers(self):
         for text in ['{"a":{"b":true,"b":false}}', '[NaN]', '[Infinity]', '[-Infinity]', '[1e9999]']:
             self.file.write_text(text, encoding="utf-8")
