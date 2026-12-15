@@ -137,7 +137,7 @@ function cover() {
   const pitch = long ? esc(idea.slice(0,205).join('').replace(/\s+/g, ' ').trim()) +
     `… <button data-do="pitch">${t('Read full idea','Ler ideia completa')}</button>` : esc(plan.idea);
   return `<section class="pitch"><div class="sky">${$('#art').innerHTML}</div>
-    <div class="story"><div class="overline"><span class="dot"></span>${t('Your game idea', 'Sua ideia')}<i></i>${round}</div>
+    <div class="story"><div class="overline"><span class="dot"></span>${esc(plan.theme?.name || t('Your game idea', 'Sua ideia'))}<i></i>${round}</div>
     <h1>${esc(plan.title)}</h1><p>${pitch}</p></div></section>
     <div class="beats"><span>${icon('loop')}${t('Core loop','Ciclo de jogo')}</span>
     <ol>${plan.loop.map((part, i) => `<li>${i ? icon('arrow') : ''}${esc(part)}</li>`).join('')}</ol></div>`;

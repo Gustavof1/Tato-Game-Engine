@@ -45,8 +45,34 @@ def valid_text(value, label, limit=4000, optional=False):
     value.encode("utf-8")  # Reject unpaired surrogates before updating any file.
 
 
+def validate_theme(theme):
+    # Accept colors and geometry, never executable markup, URLs or CSS.
+    required = {"name", "backdrop", "accent", "type"}
+    require(isinstance(theme, dict) and required <= set(theme) <= required | {"art", "symbol"},
+            "A theme needs name, backdrop, accent and type. Optional fields are art and symbol.")
+    valid_text(theme["name"], "theme.name", 54)
+    require(theme["type"] in ("serif", "rounded", "mono", "sans"), "Choose serif, rounded, mono or sans.")
+    for key in ("accent", "backdrop"):
+        valid_text(theme[key], "theme." + key, 7)
+        require(re.fullmatch(r"#[0-9a-fA-F]{6}", theme[key]), f"Use #RRGGBB for theme.{key}.")
+    if "symbol" in theme:
+        valid_text(theme["symbol"], "theme.symbol", 5)
+    art = theme.get("art", [])
+    require(isinstance(art, list) and len(art) <= 40, "Use at most 40 paths for theme.art.")
+    for path in art:
+        require(isinstance(path, dict) and set(path) == {"d", "fill"}, "Expected d and fill in theme.art.")
+        valid_text(path["d"], "path coordinates", 2200)
+        valid_text(path["fill"], "path color", 7)
+        require(re.fullmatch(r"[Mm][MmZzLlHhVvCcSsQqTtAa0-9., +\-\n]+", path["d"])
+                and re.fullmatch(r"#[0-9a-fA-F]{6}", path["fill"]),
+                "Use only SVG path coordinates in d and #RRGGBB in fill.")
+
+
 def validate_plan(plan):
-    require(isinstance(plan, dict) and set(plan) == PLAN_FIELDS, "Unexpected plan fields. See design init.")
+    require(isinstance(plan, dict) and PLAN_FIELDS <= set(plan) <= PLAN_FIELDS | {"theme"},
+            "Unexpected plan fields. See design init.")
+    if "theme" in plan:
+        validate_theme(plan["theme"])
     require(type(plan["version"]) is int and plan["version"] == 1, "Unsupported design version.")
     require(plan["language"] in ("en", "pt-BR"), "Choose en or pt-BR for the interface.")
     require(isinstance(plan["project"], str) and re.fullmatch(r"[a-z0-9-]{1,64}", plan["project"]),

@@ -5,3 +5,11 @@
 *.wav binary
 *.mp3 binary
 *.flac binary
+*.woff2 binary
+*.webp binary
+
+# The engine starter uses git archive. Keep marketing files out of each game.
+website export-ignore
+tools/website.py export-ignore
+tests/site_browser.cjs export-ignore
+docs/WEBSITE.md export-ignore

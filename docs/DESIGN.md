@@ -128,6 +128,42 @@ a direct link or attachment. Explain how to return it and ask the question
 most likely to change the design. **Wait for the player** before implementing
 gameplay unless they explicitly asked to skip review.
 
+### Match the game's style
+
+If the player already described a style, show it in the **first review**.
+Use their vocabulary, their constraints and a specific moment in their game.
+For example, a lighthouse mystery might use the glow of a lamp on deep blue,
+serif headings and questions about what you can hear in the fog. A bright
+arcade game might use punchy colors and short, playful chapter names.
+Keep the buttons easy to recognize. Leave the style open if the player has
+no preference. Never turn a suggestion into a confirmed art direction.
+
+Add this optional `theme` object beside `loop` in `design/plan.json`.
+
+```json
+{
+  "name": "Midnight harbor",
+  "backdrop": "#082E43",
+  "accent": "#FFCE71",
+  "type": "serif",
+  "art": [
+    {"fill":"#175B75","d":"M0 84 Q40 72 84 83 T200 83 V100 H0Z"},
+    {"fill":"#FFCE71","d":"M94 26L10 44V9Z M106 26L190 44V9Z"},
+    {"fill":"#FFFBDA","d":"M93 31H107L116 84H84Z M94 21H106V29H94Z"},
+    {"fill":"#DC694C","d":"M88 20L100 10L112 20Z M91 43H109L112 56H88Z"}
+  ]
+}
+```
+
+Choose `serif`, `mono`, `rounded` or `sans` for headings. The optional
+`art` array uses simple filled paths on a 200 × 100 canvas. Up to 40
+paths with six-digit hex fills are supported. For a simple emblem replace
+`art` with `"symbol": "☾"` or a short monogram. The renderer chooses
+light or dark text from the background and keeps body copy and controls
+readable. Inspect the result at phone and desktop widths. Keep it offline.
+Use original motifs and save production assets for the playtest phase.
+The proposal, history and saved HTML all carry the theme.
+
 ### 2. Respond to the review
 
 Import **one** saved HTML or JSON file per round. Save pasted JSON locally

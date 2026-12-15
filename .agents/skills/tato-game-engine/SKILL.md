@@ -61,6 +61,17 @@ No network, packages, API key or compiler are needed for design.
    `{"hex":"#22CFAC","role":"…"}` entries. Read
    [the example](assets/example.json) only if needed. Never deliver it as
    the player's game.
+   **Match the review to the game.** If the player has named a genre,
+   setting, mood, palette or visual style, express it in the HTML cover,
+   type, colors, examples and tone. Set the optional top-level `theme`
+   in the plan. For a maritime mystery you might use
+   `{"name":"Midnight harbor","backdrop":"#0D3346","accent":"#FFCA68","type":"serif","symbol":"☾"}`.
+   Use `serif`, `rounded`, `mono` or `sans`. For a custom illustration use
+   `art` in place of `symbol` with up to 40 original SVG paths like
+   `[{"d":"M60 75 L100 18 L140 75 Z","fill":"#FFCA68"}]` in a 200 × 100
+   view box. Use six-digit hex colors. Keep navigation, agreement and notes
+   clear, test the layout on narrow screens and preserve the style on revisions.
+   If visual direction is still open, leave the theme out and offer choices.
 3. Run `python tools/tato.py design build`. Open or inspect the generated
    `design/Game-Design.html` and `design/GDD.md`. Share a direct link or
    attach the HTML. Explain how to use **Review & share** and return the

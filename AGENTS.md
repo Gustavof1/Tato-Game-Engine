@@ -22,6 +22,11 @@ specific answers to the important unknowns. Avoid a long intake form.
    Fill `design/plan.json` with the actual idea and a moment of play. Preserve
    constraints. Label assumptions, give alternatives with tradeoffs and say
    how to tell whether each proposal works. Never present the demo as their game.
+   **If the player described a theme or style, make the review itself feel
+   like that game.** Use the [plan's theme](docs/DESIGN.md#match-the-games-style)
+   for its palette, type and original cover motif. Match the writing and
+   examples to the world. Keep the pitch verbatim and decisions legible.
+   If the direction is open, keep the default and propose options.
 2. Explore genre, player fantasy, lore, loop and progression, controls,
    camera, platforms, accessibility, art direction, graphics, animation,
    particles, sound effects, music, assets, tools, performance and polish.

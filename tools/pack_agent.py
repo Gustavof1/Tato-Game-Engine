@@ -13,7 +13,7 @@ SKILL = PLUGIN / "skills" / NAME
 # Ship an explicit list so drafts, player files, credentials and generated
 # caches cannot join an archive when this command runs in a customized game.
 FILES = (
-    "SKILL.md", "agents/openai.yaml", "scripts/review.py", "scripts/tato_design.py",
+    "SKILL.md", "agents/openai.yaml", "scripts/review.py", "scripts/tato_design.py", "scripts/studio_theme.py",
     "assets/cover.svg", "assets/example.json", "assets/studio.css", "assets/studio.html",
     "assets/studio.js", "assets/tato.svg", "assets/topics.json",
 )

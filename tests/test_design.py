@@ -98,6 +98,30 @@ class DesignTests(unittest.TestCase):
         self.assertIn("Guio barcos com sinos.", read(self.gdd))
         self.assertIn("Primeiro teste", read(self.gdd))
 
+    def test_game_style_survives_handoff_without_accepting_external_content(self):
+        theme = {"name": "A night at sea", "backdrop": "#082E43", "accent": "#FFCE71",
+                 "type": "serif", "art": [{"d": "M90 70 L100 12 L110 70Z", "fill": "#FFFCC0"}]}
+        self.plan["theme"] = theme
+        self.build()
+        self.assertIn('d="M90 70 L100 12 L110 70Z"', read(self.html))
+        self.assertIn("A night at sea", read(self.gdd))
+        self.assertIn(".pitch { background:#082E43; color:#ffffff }", read(self.html))
+        original = read(self.html)
+        for field, value in (("backdrop", "#f00;display:none"), ("type", "url(x)"),
+                             ("art", [{"d": 'M0 0" onload="alert(1)', "fill": "#FFCE71"}])):
+            save(self.source, {**self.plan, "theme": {**theme, field: value}})
+            self.cli("build", ok=False)
+            self.assertEqual(read(self.html), original)
+        self.plan["theme"] = {**theme, "backdrop": "#FFFCE0", "symbol": "<&>", "art": []}
+        self.build()
+        self.assertIn(".pitch { background:#FFFCE0; color:#000000 }", read(self.html))
+        self.assertIn("&lt;&amp;&gt;", read(self.html))
+        fresh = self.root / "next"
+        fresh.mkdir()
+        os.chdir(fresh)
+        self.cli("resume", self.html)
+        self.assertEqual(json.loads(read(fresh / "design/plan.json"))["theme"], self.plan["theme"])
+
     def test_pitch_file_preserves_mixed_quotes_and_line_breaks(self):
         pitch = self.root / "my pitch.txt"
         text = "I'm steering a boat.\nI hear \"bong\" and see a ripple. 🌊"

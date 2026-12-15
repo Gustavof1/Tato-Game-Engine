@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from review import (blockers, for_review, parse, read, read_feedback, read_handoff, require, valid_text,
                     validate_feedback, validate_plan)
+from studio_theme import artwork, styles
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 FOLDER = Path("design")
@@ -41,10 +42,13 @@ def embedded(value):
 
 def render(plan, feedback, changes, last_message=""):
     packet = {"plan": plan, "changes": changes, "lastMessage": last_message}
+    theme = plan.get("theme")
     parts = {
         "LANG": plan["language"], "TITLE": escape(plan["title"]),
-        "MARK": read(ASSETS / "tato.svg"), "COVER": read(ASSETS / "cover.svg"),
-        "CSS": read(ASSETS / "studio.css"), "JS": read(ASSETS / "studio.js"),
+        "MARK": read(ASSETS / "tato.svg"),
+        "COVER": artwork(theme, plan["title"]) if theme else read(ASSETS / "cover.svg"),
+        "CSS": read(ASSETS / "studio.css") + (styles(theme) if theme else ""),
+        "JS": read(ASSETS / "studio.js"),
         "DATA": embedded(packet), "FEEDBACK": embedded(feedback)
     }
     # One pass prevents a player's text from becoming a template instruction.
@@ -72,6 +76,9 @@ def document(plan, feedback, changes, last_message=""):
              "# " + md(plan["title"]), "", "## " + t("Player's idea", "Ideia original"), "",
              "> " + md(plan["idea"]), "", " → ".join(md(s) for s in plan["loop"]), "",
              "**" + handoff[feedback["next"]] + "**", ""]
+    if theme := plan.get("theme"):
+        lines.extend(["**" + t("Review style", "Estilo da revisão") + "** · " + md(theme["name"]),
+                      "", f"{theme['backdrop']} · {theme['accent']} · {theme['type']}", ""])
     if feedback["message"]:
         lines.extend(["> " + md(feedback["message"]), ""])
     if last_message:
