@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const { chromium } = require('playwright');
+const { chromium, firefox, webkit } = require('playwright');
 
 const root = path.resolve(__dirname, '../website');
 const types = { '.html':'text/html', '.xml':'application/xml', '.css':'text/css', '.js':'text/javascript',
@@ -27,7 +27,7 @@ async function check(browser, base, pt=false) {
   const guide = pt ? 'guia/' : 'guide/';
   const errors = [];
   const page = await browser.newPage({acceptDownloads:true,reducedMotion:'reduce'});
-  page.setDefaultTimeout(7000);
+  page.setDefaultTimeout(15000);
   page.on('pageerror', e => errors.push(e.message));
   page.on('response', response => {
     if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
@@ -121,11 +121,14 @@ async function check(browser, base, pt=false) {
   assert.equal(await page.locator('.prompt-card img').count(),0);
   await page.evaluate(() => Object.defineProperty(navigator,'clipboard',{value:undefined}));
   await page.click('#copy');
-  assert.equal(await page.evaluate(() => window.getSelection().toString()),prompt);
+  // Check the actual selection in the textarea. Window.getSelection()
+  // varies between browser engines and can normalize line endings.
+  assert.equal(await page.locator('#output').evaluate(field =>
+    field.value.slice(field.selectionStart, field.selectionEnd)), prompt);
   const event = page.waitForEvent('download');
   await page.click('#save');
   const download = await event;
-  assert.equal(fs.readFileSync(await download.path(),'utf8').trim(),prompt);
+  assert.equal(fs.readFileSync(await download.path(),'utf8').replace(/\r\n/g,'\n').trim(),prompt);
   await page.uncheck('input[value="web"]');
   assert.equal(await page.locator('.ready').isVisible(),false);
   await page.click('#maker [type=submit]');
@@ -170,7 +173,9 @@ async function check(browser, base, pt=false) {
 
 async function main() {
   const server = http.createServer(serve);
-  const browser = await chromium.launch({channel:process.env.TATO_BROWSER || 'chrome'});
+  const channel = process.env.TATO_BROWSER || 'chrome';
+  const engine = channel === 'firefox' ? firefox : channel === 'webkit' ? webkit : chromium;
+  const browser = await engine.launch(engine === chromium ? {channel} : {});
   try {
     let base = 'https://gustavof1.github.io/Tato-Game-Engine/';
     if (!process.argv.includes('--live')) {

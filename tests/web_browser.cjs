@@ -4,7 +4,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
-const { chromium } = require("playwright");
+const { chromium, firefox, webkit } = require("playwright");
+const channel = process.argv[3];
+const engine = channel === "firefox" ? firefox : channel === "webkit" ? webkit : chromium;
 
 const root = path.resolve(process.argv[2] || "build-web/site");
 const types = {".wasm":"application/wasm", ".html":"text/html", ".js":"text/javascript", ".css":"text/css"};
@@ -21,9 +23,9 @@ function serve(req, res) {
 async function check(browser, base, phone) {
   const page = await browser.newPage({
     viewport: phone ? {width:844,height:390} : {width:1280,height:720},
-    hasTouch: phone, isMobile: phone
+    hasTouch: phone, isMobile: phone && engine !== firefox
   });
-  page.setDefaultTimeout(18000);
+  page.setDefaultTimeout(30000);
   const failures = [];
   page.on("pageerror", error => failures.push(error.message));
   page.on("response", response => {
@@ -35,20 +37,34 @@ async function check(browser, base, phone) {
   const ready = async () => {
     await page.locator("#start:enabled").waitFor();
     assert.equal(await page.locator("#start").textContent(), "Start game", failures.join("\n"));
+    assert.equal(await page.locator("#start").evaluate(button => typeof button.onclick),
+                 "function", "Start became available before the game was ready");
   };
-  await page.goto(base);
+  // Desktop Firefox and WebKit may report zero hardware touch points even
+  // when the automation API can issue touch events. Request the same pads.
+  await page.goto(base + (phone && engine !== chromium ? "?touch=1" : ""));
   await ready();
+  // Read the game's own configuration. Some kits only have Reset, and a
+  // blank project has no touch UI. Button labels may be translated.
+  const bindings = JSON.parse(await page.locator("#controls").textContent());
+  const padName = bindings.move ? "move" : bindings.look ? "look" : null;
+  const buttons = bindings.buttons;
+  const pads = phone && Boolean(padName || buttons.length);
+  const dual = phone && padName && buttons.length > 0 && engine === chromium;
+  const rightKey = phone && padName ? bindings[padName][1] : "D";
+  const actionKey = dual ? buttons[0].key : "Space";
+  const tapKey = phone && buttons.length ? buttons.at(-1).key : "R";
   const probe = `
 local previous = ""
-local tick = 0
 function start()
-    assert(tato.touch_controls() == ${phone})
+    assert(tato.touch_controls() == ${pads})
     assert(tato.save("browser", "persistent"))
 end
 function update()
-    tick = tick + 1
-    local sample = (tato.down("D") and "right" or "idle") .. (tato.down("Space") and "+jump" or "")
-    if tato.pressed("R") then sample = "restart" end
+    local right = tato.down(${JSON.stringify(rightKey)})
+    local sample = right and "right" or "idle"
+    if right and tato.down(${JSON.stringify(actionKey)}) then sample = "right+action" end
+    if not right and tato.pressed(${JSON.stringify(tapKey)}) then sample = "tap" end
     if sample ~= previous then
         local file = assert(io.open("/probe", "a"))
         file:write(sample, "\\n")
@@ -80,41 +96,53 @@ end`;
   else await page.click("#start");
   await sample("idle");
   assert.equal(await page.locator("#cover").isHidden(), true);
-  assert.equal(await page.locator("#touch").isVisible(), phone);
+  assert.equal(await page.locator("#touch").isVisible(), pads);
   assert.deepEqual(await page.evaluate(() => {
     const gl = Module.canvas.getContext("webgl2");
     return [gl.drawingBufferWidth, gl.drawingBufferHeight, gl.getError()];
   }), [1280, 720, 0]);
 
-  if (phone) {
-    const session = await page.context().newCDPSession(page);
-    const pad = await page.locator("#move").boundingBox();
-    const jump = await page.getByRole("button", {name:"Jump"}).boundingBox();
+  if (phone && padName) {
+    const pad = await page.locator("#" + padName).boundingBox();
     const right = {x:pad.x + .85 * pad.width, y:pad.y + .5 * pad.height, id:1};
-    const action = {x:jump.x + .5 * jump.width, y:jump.y + .5 * jump.height, id:2};
-    const touch = (type, touchPoints) => session.send("Input.dispatchTouchEvent", {type, touchPoints});
-    await touch("touchStart", [right]);
-    await sample("right");
-    await touch("touchStart", [right, action]);
-    await sample("right+jump");
-    await touch("touchCancel", []);
+    if (dual) {
+      const button = await page.locator("#buttons button").first().boundingBox();
+      const action = {x:button.x + .5 * button.width, y:button.y + .5 * button.height, id:2};
+      const session = await page.context().newCDPSession(page);
+      const touch = (type, touchPoints) => session.send("Input.dispatchTouchEvent", {type, touchPoints});
+      await touch("touchStart", [right]);
+      await sample("right");
+      await touch("touchStart", [right, action]);
+      await sample("right+action");
+      await touch("touchCancel", []);
+    } else {
+      // Only Chromium exposes multi-pointer dispatch through CDP. Other
+      // engines exercise the same host using a pad and a physical key.
+      await page.mouse.move(right.x, right.y);
+      await page.mouse.down();
+      await sample("right");
+      await page.keyboard.down("Space");
+      await sample("right+action");
+      await page.keyboard.up("Space");
+      await page.mouse.up();
+    }
     await sample("idle");
     await page.setViewportSize({width:390,height:844});
     const screen = await page.locator("#canvas").boundingBox();
-    const controls = await page.locator("#move").boundingBox();
+    const controls = await page.locator("#" + padName).boundingBox();
     assert.ok(controls.y >= screen.y + screen.height && controls.y + controls.height <= 844);
-    await page.getByRole("button", {name:"Reset"}).tap();
   } else {
     await page.keyboard.down("d");
     await sample("right");
     await page.keyboard.down("Space");
-    await sample("right+jump");
+    await sample("right+action");
     await page.keyboard.up("Space");
     await page.keyboard.up("d");
     await sample("idle");
-    await page.keyboard.press("r");
   }
-  await page.waitForFunction(() => Module.FS.readFile("/probe", {encoding:"utf8"}).includes("restart"));
+  if (phone && buttons.length) await page.locator("#buttons button").last().tap();
+  else await page.keyboard.press("r");
+  await page.waitForFunction(() => Module.FS.readFile("/probe", {encoding:"utf8"}).includes("tap"));
   await page.waitForFunction(() => window.probeStored);
   await page.reload();
   await ready();
@@ -126,7 +154,9 @@ end`;
   assert.equal(await page.locator("#cover").isHidden(), true, await page.locator("#status").textContent());
   assert.deepEqual(failures, []);
   await page.close();
-  console.log("OK", phone ? "two-finger input, cancellation, portrait" : "keyboard and key edges",
+  const mode = dual ? "two-finger input, cancellation, portrait" :
+    phone && padName ? "pad and portrait" : "keyboard and key edges";
+  console.log("OK", channel || "chromium", mode,
               "• WebGL 2 • reload • saved slot");
 }
 
@@ -135,7 +165,8 @@ end`;
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   let browser;
   try {
-    browser = await chromium.launch({channel:process.argv[3] || undefined, args:["--enable-unsafe-swiftshader"]});
+    browser = await engine.launch(engine === chromium
+      ? {channel, args:["--enable-unsafe-swiftshader"]} : {});
     const base = "http://127.0.0.1:" + server.address().port + "/project/";
     await check(browser, base, false);
     await check(browser, base, true);

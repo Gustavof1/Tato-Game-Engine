@@ -87,13 +87,20 @@ Use `NODE_PATH` if the dependency lives outside this checkout.
 ```sh
 node tests/web_browser.cjs build-web/site chrome
 node tests/web_browser.cjs build-web/site msedge
+node tests/web_browser.cjs build-web/site firefox
+node tests/web_browser.cjs build-web/site webkit
 ```
 
+For Firefox and WebKit use the matching Playwright browser builds
+(`npx playwright install firefox webkit` in the test environment).
 The test serves the package at a subpath, loads it in two fresh browser
 contexts and places a Lua probe in browser memory. It checks WebGL 2,
-key edges, two independent touches, cancellation, rotation, automatic
-save persistence and restarting the original scene. Adapt the probe and
-selectors if you change the template's Move, Jump or Reset controls.
+key edges, pad controls, rotation, automatic save persistence and restarting
+the original scene. Chromium also checks two simultaneous touches and
+cancellation. Firefox and WebKit use a pad, keyboard and a reset tap.
+The probe reads each game's pad and button mappings from its packaged
+page. Blank games without touch bindings still get keyboard checks.
+Adapt selectors if you replace the entire browser shell.
 Pass an extracted release directory to check the upload itself.
 Touch emulation is useful for regressions. Check physical devices for
 frame time, audio, thermal limits, Safari support and readability.

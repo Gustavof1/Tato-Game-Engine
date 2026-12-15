@@ -40,8 +40,11 @@ python -m http.server 8000 --bind 127.0.0.1 --directory website
 ```
 
 The optional browser checks need the Node.js `playwright` package and
-Chrome, or Edge with `TATO_BROWSER=msedge`. Set `NODE_PATH` to your test
-dependency folder if needed. The test starts its own local server under
+Chrome, or Edge with `TATO_BROWSER=msedge`. For the matching Playwright
+builds use `TATO_BROWSER=firefox` or `TATO_BROWSER=webkit` after
+`npx playwright install firefox webkit` in the test environment.
+Set `NODE_PATH` to your test dependency folder if needed.
+The test starts its own local server under
 the Pages path and checks both languages on desktop and mobile layouts.
 
 ```sh

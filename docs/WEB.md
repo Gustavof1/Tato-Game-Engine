@@ -96,6 +96,8 @@ corners clear. Move, resize and restyle controls in [host.css](../web/host.css).
 Test legibility, simultaneous input, switching apps, rotation, audio and
 frame time on actual target devices. Browser support depends on available
 memory, graphics hardware and the game's own requirements.
+The engine can run silently without a Web Audio backend. Retain visual
+feedback for important cues.
 
 ## Share a build
 

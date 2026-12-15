@@ -5,6 +5,9 @@
   const pt = document.documentElement.lang === 'pt-BR';
   const menu = one('.menu');
   const nav = one('#navigation');
+  // Explicit tab stops keep the expanded menu navigable in WebKit when
+  // the browser's default Tab order would skip ordinary links.
+  nav.querySelectorAll('a').forEach(link => { link.tabIndex = 0; });
   const showMenu = open => {
     menu.setAttribute('aria-expanded', String(open));
     nav.classList.toggle('open', open);

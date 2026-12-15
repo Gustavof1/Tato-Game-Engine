@@ -138,7 +138,7 @@ executable, excluding Markdown and `*.schema.json` in those directories.
 Keep the whole shader set, including disabled effects. The renderer links
 all programs when loading a scene. Include any external glTF buffers and
 textures under `assets/` with the same relative paths and letter case.
-The install also includes `THIRD_PARTY.md` and `notices/`.
+The install also includes `LICENSE`, `THIRD_PARTY.md` and `notices/`.
 
 Distribute the entire staging folder. Content is copied in editable form, including
 Lua. Keep secrets out of the tree. Retain executable permissions on Linux, for

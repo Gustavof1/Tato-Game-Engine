@@ -14,7 +14,9 @@
     <section id="cover">
       <h1>@@TITLE@@</h1>
       <p id="status" role="status">Loading the game…</p>
-      <button id="start" disabled>Start game</button>
+      <!-- Firefox can restore the previous enabled state on reload while
+           Wasm and saves are still loading. Only the runtime may enable it. -->
+      <button id="start" autocomplete="off" disabled>Start game</button>
       <small id="save-note"></small>
       <noscript>Enable JavaScript to start this game.</noscript>
     </section>
