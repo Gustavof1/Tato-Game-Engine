@@ -170,15 +170,20 @@
   const visual = one('#visual'), images = one('#images');
   one('#remix').addEventListener('click', () => {
     // Transferring the demo shouldn't silently replace a player's own pitch.
+    const fly = one('#first-look').dataset.game === 'sunwake';
+    const game = fly ? 'Sunwake' : 'Skyspool';
     if ((idea.value.trim() || style.value.trim()) &&
-        !confirm(pt ? 'Trocar seu rascunho por uma ideia inspirada em Skyspool?' : 'Replace your draft with a Skyspool idea?')) return;
+        !confirm(pt ? 'Trocar seu rascunho por uma ideia inspirada em '+game+'?' : 'Replace your draft with a '+game+' idea?')) return;
     const look = one('#cut').dataset.skin;
     const label = one('[data-cut="'+look+'"] .look-name').textContent;
-    const download = one('a[download][href$="Skyspool.zip"]').href;
-    idea.value = (pt ?
+    const download = one('#download-game').href;
+    idea.value = (fly ? (pt ?
+      'Quero criar uma versão de Sunwake. Vamos desenhar uma nova rota aérea com arcos, manobras e um cenário original. Mantenha as trocas de estilo em tempo real. Arquivos do jogo ' :
+      'Let’s remix Sunwake. Design a new 3D flight course with aerial tricks, gates and an original landscape. Keep the live graphics switching. Game files ') : pt ?
       'Quero criar uma nova versão de Skyspool. Vamos trocar a raposa e criar um desafio diferente para cada ilha. Mantenha um só botão e a troca de visuais no ar. Arquivos do jogo ' :
       'Let’s remix Skyspool. Help me choose a new hero and a different challenge for each island. Keep one-button jumps and midair style changes. Game files ') + download;
-    style.value = label + (pt ? ' em Skyspool. Preserve o contraste entre o personagem e as ilhas.' :
+    style.value = label + (fly ? (pt ? ' em Sunwake. Destaque o avião e os arcos no horizonte.' :
+      ' in Sunwake. Keep the plane and gates readable against the sky.') : pt ? ' em Skyspool. Preserve o contraste entre o personagem e as ilhas.' :
       ' in Skyspool. Keep the strong contrast between the hero and the islands.');
     visual.value = look === 'blocks' ? 'blocks' : 'graphics';
     images.value = 'generate';

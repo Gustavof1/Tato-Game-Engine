@@ -33,9 +33,12 @@ PAGES = {"index.html": "", "guide/index.html": "guide/",
 FILES = {
     *PAGES, "404.html", "README.md", ".nojekyll", "sitemap.xml",
     "assets/site.css", "assets/site.js", "assets/arcade.css", "assets/arcade.js", "assets/workbench.js",
+    "assets/sounds.js",
     *(f"skyspool/{name}" for name in ("player.html", "host.js", "portable.js", "portable.wasm",
                                       "credits.txt", "Skyspool.zip", "files.json")),
+    *(f"sunwake/{name}" for name in ("credits.txt", "Sunwake.zip", "files.json")),
     *(f"assets/img/leap-{mode}.{ext}" for mode in ("moon", "sunset", "blocks") for ext in ("mp4", "webp")),
+    *(f"assets/img/flight-{mode}.{ext}" for mode in ("pro", "low", "blocks") for ext in ("mp4", "webp")),
     *(f"assets/fonts/{family}{extension}" for family in ("jersey-10", "dm-sans", "lilita-one")
       for extension in (".woff2", "-OFL.txt")),
     *(f"assets/img/{name}.svg" for name in
@@ -88,6 +91,8 @@ class Page(HTMLParser):
                     self.references.append(("srcset", src.split()[0]))
         if "data-preview" in data:
             self.references.append(("preview", data["data-preview"]))
+        if "data-player" in data:
+            self.references.append(("player", data["data-player"]))
         if tag == "video":
             check(data.get("poster"), f"{self.name} needs a poster for reduced motion")
             self.references.append(("poster", data["poster"]))
@@ -113,8 +118,10 @@ def verify():
     docs = {URL + path: Page(name) for name, path in PAGES.items()}
     for path in ("", "pt-br/"):
         home = docs[URL + path]
-        check({"styles", "prototype", "choose", "maker", "play", "cut", "remix", "workbench"} <= home.ids,
-              f"Missing demo, gallery or prompt in {home.name}")
+        check({"styles", "prototype", "choose", "maker", "play", "cut", "remix", "workbench",
+               "sunwake", "skyspool"} <= home.ids, f"Missing game selector, gallery or prompt in {home.name}")
+        check([Path(url).name for tag, url in home.references if tag == "player"] == ["player.html"],
+              f"Expected the shared Tato player in {home.name}")
         captures = [url for kind, url in home.references if kind == "preview"]
         check(sorted(Path(url).name for url in captures) == sorted(f"kit-{kit}.webp" for kit in KITS),
               f"Check the starter images in {home.name}")

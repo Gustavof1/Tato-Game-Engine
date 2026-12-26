@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Make Games with AI | Tato Game Engine</title>
-  <meta name="description" content="Make 2D and 3D games with AI. Play Skyspool, switch styles mid-jump and create your own game for Windows, Linux and mobile browsers.">
+  <meta name="description" content="Make 2D and 3D games with AI. Play Sunwake and Skyspool, switch styles live and create your own game for Windows, Linux and mobile browsers.">
   <link rel="canonical" href="https://gustavof1.github.io/Tato-Game-Engine/">
   <link rel="alternate" hreflang="en" href="https://gustavof1.github.io/Tato-Game-Engine/">
   <link rel="alternate" hreflang="pt-BR" href="https://gustavof1.github.io/Tato-Game-Engine/pt-br/">
@@ -26,7 +26,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Make games with AI · Tato Game Engine">
-  <meta property="og:description" content="Make 2D and 3D games with AI. Play Skyspool, switch styles mid-jump and create your own game for Windows, Linux and mobile browsers.">
+  <meta property="og:description" content="Make 2D and 3D games with AI. Play Sunwake and Skyspool, switch styles live and create your own game for Windows, Linux and mobile browsers.">
   <meta property="og:url" content="https://gustavof1.github.io/Tato-Game-Engine/">
   <script type="application/ld+json">
   {
@@ -53,7 +53,7 @@
         ],
         "runtimePlatform": "WebAssembly and WebGL 2",
         "url": "https://gustavof1.github.io/Tato-Game-Engine/",
-        "description": "Make 2D and 3D games with AI. Play Skyspool, switch styles mid-jump and create your own game for Windows, Linux and mobile browsers.",
+        "description": "Make 2D and 3D games with AI. Play Sunwake and Skyspool, switch styles live and create your own game for Windows, Linux and mobile browsers.",
         "image": "https://gustavof1.github.io/Tato-Game-Engine/assets/img/social.png",
         "codeRepository": "https://github.com/Gustavof1/Tato-Game-Engine",
         "license": "https://github.com/Gustavof1/Tato-Game-Engine/blob/main/LICENSE",
@@ -80,9 +80,10 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="assets/arcade.css">
-  <script defer src="assets/site.js"></script>
-  <script defer src="assets/arcade.js"></script>
+  <link rel="stylesheet" href="assets/arcade.css?v=2">
+  <script defer src="assets/site.js?v=2"></script>
+  <script defer src="assets/sounds.js"></script>
+  <script defer src="assets/arcade.js?v=2"></script>
   <script defer src="assets/workbench.js"></script>
 </head>
 <body>
@@ -122,55 +123,89 @@
           <p>Describe a world to your AI. Shape the art, tune the controls and play your 2D or 3D game on Windows, Linux or the web.</p>
           <div class="actions">
             <a href="#start" class="btn gold">Start creating <svg class="arrow" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 8h11L8 4l2-2 7 7-7 7-2-2 4-4H1z" fill="currentColor"/></svg></a>
-            <a class="btn light launch" href="#first-look"><span aria-hidden="true">▶</span> Play Skyspool</a>
+            <a class="btn light launch" href="#first-look"><span aria-hidden="true">▶</span> Play demos</a>
           </div>
         </div>
       </div>
     </section>
-    <section id="first-look" aria-labelledby="leap-title">
+    <section id="first-look" data-game="sunwake" aria-labelledby="leap-title">
       <div class="sky-dust" aria-hidden="true"></div>
-      <div class="wrap leap-grid">
-        <div class="game-pitch">
-          <div class="take"><i></i>Playable demo · Made in Tato</div>
-          <h2 id="leap-title"><svg aria-hidden="true" viewBox="0 0 328 100">
+      <div class="wrap">
+        <div class="arcade-heading">
+          <div class="take"><i></i> Playable demos · Made in Tato</div>
+          <div class="games" role="group" aria-label="Choose a game">
+            <button id="sunwake" data-game="sunwake" aria-pressed="true" type="button"><img src="assets/img/flight-pro.webp" width="100" height="56" alt=""><span>Sunwake</span><b>3D</b></button>
+            <button id="skyspool" data-game="skyspool" aria-pressed="false" type="button"><img src="assets/img/leap-moon.webp?v=2" width="100" height="56" alt=""><span>Skyspool</span><b>2D</b></button>
+          </div>
+        </div>
+        <div class="leap-grid">
+          <div class="game-pitch">
+            <h2 id="leap-title">
+              <span class="flight-only"><svg aria-hidden="true" viewBox="0 0 360 104">
+                <defs><linearGradient id="rise" x2="0" y2="1"><stop stop-color="#fff28c"/><stop offset="1" stop-color="#ff6628"/></linearGradient></defs>
+                <path d="M126 62a54 54 0 0 1 108 0" fill="url(#rise)"/>
+                <g fill="#ffce39"><path d="M14 18L120 29L115 38L33 33ZM44 42L113 45L112 56L60 54ZM346 18L240 29L245 38L327 33ZM316 42L247 45L248 56L300 54Z"/></g>
+                <path d="M170 42L177 19Q180 9 183 19L190 42L236 55L233 61L189 56L185 73L197 81L197 85L180 83L163 85L163 81L175 73L171 56L127 61L124 55Z" fill="#09243e"/>
+              </svg>Sunwake</span>
+              <span class="fox-only"><svg aria-hidden="true" viewBox="0 0 328 100">
             <path fill="#ff6035" d="M5 88Q70 17 263 33Q94 29 8 94Z"/>
             <path fill="#ffc845" d="M40 58Q143 1 285 22Q133 10 40 58Z"/>
             <path fill="#fff5be" d="M133 18Q205 0 277 18Q210 5 133 18Z"/>
             <path fill="#ffb337" d="M276 1L284 19L307 24L285 33L275 57L268 34L246 27L268 19Z"/>
             <path fill="#fff5bf" d="M276 2L279 23L299 24L278 28L275 51L273 28L250 27L273 24Z"/>
             <path fill="#f8ffdd" d="M312 41L315 50L324 53L315 56L312 65L309 56L300 53L309 50ZM98 3L100 10L107 12L100 14L98 21L96 14L89 12L96 10Z"/>
-          </svg>Skyspool</h2>
-          <p>One fox. One button. Catch the star and stick the landing. Switch the entire world mid-jump without losing your streak.</p>
-          <button class="text-link" type="button" id="remix">Make your own version <span aria-hidden="true">↘</span></button>
-        </div>
-        <figure id="cut" data-mode="reel" data-skin="moon" data-player="skyspool/player.html" aria-label="Skyspool">
-          <div class="leap-film">
-            <video data-look="blocks" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="assets/img/leap-blocks.webp" src="assets/img/leap-blocks.mp4" aria-label="Blocks" hidden></video>
-            <video data-look="sunset" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="assets/img/leap-sunset.webp" src="assets/img/leap-sunset.mp4" aria-label="Sunset" hidden></video>
-            <video data-look="moon" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="assets/img/leap-moon.webp" src="assets/img/leap-moon.mp4" aria-label="Moonlight"></video>
-            <div id="mount"></div>
-            <div class="hud">
-              <span id="score" hidden>★ 0</span>
-              <button id="motion" type="button" aria-label="Play clip">▶</button>
-              <button id="expand" type="button" aria-label="Full screen"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 10V3h7m4 0h7v7m0 4v7h-7m-4 0H3v-7"/></svg></button>
-            </div>
-            <button id="play" type="button">
-              <span id="notice" role="status" hidden></span>
-              <span id="action"><b aria-hidden="true">▶</b><span>Play Skyspool</span></span>
-            </button>
+          </svg>Skyspool</span>
+            </h2>
+            <p class="flight-only">Thread 18 gates over a tropical coast. Roll through a ring for bonus points, then switch from simple blocks to a fully textured world in midair.</p>
+            <p class="fox-only">Race across 13 floating islands. Follow the trail of stars and save your second jump for the wide gaps. Can you collect all 48?</p>
+            <button class="text-link" type="button" id="remix">Make your own version <span aria-hidden="true">↘</span></button>
           </div>
-          <figcaption>
-            <div class="takes" role="group" aria-label="Change the art at any time">
-              <button data-cut="blocks" type="button" aria-pressed="false" aria-keyshortcuts="1"><i></i><span class="look-name">Blocks</span><kbd>1</kbd></button>
-              <button data-cut="sunset" type="button" aria-pressed="false" aria-keyshortcuts="2"><i></i><span class="look-name">Sunset</span><kbd>2</kbd></button>
-              <button data-cut="moon" type="button" aria-pressed="true" aria-keyshortcuts="3"><i></i><span class="look-name">Moonlight</span><kbd>3</kbd></button>
+          <figure id="cut" data-mode="reel" data-skin="pro" data-player="skyspool/player.html" aria-label="Sunwake">
+            <div class="leap-film">
+            <video data-reel="flight" data-look="blocks" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="assets/img/flight-blocks.webp" src="assets/img/flight-blocks.mp4" aria-label="Blocks" hidden></video>
+            <video data-reel="flight" data-look="low" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="assets/img/flight-low.webp" src="assets/img/flight-low.mp4" aria-label="Low poly" hidden></video>
+            <video data-reel="flight" data-look="pro" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="assets/img/flight-pro.webp" src="assets/img/flight-pro.mp4" aria-label="Textured"></video>
+            <video data-reel="leap" data-look="blocks" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="assets/img/leap-blocks.webp?v=2" src="assets/img/leap-blocks.mp4?v=2" aria-label="Blocks" hidden></video>
+            <video data-reel="leap" data-look="sunset" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="assets/img/leap-sunset.webp?v=2" src="assets/img/leap-sunset.mp4?v=2" aria-label="Sunset" hidden></video>
+            <video data-reel="leap" data-look="moon" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="assets/img/leap-moon.webp?v=2" src="assets/img/leap-moon.mp4?v=2" aria-label="Moonlight" hidden></video>
+              <div id="mount"></div>
+              <div id="readout" hidden>
+                <span id="score"></span><span id="count"></span>
+                <div id="distance"><i></i></div>
+              </div>
+              <div class="hud">
+                <button id="audio" type="button" hidden aria-pressed="false" aria-label="Sound effects">
+                  <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path class="mute" d="M16 9L22 15M22 9L16 15"/><path class="audible" d="M16 8Q20 12 16 16M19 4Q26 12 19 20"/></svg>
+                </button>
+                <button id="motion" type="button" aria-label="Play clip">▶</button>
+                <button id="expand" type="button" aria-label="Full screen"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 10V3h7m4 0h7v7m0 4v7h-7m-4 0H3v-7"/></svg></button>
+              </div>
+              <button id="play" type="button" aria-keyshortcuts="Space">
+                <span id="notice" role="status" hidden></span>
+                <span id="result" hidden></span>
+                <span id="action"><b aria-hidden="true">▶</b><span>Play Sunwake</span></span>
+              </button>
+              <span id="bonus" hidden></span>
+              <div id="rudder" hidden>
+                <button type="button" data-steer="A" aria-label="Steer left">←</button>
+                <button type="button" id="roll">Roll ⟳</button>
+                <button type="button" data-steer="D" aria-label="Steer right">→</button>
+              </div>
             </div>
-            <button id="leave" type="button" hidden>Exit ↗</button>
-          </figcaption>
-        </figure>
-        <div class="demo-notes">
-          <span>Tap or press Space to run. Jump when the marker hits gold.</span>
-          <div><a download href="skyspool/Skyspool.zip">Game files ↓</a><a href="skyspool/credits.txt">Credits</a></div>
+            <figcaption>
+              <div class="takes" role="group" aria-label="Change the art at any time">
+                <button data-cut="blocks" data-fox="Blocks" data-flight="Blocks" type="button" aria-pressed="false" aria-keyshortcuts="1"><i></i><span class="look-name">Blocks</span><kbd>1</kbd></button>
+                <button data-cut="low" data-fox="Sunset" data-flight="Low poly" type="button" aria-pressed="false" aria-keyshortcuts="2"><i></i><span class="look-name">Low poly</span><kbd>2</kbd></button>
+                <button data-cut="pro" data-fox="Moonlight" data-flight="Textured" type="button" aria-pressed="true" aria-keyshortcuts="3"><i></i><span class="look-name">Textured</span><kbd>3</kbd></button>
+              </div>
+              <button id="leave" type="button" hidden>Exit ↗</button>
+            </figcaption>
+          </figure>
+          <div class="demo-notes">
+            <span class="flight-only">Steer with ← → or hold the sides. Press Space or tap Roll.</span>
+            <span class="fox-only">Tap or press Space to jump. Tap again in the air to go higher.</span>
+            <div><a id="download-game" download href="sunwake/Sunwake.zip">Game files ↓</a><a id="demo-credits" href="sunwake/credits.txt">Credits</a></div>
+          </div>
         </div>
       </div>
     </section>

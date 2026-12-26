@@ -19,12 +19,12 @@ Run `python tools/tato.py status` with Python 3.10+ in a trusted checkout.
   Respect decisions made directly in chat. Do not start another copy.
 - **Only a saved review.** Use `new ../MyGame --blank` from the template,
   then `design resume "saved-review.html"` inside the new game.
-- **A demo remix.** When the player links the site's Skyspool download,
-  keep their choice of first build and art direction. In the review
-  separate what they want to keep from what they want to change.
-  After approval, read `SKYSPOOL.md` in the download and merge its game
-  files into the fresh game only. Preserve the design folder. Run the
-  original replays, then update them as the player changes the rules.
+- **A demo remix.** For Sunwake or Skyspool, keep the player's choice of
+  first build and art direction. In the review separate what they want
+  to keep from what they want to change. After approval, follow `SUNWAKE.md`
+  or `SKYSPOOL.md` in the selected download. Merge that demo's files into
+  the fresh game only. Preserve the design folder. Run the original
+  replays, then update them as the player changes the rules.
 
 See [local setup](docs/WORKFLOW.md#start-locally) for export details.
 

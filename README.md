@@ -9,10 +9,14 @@ Linux and the web**, including compatible **mobile browsers**.
 
 [Explore game styles](https://gustavof1.github.io/Tato-Game-Engine/#styles) · [Create a prompt](https://gustavof1.github.io/Tato-Game-Engine/#start) · [First-game guide](https://gustavof1.github.io/Tato-Game-Engine/guide/) · [Português](https://gustavof1.github.io/Tato-Game-Engine/pt-br/)
 
-**[Play Skyspool in your browser](https://gustavof1.github.io/Tato-Game-Engine/#first-look)**
-and switch worlds in the middle of a jump. Press Space or tap to run, then
-jump in the gold zone. Use 1, 2 or 3 to change the look. Choose **Make your
-own version** to turn the demo into a prompt for your assistant.
+### Play two games built with Tato
+
+- **[Sunwake · 3D](https://gustavof1.github.io/Tato-Game-Engine/#sunwake)** — Fly through 18 gates over a tropical coast. Steer with the arrow keys or hold either side of the screen. Press Space or tap Roll as you cross a gate for extra points.
+- **[Skyspool · 2D](https://gustavof1.github.io/Tato-Game-Engine/#skyspool)** — Collect 48 stars across 12 gaps. Tap or press Space to run, jump at the cue and jump again in midair to reach distant islands.
+
+Try **1**, **2** and **3** or tap the style buttons during a flight or jump.
+Your run continues as the artwork changes. Choose **Make your own version**
+for a prompt that gives your assistant the game files and your idea.
 
 ## Start with your idea
 
@@ -40,7 +44,7 @@ assistant can help with the design. If it can't reach GitHub, give it the
 2. **Choose what to play first.** A block test uses plain shapes to try
    movement and collisions without finished art. Prefer graphics right
    away? Skip the block preview and ask for one scene with the art and
-   animation you chose. [Watch the same jump three ways](https://gustavof1.github.io/Tato-Game-Engine/#first-look).
+   animation you chose. [Try the same jump three ways](https://gustavof1.github.io/Tato-Game-Engine/#skyspool).
 3. **Play and refine.** Open `Play.html` in a desktop browser. Tell the
    assistant what feels right and what to change. Share a desktop build or
    a web link when you’re ready. [How the offline preview works](docs/PREVIEW.md).

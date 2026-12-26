@@ -1,157 +1,237 @@
 [
   [
-    "assets/blocks/dust.png",
-    2199,
-    129
+    "assets/blocks/gate.png",
+    2327,
+    1140
   ],
   [
     "assets/blocks/island.png",
-    2382,
-    697
+    3521,
+    1121
+  ],
+  [
+    "assets/blocks/mark1.png",
+    4695,
+    263
+  ],
+  [
+    "assets/blocks/mark2.png",
+    5011,
+    301
   ],
   [
     "assets/blocks/runner.png",
-    3133,
+    5366,
     1774
   ],
   [
     "assets/blocks/sky.png",
-    4958,
+    7191,
     1009
   ],
   [
     "assets/blocks/star.png",
-    6019,
-    212
-  ],
-  [
-    "assets/blocks/trees0.png",
-    6285,
-    1022
-  ],
-  [
-    "assets/blocks/trees1.png",
-    7361,
-    1022
+    8252,
+    222
   ],
   [
     "assets/credits.json",
-    8432,
-    1030
+    8523,
+    1586
   ],
   [
     "assets/localization/localization.json",
-    9529,
+    10176,
     170
   ],
   [
     "assets/localization/pt-BR.json",
-    9759,
+    10406,
     16
   ],
   [
+    "assets/moon/air.png",
+    10471,
+    29463
+  ],
+  [
     "assets/moon/dust.png",
-    9825,
-    1245
+    39984,
+    2919
+  ],
+  [
+    "assets/moon/gate.png",
+    42953,
+    21056
+  ],
+  [
+    "assets/moon/halo.png",
+    64059,
+    5233
   ],
   [
     "assets/moon/island.png",
-    11122,
-    34472
+    69344,
+    41967
+  ],
+  [
+    "assets/moon/kite.png",
+    111361,
+    8303
+  ],
+  [
+    "assets/moon/mark1.png",
+    119715,
+    3425
+  ],
+  [
+    "assets/moon/mark2.png",
+    123191,
+    3380
+  ],
+  [
+    "assets/moon/pulse.png",
+    126622,
+    6533
   ],
   [
     "assets/moon/runner.png",
-    45646,
+    133207,
     23149
   ],
   [
     "assets/moon/sky.png",
-    68844,
+    156405,
     30796
   ],
   [
     "assets/moon/star.png",
-    99690,
-    5991
+    187251,
+    4868
   ],
   [
     "assets/moon/trees0.png",
-    105733,
+    192171,
     22458
   ],
   [
     "assets/moon/trees1.png",
-    128243,
+    214681,
     20708
   ],
   [
+    "assets/moon/wings.png",
+    235440,
+    6545
+  ],
+  [
     "assets/scene.json",
-    148998,
-    45614
+    242032,
+    65147
   ],
   [
     "assets/scripts/main.lua",
-    194665,
-    5504
+    307232,
+    12679
+  ],
+  [
+    "assets/sunset/air.png",
+    319962,
+    30674
   ],
   [
     "assets/sunset/dust.png",
-    200221,
-    1254
+    350688,
+    2919
+  ],
+  [
+    "assets/sunset/gate.png",
+    353659,
+    20930
+  ],
+  [
+    "assets/sunset/halo.png",
+    374641,
+    4906
   ],
   [
     "assets/sunset/island.png",
-    201529,
-    34735
+    379601,
+    42050
+  ],
+  [
+    "assets/sunset/kite.png",
+    421703,
+    8378
+  ],
+  [
+    "assets/sunset/mark1.png",
+    430134,
+    3392
+  ],
+  [
+    "assets/sunset/mark2.png",
+    433579,
+    3372
+  ],
+  [
+    "assets/sunset/pulse.png",
+    437004,
+    6510
   ],
   [
     "assets/sunset/runner.png",
-    236318,
+    443568,
     23149
   ],
   [
     "assets/sunset/sky.png",
-    259518,
+    466768,
     28351
   ],
   [
     "assets/sunset/star.png",
-    287921,
-    5991
+    495171,
+    4868
   ],
   [
     "assets/sunset/trees0.png",
-    293966,
+    500093,
     22312
   ],
   [
     "assets/sunset/trees1.png",
-    316332,
+    522459,
     20782
   ],
   [
+    "assets/sunset/wings.png",
+    543294,
+    6589
+  ],
+  [
     "shaders/resolve.frag",
-    387586,
+    600911,
     2699
   ],
   [
     "shaders/screen.vert",
-    390334,
+    603659,
     379
   ],
   [
     "shaders/sky.frag",
-    390759,
+    604084,
     1356
   ],
   [
     "shaders/surface.frag",
-    392165,
+    605490,
     3664
   ],
   [
     "shaders/surface.vert",
-    395879,
+    609204,
     1867
   ]
 ]

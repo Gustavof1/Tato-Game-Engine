@@ -16,9 +16,10 @@ through [archive rules](../.gitattributes).
   deployments under `/Tato-Game-Engine/`.
 - The six gallery illustrations show **possible art directions**. Pair
   each with a current, unmodified frame from its [starter](KITS.md).
-- For the first-build comparison, capture the same replay in each look.
-  Keep all three clips silent, 960 × 540, four seconds at 30 fps, with
-  identical timing and framing. Export WebP posters from the same frame.
+- For each playable game, capture the same replay in all three looks.
+  Use silent 960 × 540 clips at 30 fps with identical timing and framing
+  across looks. Sunwake uses 162 frames (5.4 s) and Skyspool uses 150
+  frames (5 s). Export WebP posters from the same frame in each set.
   Switch looks while paused and playing. Test the stills with reduced
   motion enabled. Keep the source game outside the engine checkout.
   Keep real player designs and game content out of these files. See
@@ -34,22 +35,25 @@ through [archive rules](../.gitattributes).
   sitemap through [Search Console](https://search.google.com/search-console).
   Indexing and ranking are up to each search engine.
 
-## Update Skyspool
+## Update Sunwake or Skyspool
 
-This public sample lives outside the engine starter. The hero and demo
-load the WebAssembly engine only when someone requests a game. Use a
-local HTTP server for the frame, game ZIP and WebAssembly downloads.
+Both games stay outside the engine starter. The page loads one game at
+a time on demand. They share the WebAssembly runtime and player under
+`website/skyspool/`. Use a local HTTP server for the frame and downloads.
 
-1. Extract [the public game files](../website/skyspool/Skyspool.zip)
-   separately and follow `SKYSPOOL.md` in the archive. Work in that new
-   game. Run `python tools/tato.py preview --test` there.
-2. In the engine checkout run `python tools/showcase.py "../MySkyspool"`.
+1. Extract [Sunwake](../website/sunwake/Sunwake.zip) or
+   [Skyspool](../website/skyspool/Skyspool.zip) separately. Follow
+   `SUNWAKE.md` or `SKYSPOOL.md` in the archive. Work in the new game
+   and run `python tools/tato.py preview --test` there.
+2. In the engine checkout run `python tools/showcase.py "../MySkyspool" "../MySunwake"`.
+   To update one game, pass only its project directory.
    The [exporter](../tools/showcase.py) includes only approved game files,
    replays, notices and the engine runtime. Review changes to those lists.
    Publish the ZIP, byte offsets, notices and runtime together.
 3. Run `node tests/skyspool_browser.cjs` with Playwright and a WebGL 2
-   browser. It tests changing looks in midair, retry, scoring, pause,
-   touch input, the prompt handoff and the animated tool illustrations.
+   browser. Test `#sunwake` and `#skyspool`. Check steering, rolls, jumps,
+   changing looks in midair, retry, scoring, pause, audio, touch input,
+   the prompt handoff and the animated tool illustrations.
    Repeat with `--live` after deployment.
 
 ## Test locally

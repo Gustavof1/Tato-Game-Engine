@@ -14,8 +14,7 @@ async function play(browser, base, touch) {
   page.on('request', request=>requests.push(request.url()));
   page.on('response', response=>{if(response.status()>=400) errors.push(response.url());});
   page.setDefaultTimeout(12000);
-  // Locator backoff can consume almost the entire 35-tick jump window.
-  // Read the ordinary rendered UI on animation frames and tap its center.
+  // Poll every paint to catch brief jump cues. Read the ordinary rendered UI on animation frames and tap its center.
   const wait = selector => page.waitForFunction(s=>document.querySelector('#cut').matches(s),selector);
   const tap = selector => touch ? page.tap(selector) : page.click(selector);
   const contact = async selector => {
@@ -26,47 +25,38 @@ async function play(browser, base, touch) {
   const change = (look,key) => touch ? contact('[data-cut='+look+']') : page.keyboard.press(key);
   try {
     await page.goto(base + (touch ? 'pt-br/' : ''));
-    assert.ok(requests.every(s=>!s.includes('/skyspool/')), 'the game should be lazy');
-    if(touch){
-      await tap('[data-cut=sunset]');
-      await tap('#play');
-    } else await tap('.launch');
-    await wait('[data-phase=ready][data-rendered=' + (touch?'sunset':'moon') + ']');
-    await page.locator('#cut').scrollIntoViewIfNeeded();
-    assert.ok(await page.locator('#cut').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+    assert.ok(requests.every(s=>!s.includes('/skyspool/') && !s.includes('/sunwake/')), 'game must be lazy');
+    await tap('.launch');
+    await wait('[data-phase=ready][data-rendered=pro]');
+    await tap('[data-cut=pro]');
+    if (!touch) assert.equal(await page.evaluate(()=>document.activeElement.id),'play');
     assert.equal(await page.locator('#cut iframe').count(),1);
     assert.equal(await page.locator('#cut video:visible').count(),0);
-    assert.equal(await page.locator('#score').innerText(),'★ 0');
-    const game = page.frameLocator('#cut iframe');
-    await game.locator('canvas').waitFor();
-    // A late jump breaks the streak. Pausing in the air should preserve
-    // the current pose while the player compares the timing.
-    for (let turn=1;turn<=2;turn++) {
-      await space();
-      await wait('[data-safe=true]');
-      await space();
-      await wait('[data-jump=airborne]');
-      if(turn===1){
-        await change('blocks','1');
-        await wait('[data-jump=airborne][data-rendered=blocks]');
-        await change('sunset','2');
-        await wait('[data-jump=airborne][data-rendered=sunset]');
-        await change('moon','3');
-        await wait('[data-jump=airborne][data-rendered=moon]');
-      } else {
-        await tap('#motion');
-        await page.locator('#motion[aria-label*="'+(touch?'Retomar':'Resume')+'"]').waitFor();
-        await page.waitForTimeout(1600);
-        assert.equal(await page.getAttribute('#cut','data-jump'),'airborne');
-        await tap('#motion');
-      }
-      await wait('[data-phase=won]');
-      assert.equal(await page.locator('#score').innerText(),'★ '+turn);
-    }
+    assert.ok(await page.locator('#cut').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+    await tap('#audio');
+    assert.equal(await page.getAttribute('#audio','aria-pressed'),'false');
     await space();
-    await wait('[data-phase=late]');
-    assert.equal(await page.locator('#score').innerText(),'★ 0');
-    if(!touch){
+    await wait('[data-phase=running]');
+    await change('blocks','1');
+    await wait('[data-rendered=blocks]');
+    await change('low','2');
+    await wait('[data-rendered=low]');
+    await change('pro','3');
+    await wait('[data-rendered=pro]');
+    await page.waitForFunction(()=>document.querySelector('#count').innerText.includes('1 / 18'));
+    assert.ok(Number(await page.innerText('#score')) >= 150);
+    if(touch) await contact('#roll');
+    else await page.keyboard.press('Space');
+    await page.waitForSelector('#roll[aria-disabled=true]');
+    await tap('#motion');
+    await wait('[data-paused=true]');
+    await change('low','2');
+    await tap('#motion');
+    await wait('[data-rendered=low][data-paused=false]');
+    if(!touch) {
+      await page.keyboard.down('ArrowLeft');
+      await page.waitForSelector('[data-steer=A].held');
+      await page.keyboard.up('ArrowLeft');
       await page.keyboard.press('r');
       await wait('[data-phase=ready]');
       if(await page.isVisible('#expand')){
@@ -76,9 +66,35 @@ async function play(browser, base, touch) {
         await page.waitForFunction(()=>!document.fullscreenElement);
       }
     }
-    await tap('#leave');
+    await tap('#remix');
+    assert.match(await page.inputValue('#pitch'),/Sunwake\.zip/);
+    assert.equal(await page.inputValue('#visual'),'graphics');
+    await page.fill('#pitch','');
+    await page.fill('#style','');
+    await tap('#skyspool');
     assert.equal(await page.locator('#cut iframe').count(),0);
     assert.equal(await page.locator('#cut video:visible').count(),1);
+    await tap('[data-cut=sunset]');
+    await tap('#play');
+    await wait('[data-phase=ready][data-rendered=sunset]');
+    assert.equal(await page.getAttribute('#audio','aria-pressed'),'false');
+    await tap('#audio');
+    await space();
+    await wait('[data-safe=true]');
+    await space();
+    await wait('[data-jump=airborne]');
+    await change('blocks','1');
+    await wait('[data-rendered=blocks]');
+    await change('moon','3');
+    await wait('[data-rendered=moon]');
+    await wait('[data-jump=grounded][data-phase=running]');
+    assert.ok(Number(await page.innerText('#score'))>0);
+    await wait('[data-phase=lost]');
+    assert.ok(await page.isVisible('#result'));
+    await space();
+    await wait('[data-phase=running]');
+    assert.equal(Number(await page.innerText('#score')),0);
+    await tap('#leave');
     await tap('[data-cut=blocks]');
     await tap('#remix');
     assert.equal(await page.inputValue('#visual'),'blocks');
@@ -101,7 +117,7 @@ async function play(browser, base, touch) {
     await button.click();
     assert.equal(await button.innerText(),touch?'Ⅱ':'▶');
     assert.deepEqual(errors,[]);
-    console.log('Passed two wins, three looks in one jump, pause, loss, reset, return to clips, remix and tools',touch?'PT touch':'EN keyboard');
+    console.log('Passed both games, six live looks, roll, pause, scoring, retry, sound switch, remixes and tools',touch?'PT touch':'EN keyboard');
   } catch(error) {
     console.error(await page.locator('#cut').evaluate(el=>[el.dataset,el.innerText]), errors);
     throw error;

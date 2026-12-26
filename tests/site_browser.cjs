@@ -65,10 +65,13 @@ async function check(browser, base, pt=false) {
   assert.equal(await page.locator('#cut iframe').count(), 0);
   const cards = page.locator('.scene-card');
   assert.equal(await page.locator('#toolkit details').count(), 6);
-  for (const key of ['sunset','blocks','moon']) {
-    await page.locator('[data-cut="'+key+'"]').click();
-    assert.equal(await page.locator('[data-look="'+key+'"]').isVisible(), true);
-    assert.equal(await page.locator('#cut video:visible').count(), 1);
+  for (const [game,keys] of [['sunwake',['low','blocks','pro']],['skyspool',['sunset','blocks','moon']]]) {
+    await page.click('#'+game);
+    for (const key of keys) {
+      await page.locator('[data-cut="'+key+'"]').click();
+      assert.equal(await page.locator('#cut video:visible').getAttribute('data-look'), key);
+      assert.equal(await page.locator('#cut video:visible').count(), 1);
+    }
   }
   // Reduced motion starts on a still. After manual play, switching looks
   // should show the same instant, even while the comparison is paused.
