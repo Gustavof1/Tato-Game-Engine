@@ -74,11 +74,48 @@
   const output = one('#output');
   const ready = one('.ready');
   const status = one('#status');
+  // Mirror tools/recommend.py. Only names from the catalog enter the
+  // suggestions. Keep the player's own input as plain text in the prompt.
+  const removed = new Set(), picks = one('#picks'), list = one('#pick-list');
+  const model = one('#model');
+  function recommend() {
+    const plain = (idea.value+' '+style.value).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
+    const words = ' '+(plain.match(/[a-z0-9]+/g)||[]).join(' ')+' ';
+    const negatives = ['not','without','sem','nao'];
+    if (!pt) negatives.push('no');
+    const matches = (typeof tatoRoutes==='undefined'?[]:tatoRoutes).map(route=>{
+      const count = route.terms.filter(term=>words.includes(' '+term+' ') &&
+        !negatives.some(n=>words.includes(' '+n+' '+term+' '))).length;
+      return {route,count};
+    }).filter(item=>item.count).sort((a,b)=>b.count-a.count);
+    const camera = matches.find(item=>item.route.kit)?.route.kit;
+    list.replaceChildren();
+    for (const {route} of matches.filter(({route})=>!route.kit||route.kit===camera).slice(0,4)){
+      const button = document.createElement('button');
+      button.type='button';
+      const name=document.createElement('strong'), why=document.createElement('span');
+      name.textContent=route.name;
+      why.textContent=pt?route.pt:route.en;
+      button.append(name,why);
+      const reflect=()=>button.setAttribute('aria-pressed',String(!removed.has(route.name)));
+      reflect();
+      button.onclick=()=>{
+        if (removed.has(route.name)) removed.delete(route.name); else removed.add(route.name);
+        reflect();
+        ready.hidden=true;
+        status.textContent='';
+      };
+      list.append(button);
+    }
+    picks.hidden=!list.childElementCount;
+    one('#local-art').hidden=one('#images').value!=='local';
+  }
   function reset() {
     ready.hidden = true;
     status.textContent = '';
     idea.setCustomValidity('');
     styleNote.hidden = true;
+    recommend();
   }
   form.querySelectorAll('[data-idea]').forEach(button => button.addEventListener('click', () => {
     const [pitch, look] = examples[Number(button.dataset.idea)];
@@ -168,6 +205,7 @@
     description: 'Follow my written art direction. I do not need example images.'
   };
   const visual = one('#visual'), images = one('#images');
+  recommend();
   one('#remix').addEventListener('click', () => {
     // Transferring the demo shouldn't silently replace a player's own pitch.
     const fly = one('#first-look').dataset.game === 'sunwake';
@@ -209,6 +247,14 @@
         'web (including touch controls for mobile browsers)') : input.value);
     const platforms = targets.length ? targets.join(', ') :
       (pt ? 'Vamos escolher as plataformas juntos.' : 'Help me choose the platforms.');
+    const use = [...list.querySelectorAll('[aria-pressed=true] strong')].map(item=>item.textContent);
+    const hints = use.length ? (pt ? 'Considere estas ferramentas se fizerem sentido para o jogo' :
+      'Consider these tools where they fit the game')+' — '+use.join(', ')+'.' : '';
+    const choice = model.value==='ask' ? (pt?'escolha comigo conforme o hardware':'help me choose for my hardware') :
+      model.selectedOptions[0].textContent;
+    const art = images.value!=='local'?imageText[images.value]:(pt ?
+      'Compare dois ou três estilos da mesma cena com IA local ('+choice+'). Use o comando concepts da Tato. Se faltar um modelo, prepare os prompts. Pergunte antes de baixar arquivos, instalar ferramentas ou usar uma API externa.' :
+      'Compare two or three styles of the same scene with local AI ('+choice+'). Use the Tato concepts command. If weights are missing, prepare the prompts. Ask before downloading files, installing tools or calling an external API.');
     const sections = pt ? [
       'Ajude-me a criar um jogo com a Tato Game Engine. Trabalhe em português do Brasil.',
       'Minha ideia\n' + idea.value.trim(),
@@ -216,7 +262,7 @@
       style.value.trim() ? 'Estilo e clima\n' + style.value.trim() : '',
       'Use https://github.com/Gustavof1/Tato-Game-Engine, leia AGENTS.md e trabalhe em uma pasta separada. Se não puder editar arquivos, faça o planejamento comigo na conversa.',
       'Primeiro, entregue o Game-Design.html no estilo que descrevi. Mostre uma situação de jogo, os controles, o que testar e uma alternativa. Quero concordar, discordar e deixar comentários.',
-      imageText[images.value], buildText[visual.value],
+      art, buildText[visual.value], hints,
       'Espere minha resposta antes de programar. Quando eu pedir, consulte os guias criativos da Tato e use o script do projeto para criar e testar a versão escolhida. Entregue o Play.html com os controles e verifique as plataformas escolhidas.'
     ] : [
       'Help me design a game with Tato Game Engine.',
@@ -225,7 +271,7 @@
       style.value.trim() ? 'Look and feel\n' + style.value.trim() : '',
       'Use https://github.com/Gustavof1/Tato-Game-Engine, read AGENTS.md and work in a separate game folder. If you cannot edit files, help me plan the game in chat.',
       'First, give me an interactive Game-Design.html in the style I described. Show a moment of play, controls, what to test and an alternative. Let me agree, disagree and leave notes.',
-      imageText[images.value], buildText[visual.value],
+      art, buildText[visual.value], hints,
       'Wait for my feedback before building. When I ask, use the Tato creative guides and project script to build and test my chosen version. Send me Play.html with the controls and check my chosen platforms.'
     ];
     output.value = sections.filter(Boolean).join('\n\n');

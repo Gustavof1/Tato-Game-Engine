@@ -26,6 +26,10 @@ Keep visual studies in the design folder until cleared for use in the game.
   Include an equal inset inside every cell for soft edges. Keep every cell
   occupied, with no trimming, rotation or external gaps.
 
+For uneven PNG poses use `python tools/tato.py media sprites art/run assets/images/run.png --anchor bottom`.
+Review the foot placement. Avoid trimming when margins encode motion or a
+fixed pivot. See [image alternatives](images.md) for local style comparisons.
+
 ## Import clips with different poses and timing
 
 For [Aseprite](https://github.com/aseprite/aseprite), export one flattened

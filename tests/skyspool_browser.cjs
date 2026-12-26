@@ -53,6 +53,11 @@ async function play(browser, base, touch) {
     await change('low','2');
     await tap('#motion');
     await wait('[data-rendered=low][data-paused=false]');
+    await wait('[data-cue=true]');
+    await page.waitForTimeout(110);
+    if (touch) await contact('#roll');
+    else await space();
+    await page.waitForFunction(()=>document.querySelector('#skill').textContent.includes('1 / 6'));
     if(!touch) {
       await page.keyboard.down('ArrowLeft');
       await page.waitForSelector('[data-steer=A].held');
@@ -81,6 +86,7 @@ async function play(browser, base, touch) {
     await tap('#audio');
     await space();
     await wait('[data-safe=true]');
+    await page.waitForTimeout(160);
     await space();
     await wait('[data-jump=airborne]');
     await change('blocks','1');
@@ -89,6 +95,12 @@ async function play(browser, base, touch) {
     await wait('[data-rendered=moon]');
     await wait('[data-jump=grounded][data-phase=running]');
     assert.ok(Number(await page.innerText('#score'))>0);
+    await wait('[data-safe=true]');
+    await page.waitForTimeout(165);
+    await space();
+    await wait('[data-wing=true]');
+    await wait('[data-wing=false][data-phase=running]');
+    await page.waitForFunction(()=>document.querySelector('#bonus').dataset.event==='rescue');
     await wait('[data-phase=lost]');
     assert.ok(await page.isVisible('#result'));
     await space();
@@ -117,7 +129,7 @@ async function play(browser, base, touch) {
     await button.click();
     assert.equal(await button.innerText(),touch?'Ⅱ':'▶');
     assert.deepEqual(errors,[]);
-    console.log('Passed both games, six live looks, roll, pause, scoring, retry, sound switch, remixes and tools',touch?'PT touch':'EN keyboard');
+    console.log('Passed both games, six looks, stunt gate, wing rescue, pause, scoring, retry, sound, remixes and tools',touch?'PT touch':'EN keyboard');
   } catch(error) {
     console.error(await page.locator('#cut').evaluate(el=>[el.dataset,el.innerText]), errors);
     throw error;

@@ -1,9 +1,10 @@
-"""Turn an orthogonal Tiled map into a separate playable Tato scene."""
+"""Generate a maze or turn an orthogonal Tiled map into a separate playable Tato scene."""
 
 import argparse
 from collections import deque
 import json
 from pathlib import Path
+import random
 import struct
 
 from tools.build import ROOT, ToolError
@@ -172,12 +173,48 @@ def convert(root: Path, source: Path, output: Path, solids="Solids", art: Path |
         raise ToolError("Keep the editable Tiled source outside the shipped assets/ and shaders/ folders.")
     if source.stat().st_size > 16 * 1024 * 1024:
         raise ToolError("Map exceeds 16 MiB. Export a smaller room.")
+    w, h, side, markers, walls, distance = parse(load_json(source), solids)
+    texture = board_art(root, art, w * side, h * side) if art else None
+    return publish(root, output, w, h, markers, walls, distance, texture)
+
+
+def maze(root: Path, output: Path, columns: int, rows: int, seed: int) -> dict:
+    """Carve a tree between odd-numbered cells so all rooms have exactly one route."""
+    if any(type(n) is not int or not 2 <= n <= 40 for n in (columns, rows)):
+        raise ToolError("Choose 2 to 40 columns and rows for the maze.")
+    rng = random.Random(seed)
+    w, h = 2 * columns + 1, 2 * rows + 1
+    occupied = [True] * (w * h)
+    occupied[w + 1] = False
+    stack = [(1, 1)]
+    goal, depth = (1, 1), 1
+    # A stack avoids Python's recursion limit and gives the exact distance
+    # to the start. Use the most distant room as a meaningful finish.
+    while stack:
+        x, y = stack[-1]
+        options = [(a, b) for a, b in ((x+2,y), (x-2,y), (x,y+2), (x,y-2))
+                   if 0 < a < w-1 and 0 < b < h-1 and occupied[b*w + a]]
+        if not options:
+            stack.pop()
+            continue
+        a, b = rng.choice(options)
+        occupied[((y+b)//2)*w + (x+a)//2] = occupied[b*w + a] = False
+        stack.append((a, b))
+        if len(stack) > depth:
+            goal, depth = (a, b), len(stack)
+    markers = {"spawn": (1, 1), "goal": goal}
+    distance = route(w, h, occupied, markers["spawn"], goal)
+    result = publish(root.resolve(), output, w, h, markers, rectangles(w, h, occupied),
+                     distance, None, f"Tato / Maze {seed}")
+    return {**result, "seed": seed, "goal": goal}
+
+
+def publish(root, output, w, h, markers, walls, distance, texture, title="Tato / Tiled"):
     target = destination(root, output, ".json")
     script = output.with_suffix(".lua")
     controller = destination(root, script, ".lua")
-    w, h, side, markers, walls, distance = parse(load_json(source), solids)
-    texture = board_art(root, art, w * side, h * side) if art else None
     level = scene(w, h, markers, walls, script.as_posix(), texture)
+    level["title"] = title
     code = (ROOT / "tools/level.lua").read_text(encoding="utf-8")
     target.parent.mkdir(parents=True, exist_ok=True)
     # Publish the controller first. Roll back only files created by this call
@@ -200,12 +237,19 @@ def convert(root: Path, source: Path, output: Path, solids="Solids", art: Path |
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="python tools/tato.py level", description=__doc__)
-    commands = parser.add_subparsers(required=True)
+    commands = parser.add_subparsers(required=True, dest="command")
+    generated = commands.add_parser("maze", help="create a seeded top-down maze and playable controller")
+    generated.add_argument("output", type=Path, help="new scene under assets/ with a free .lua sibling")
+    generated.add_argument("--columns", type=int, default=8, help="rooms across (2 to 40)")
+    generated.add_argument("--rows", type=int, default=5, help="rooms down (2 to 40)")
+    generated.add_argument("--seed", type=int, default=1)
     tiled = commands.add_parser("tiled", help="convert a finite top-down map with Solids and Markers")
     tiled.add_argument("source", type=Path, help="Tiled .tmj or .json file outside assets/")
     tiled.add_argument("output", type=Path, help="new .json scene below assets/ with a free .lua sibling")
     tiled.add_argument("--solids", default="Solids", help="name of the collision tile layer")
     tiled.add_argument("--art", type=Path, help="full-size Tiled map PNG already under assets/")
     args = parser.parse_args(argv)
-    print(json.dumps(convert(ROOT, args.source, args.output, args.solids, args.art), separators=(",", ":")))
+    result = (maze(ROOT, args.output, args.columns, args.rows, args.seed) if args.command == "maze"
+              else convert(ROOT, args.source, args.output, args.solids, args.art))
+    print(json.dumps(result, separators=(",", ":")))
     return 0

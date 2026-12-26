@@ -173,10 +173,14 @@ for authorized sources, credits and rights.
 Read only the guides relevant to this task. Tato owns runtime gameplay.
 Use companion tools for authoring and export. The engine checkout includes
 `python tools/tato.py toolkit` and `python tools/tato.py media doctor`.
-The standalone skill carries the guides and design tools.
+The standalone skill carries the guides and design tools. In a checkout
+run `python tools/tato.py toolkit --plan` to see optional tools for the
+player's pitch. Check the reasons against their actual preferences. Pick
+only what's useful. Keep presentation studies separate from game files.
 
 - [2D and sprite animation](references/art-2d.md) for layers, frames and timing. Import an Aseprite JSON export with `python tools/tato.py animation art/hero.json hero`.
-- [Levels and collision maps](references/levels.md) for a Tiled room, spawn, goal and reachable paths. See `python tools/tato.py level tiled --help`.
+- [Image alternatives](references/images.md) for prompts, local Diffusers models, Krita and ComfyUI. Avoid downloads and remote calls when the player wants local generation from installed models.
+- [Levels and collision maps](references/levels.md) for a Tiled room or a procedural maze. See `python tools/tato.py level maze --help`.
 - [3D and character rigs](references/art-3d.md) for meshes, clips and joints.
 - [Effects and shaders](references/effects.md) for particles, materials and light.
 - [Music and sound](references/audio.md) for cues, loops, timing and mix.

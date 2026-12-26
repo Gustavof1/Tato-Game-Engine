@@ -64,12 +64,17 @@
     const done = s.phase==='lost' || s.phase==='won';
     panel.dataset.phase = s.phase;
     panel.dataset.safe = String(Boolean(s.safe));
+    panel.dataset.cue = String(Boolean(s.cue));
+    panel.dataset.wing = String(Boolean(s.wing));
     panel.dataset.jump = s.airborne ? 'airborne' : 'grounded';
     panel.dataset.paused = String(paused);
     panel.dataset.done = String(done && !paused);
     $('#rudder').hidden = !flying() || !active();
     $('#readout').hidden = s.phase==='ready' || done;
     $('#roll').setAttribute('aria-disabled',String(Boolean(s.roll)));
+    $('#roll').textContent = s.cue ? t('Roll now!','Gire já!') : t('Roll ⟳','Girar ⟳');
+    $('#skill').textContent = flying() ? t('◆ Stunts ','◆ Acrobacias ')+s.aces+' / 6' :
+      s.wing ? t('✦ Wing ready','✦ Asa pronta') : t('Wing ','Asa ')+Math.min(1,s.streak)+' / 2';
     $('#score').textContent = String(s.score).padStart(4,'0');
     $('#count').textContent = flying() ? '◎ '+s.gates+' / '+s.total : '★ '+s.stars+' / '+s.totalStars;
     $('#distance i').style.width = (s.progress*100)+'%';
@@ -85,11 +90,12 @@
     }
     if (done) {
       const won = s.phase==='won';
-      const count = flying() ? s.gates+' / '+s.total+t(' rings',' arcos') : s.stars+' / '+s.totalStars+t(' stars',' estrelas');
+      const count = flying() ? s.gates+' / '+s.total+t(' rings',' arcos')+' · '+s.aces+'/6 '+t('stunts','acrobacias') :
+        s.stars+' / '+s.totalStars+t(' stars',' estrelas') + (s.rescues ? ' · '+t('Saves ','Resgates ')+s.rescues : '');
       const earned = flying() ? (s.gates===s.total ? t('Perfect flight!','Voo perfeito!') : t('Finish line!','Chegada!')) :
         (won ? t('Valley crossed!','Travessia completa!') : t('Island ','Ilha ')+s.island+' / '+s.totalIslands);
       return status(earned, won?t('Play again','Jogar de novo'):t('Retry','Tentar de novo'),
-        count+'  ·  '+s.score+' pts  ·  '+t('Best ','Recorde ')+personalBest);
+        count+'\n'+s.score+' pts  ·  '+t('Best ','Recorde ')+personalBest);
     }
     const tip = !flying() && s.safe ? (s.airborne ? t('Jump again!', 'Mais um pulo!') : t('Jump!', 'Pule!')) : '';
     status(tip,'');
@@ -107,15 +113,18 @@
       return;
     }
     if (!paused) sounds.cue(s.event);
-    const badge = {perfect:t('Bullseye!','Na mosca!'),trick:t('Barrel roll!','Acrobacia!'),gate:t('Clean pass!','Belo voo!'),
+    const badge = {ace:t('Inverted!','De cabeça para baixo!'),clean:t('Perfect arc!','Salto perfeito!'),
+      charged:t('Wing earned!','Ganhou uma asa!'),rescue:t('Wing save!','A asa te salvou!'),
+      perfect:t('Bullseye!','Na mosca!'),trick:t('Barrel roll!','Giro!'),gate:t('Clean pass!','Belo voo!'),
       miss:flying()?t('Missed','Passou fora'):'',star:s.combo>=4 && s.combo%4===0?s.combo+t(' in a row!',' em série!'):''}[s.event];
     if (badge && !paused) {
       const bonus = $('#bonus');
       const points = s.score-(previous?.score||0);
       bonus.textContent = badge+(points>0?'  +'+points:'');
+      bonus.dataset.event=s.event;
       bonus.hidden=false;
       clearTimeout(popup);
-      popup=setTimeout(()=>bonus.hidden=true,620);
+      popup=setTimeout(()=>bonus.hidden=true,['charged','rescue','ace'].includes(s.event)?950:620);
     }
   }
 
@@ -189,7 +198,7 @@
     state=frame=null;
     paused=false;
     panel.dataset.mode='reel';
-    for (const k of ['phase','jump','rendered','paused','safe','done']) delete panel.dataset[k];
+    for (const k of ['phase','jump','rendered','paused','safe','done','wing','cue']) delete panel.dataset[k];
     film.hidden=play.disabled=motion.hidden=false;
     $('#readout').hidden=$('#audio').hidden=$('#bonus').hidden=$('#rudder').hidden=leave.hidden=true;
     status(failed?t('Check WebGL 2 and your connection.','Verifique o WebGL 2 e a conexão.'):'',
@@ -241,7 +250,7 @@
     frame=document.createElement('iframe');
     frame.setAttribute('title',title()+' · Tato');
     frame.tabIndex=-1;
-    frame.src=panel.dataset.player+'?game='+section.dataset.game;
+    frame.src=panel.dataset.player+'?game='+section.dataset.game+'&v=3';
     frame.onerror=()=>close(true);
     timeout=setTimeout(()=>close(true),45000);
     $('#mount').append(frame);

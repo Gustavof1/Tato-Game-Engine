@@ -154,3 +154,85 @@ class MediaTests(unittest.TestCase):
         with self.assertRaisesRegex(ToolError, "run2.png"):
             self.cli("sheet", self.art, "assets/other.png", "--columns", "2")
         self.assertFalse((self.root / "assets/other.png").exists())
+
+    def test_sprites_align_feet_and_pad_uneven_frames_in_natural_order(self):
+        args = ("sprites", self.art, "assets/sprites/run.png")
+        try:
+            from PIL import Image
+        except (ImportError, OSError):
+            (self.art / "run.png").touch()
+            with self.assertRaisesRegex(ToolError, "Pillow"):
+                self.cli(*args)
+            return
+
+        frames = ["run1.png", "run2.PNG", "run10.png", "run20.png"]
+        sizes = [(1, 2), (5, 4), (3, 2), (4, 1)]
+        colors = [(42, 15, 80, i * 50) for i in range(1, 5)]
+        for name, size, color in zip(frames, sizes, colors):
+            Image.new("RGBA", size, color).save(self.art / name)
+        (self.art / ".ignored.png").touch()
+        report = self.cli(*args, "--fps", "8", "--once")
+        self.assertEqual(report["visual"], {"shape": "sprite", "texture": args[2],
+                         "sheet": {"columns": 2, "rows": 2, "fps": 8, "loop": False}})
+        self.assertEqual(report["frameSize"], [9, 8])
+        self.assertIn("visual", report["next"])
+        target = self.root / report["file"]
+        with Image.open(target) as atlas:
+            self.assertEqual(atlas.size, (18, 16))
+            for i, (width, height) in enumerate(sizes):
+                x, y = i % 2 * 9, i // 2 * 8
+                cell = atlas.crop((x, y, x + 9, y + 8))
+                left = (9 - width) // 2
+                self.assertEqual(cell.getchannel("A").getbbox(), (left, 6 - height, left + width, 6))
+                self.assertEqual(cell.getpixel((left, 5)), colors[i])
+        original = target.read_bytes()
+        with self.assertRaisesRegex(ToolError, "Already exists"):
+            self.cli(*args)
+        self.assertEqual(target.read_bytes(), original)
+
+    def test_sprites_trim_before_centering_and_preserve_intentional_margins_by_default(self):
+        try:
+            from PIL import Image
+        except (ImportError, OSError):
+            return
+        glow = Image.new("RGBA", (8, 7))
+        glow.putpixel((6, 6), (80, 40, 200, 1))
+        glow.save(self.art / "effect1.png")
+        Image.new("RGBA", (3, 5), "white").save(self.art / "effect2.png")
+        report = self.cli("sprites", self.art, "assets/glow.png", "--trim", "--padding", "1",
+                          "--anchor", "center", "--fps", "0")
+        self.assertEqual(report["frameSize"], [5, 7])
+        self.assertEqual(report["visual"]["sheet"], {"columns": 2, "rows": 1, "fps": 0, "loop": True})
+        with Image.open(self.root / report["file"]) as atlas:
+            self.assertEqual(atlas.getpixel((2, 3)), (80, 40, 200, 1))
+            self.assertEqual(atlas.crop((5, 0, 10, 7)).getchannel("A").getbbox(), (1, 1, 4, 6))
+        untrimmed = self.cli("sprites", self.art, "assets/alt.png", "--padding", "0", "--columns", "1")
+        self.assertEqual(untrimmed["frameSize"], [8, 7])
+        self.assertEqual(untrimmed["height"], 14)
+        with Image.open(self.root / untrimmed["file"]) as atlas:
+            self.assertEqual(atlas.getpixel((6, 6)), (80, 40, 200, 1))
+
+    def test_sprites_check_inputs_before_creating_output(self):
+        args = ("sprites", self.art, "assets/frames/bad.png")
+        with self.assertRaisesRegex(ToolError, "folder"):
+            self.cli(*args)
+        first = self.art / "bad.png"
+        first.touch()
+        for option, value in (("--padding", "-1"), ("--columns", "2"), ("--fps", "nan")):
+            with self.subTest(option=option), self.assertRaises(ToolError):
+                self.cli(*args, option, value)
+        try:
+            from PIL import Image
+        except (ImportError, OSError):
+            return
+        with self.assertRaisesRegex(ToolError, "decode bad.png"):
+            self.cli(*args)
+        Image.new("RGBA", (3, 3)).save(first)
+        with self.assertRaisesRegex(ToolError, "transparent"):
+            self.cli(*args, "--trim")
+        with self.assertRaisesRegex(ToolError, "4096"):
+            self.cli(*args, "--padding", "4096")
+        Image.new("RGBA", (2048, 1)).save(self.art / "wide.png")
+        with self.assertRaisesRegex(ToolError, "4096"):
+            self.cli(*args, "--columns", "2")
+        self.assertFalse((self.root / "assets/frames").exists())

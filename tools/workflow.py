@@ -66,6 +66,12 @@ def project_status(root: Path) -> dict:
         raise ToolError(result.stderr.strip())
     design = json.loads(result.stdout)
     state["title"] = design["title"]
+    # Keep chat context small. The full list and reasons are opt-in.
+    from tools.recommend import for_plan
+    options = for_plan(root)["optional"]
+    if options:
+        state["toolkit"] = {"optional": [entry["tool"] for entry in options[:4]],
+                            "details": "python tools/tato.py toolkit --plan"}
     if design["next"] == "draft":
         # Many topics initially share the same four empty fields. Report
         # them once for agents with a small context window.

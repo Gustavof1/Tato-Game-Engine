@@ -55,6 +55,11 @@ function arcadeSounds(button) {
       case 'double': burst('air',850,3000,.22,.62); burst('sine',400,940,.16,.38); break;
       case 'star': burst('sine',1390,1810,.13,.26); burst('sine',2440,2440,.10,.1); break;
       case 'land': burst('air',375,90,.11,.6); break;
+      case 'clean': burst('air',475,140,.14,.52); break;
+      case 'charged': burst('air',450,4700,.46,.85); burst('sine',550,1900,.32,.2); break;
+      case 'rescue': burst('air',170,3200,.58,.86); break;
+      case 'cue': burst('triangle',470,850,.10,.24); break;
+      case 'ace': burst('air',145,4750,.57,.9); burst('triangle',980,180,.38,.29); break;
       case 'fall': burst('triangle',360,70,.43,.39); break;
       case 'start': case 'roll': burst('air',1750,105,.70,.92); break;
       case 'gate': case 'perfect': case 'trick':

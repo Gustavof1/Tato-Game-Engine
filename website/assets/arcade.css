@@ -189,6 +189,11 @@
 #readout{border-radius:11px;overflow:hidden;padding:.3em .71em .5em;background:#08152fde;color:white;
   border:1px solid #ffffff54;font-weight:850;font-variant-numeric:tabular-nums;line-height:1.3}
 #score{padding:0}
+#skill{display:block;color:#8eeaff;font-size:.84em;margin-top:.15em}
+#cut[data-wing=true] #skill{color:#ffe285}
+#cut[data-cue=true] #roll{color:#091737;background:#85f5ff;box-shadow:0 0 0 4px #147dcb,0 0 20px #36ebff}
+#bonus[data-event=ace],#bonus[data-event=charged],#bonus[data-event=rescue]{background:#93fbff;color:#101b33}
+#result{white-space:pre-line;line-height:1.3}
 #count{margin-left:.85em}
 #distance{position:absolute;bottom:0;inset-inline:0;height:4px;background:#51628f}
 #distance i{background:#56efca;height:100%;display:block;transition:width .2s linear}

@@ -11,8 +11,8 @@ Linux and the web**, including compatible **mobile browsers**.
 
 ### Play two games built with Tato
 
-- **[Sunwake · 3D](https://gustavof1.github.io/Tato-Game-Engine/#sunwake)** — Fly through 18 gates over a tropical coast. Steer with the arrow keys or hold either side of the screen. Press Space or tap Roll as you cross a gate for extra points.
-- **[Skyspool · 2D](https://gustavof1.github.io/Tato-Game-Engine/#skyspool)** — Collect 48 stars across 12 gaps. Tap or press Space to run, jump at the cue and jump again in midair to reach distant islands.
+- **[Sunwake · 3D](https://gustavof1.github.io/Tato-Game-Engine/#sunwake)** — Steer through 18 gates over a tropical coast. Press Space or tap Roll on the blue flash. Fly through upside down to earn 300 extra points.
+- **[Skyspool · 2D](https://gustavof1.github.io/Tato-Game-Engine/#skyspool)** — Jump and double jump across 13 islands. Collect every star on two jumps in a row to earn a wing that saves you from a fall.
 
 Try **1**, **2** and **3** or tap the style buttons during a flight or jump.
 Your run continues as the artwork changes. Choose **Make your own version**
@@ -60,12 +60,15 @@ chase camera](docs/KITS.md). Mix hand-drawn sprites, pixel art, textured
 models, smooth surfaces, flat shading and cel shading. You can also start
 with a blank scene.
 
-The [creative toolkit](docs/TOOLKIT.md) connects your assistant to guides
-for sprites, 3D characters, animation, particles, shaders, music, sound
-effects and menus. Use your own files or ask for original work. Optional
-[media tools](docs/MEDIA.md) prepare images, sprite sheets, models and audio.
-Bring a [Tiled map](docs/LEVELS.md) to life with walls and a goal, or
-import [Aseprite animations](docs/ANIMATION.md) with named poses and timing.
+The [prompt maker](https://gustavof1.github.io/Tato-Game-Engine/#start)
+suggests tools as you describe your game. Keep the ones you like.
+For a dungeon crawler, your assistant can [generate a maze](docs/LEVELS.md)
+or import a Tiled map. For a platformer it can [line up character poses](docs/MEDIA.md)
+or import [Aseprite animations](docs/ANIMATION.md).
+
+Still choosing a look? Ask for the same scene in two styles. Use your own
+art, an assistant's image tool or [local image models](.agents/skills/tato-game-engine/references/images.md).
+The [creative toolkit](docs/TOOLKIT.md) also covers 3D, effects, sound and menus.
 
 [Design reviews](docs/DESIGN.md) · [Art and audio](docs/ASSETS.md) · [Engine features](docs/ENGINE.md) · [Desktop setup](docs/BUILD.md) · [Web and mobile browsers](docs/WEB.md)
 

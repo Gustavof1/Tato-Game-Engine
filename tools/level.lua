@@ -1,4 +1,4 @@
--- Editable top-down playtest for a Tiled map. World XY uses one meter per
+-- Editable top-down playtest for a Tiled map or maze. World XY uses one meter per
 -- tile. Keep map data in the scene so player rules can survive a re-export.
 local controls = require("tato.actions").new({
     left = {"A", "Left", "Pad:dpleft"}, right = {"D", "Right", "Pad:dpright"},

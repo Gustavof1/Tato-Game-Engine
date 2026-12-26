@@ -26,6 +26,9 @@ through [archive rules](../.gitattributes).
   [art and type credits](../website/README.md#art-and-type).
 - `assets/site.js` prepares a prompt in the browser. Keep player text out
   of network requests, URLs and public issues.
+- Change tool suggestions in `tools/recommend.py` and regenerate the
+  public catalog with `python tools/website.py --routes`. Check example
+  English and Portuguese pitches in both the CLI and the prompt maker.
 - Keep canonical URLs, alternate languages, social images, descriptions and
   structured data consistent. Register new files in `FILES` and indexable
   pages in `PAGES` in [the validator](../tools/website.py) and update the

@@ -13,6 +13,7 @@
 .agents/skills/tato-game-engine/references/art-3d.md
 .agents/skills/tato-game-engine/references/audio.md
 .agents/skills/tato-game-engine/references/effects.md
+.agents/skills/tato-game-engine/references/images.md
 .agents/skills/tato-game-engine/references/interface.md
 .agents/skills/tato-game-engine/references/levels.md
 .agents/skills/tato-game-engine/scripts/review.py
@@ -183,6 +184,7 @@ tests/test_onboarding.py
 tests/test_preview.py
 tests/test_runtime.py
 tests/test_tooling.py
+tests/test_toolkit.py
 tests/test_web.py
 tests/walk.json
 tests/web_browser.cjs
@@ -191,6 +193,7 @@ tools/animation.py
 tools/asset_manifest.py
 tools/build.py
 tools/bundle.py
+tools/concepts.py
 tools/kits.py
 tools/kits/play.lua
 tools/level.lua
@@ -203,6 +206,7 @@ tools/portable.cjs
 tools/portable.py
 tools/preview.py
 tools/project_json.py
+tools/recommend.py
 tools/refresh_preview.py
 tools/tato.py
 tools/template-files.txt

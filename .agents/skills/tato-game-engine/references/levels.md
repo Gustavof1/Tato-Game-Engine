@@ -6,6 +6,12 @@ learn from a mistake. Prefer a short, readable route before a large map.
 
 ## Top-down rooms
 
+To start without a map editor, run
+`python tools/tato.py level maze assets/levels/maze.json --columns 8 --rows 5 --seed 7`
+in a game checkout. This creates a new scene and controller with a reachable
+exit. Try the suggested check, keep the seed with the playtest and preserve
+the existing startup scene until the new level is approved.
+
 Use [Tiled](https://github.com/mapeditor/tiled) or write a compatible
 [JSON map](https://doc.mapeditor.org/en/stable/reference/json-map-format/).
 From a full Tato checkout, see `docs/LEVELS.md` for a complete sample.

@@ -21,10 +21,12 @@ The WebP posters show the same instant across styles in each game.
 Play loads Tato's WebAssembly build. The site adds touch buttons, local
 best scores and synthesized effects from [sounds.js](assets/sounds.js).
 
-- [Sunwake](./#sunwake) uses original seaplane models, island scenery,
+- [Sunwake](./#sunwake) has six blue stunt gates. Time a roll to cross
+  upside down. It uses original seaplane models, island scenery,
   textures and water shaders. See `assets/img/flight-*`,
   [game files](sunwake/Sunwake.zip) and [credits](sunwake/credits.txt).
-- [Skyspool](./#skyspool) uses original animated sprites and layered
+- [Skyspool](./#skyspool) awards a rescue wing for two perfect jumps
+  in a row. It uses original animated sprites and layered
   island scenery. See `assets/img/leap-*`,
   [game files](skyspool/Skyspool.zip) and [credits](skyspool/credits.txt).
 

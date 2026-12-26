@@ -60,11 +60,44 @@ to check transparent edges and contrast.
 
 ### Sprite animation
 
-Put a single animation's PNG frames in their own directory. Keep each
-frame at the same dimensions and align the pivot in the drawing. The
-assembler reads visible PNG files directly inside that directory, with
-`run2.png` before `run10.png`. Every cell plays. Choose a column count that
-divides the number of frames exactly.
+Put one animation's PNG frames in their own directory. Both commands
+read visible PNG files directly inside it, with `run2.png` before
+`run10.png`. Every cell plays. Any explicit column count must divide
+the number of frames exactly.
+
+#### Uneven poses or effects
+
+Use `sprites` for individual cutouts, including frames from an image
+generator. Check that each pose shows the same character at the same
+scale and that any background is already transparent.
+
+```sh
+python tools/tato.py media sprites art/run assets/images/run.png --padding 2 --anchor bottom --fps 12
+python tools/tato.py media sprites art/sparks assets/images/sparks.png --anchor center --trim --once
+```
+
+The first example aligns the bottom edges of the drawings and centers
+each horizontally. The widest and tallest frames set the common canvas.
+Two transparent pixels on each side keep neighboring cells apart. For
+example, a maximum drawing size of 60 × 90 makes each cell 64 × 94.
+No pixels are rescaled. The JSON includes this padded `frameSize` and a
+`visual` value ready to copy into the scene.
+
+The second example removes transparent margins before centering each
+effect. Use `--trim` only if those margins are accidental. Trimming can
+erase intentional motion inside a canvas and rejects fully transparent
+frames. Keep the original margins for jumps, moving shadows or a
+deliberate empty frame. Check alignment in the actual animation.
+
+By default, `sprites` chooses a full grid with the shortest possible
+longest edge. Set `--columns` to request a particular layout. A clip
+can have up to 4096 frames and the output must fit within 4096 × 4096
+pixels. Split long clips or shrink large frames if necessary.
+
+#### Already aligned frames
+
+Use `sheet` for frames drawn at the same dimensions with an aligned
+pivot. It keeps the original canvas and requires `--columns`.
 
 ```sh
 python tools/tato.py media sheet art/run assets/images/run.png --columns 4 --fps 12
@@ -82,7 +115,7 @@ keep its collider independent. Use a `quad` for an upright world surface.
 }
 ```
 
-The default is 12 fps on repeat. Use `--once` to hold the last frame.
+Both commands default to 12 fps on repeat. Use `--once` to hold the last frame.
 Use `--fps 0` with the one-based Lua call `tato.set_frame(name, index)`
 for manual control. Check [frame order and limits](../source/Scene/README.md#texture-sheets)
 and inspect the animation on the smallest target screen.

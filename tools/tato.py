@@ -52,7 +52,8 @@ def project_context(symbol: str | None = None) -> dict:
         "design": {"guide": "docs/DESIGN.md", "plan": "design/plan.json", "record": "design/GDD.md",
                    "review": "design/Game-Design.html", "exists": (ROOT / "design/plan.json").is_file()},
         "commands": ["start", "status", "doctor", "context", "new", "design", "preview", "build", "check",
-                     "test", "run", "api", "inspect", "model", "simulate", "capture", "package", "web", "kit"],
+                     "test", "run", "api", "inspect", "model", "simulate", "capture", "package", "web", "kit",
+                     "toolkit", "concepts", "level", "media", "animation"],
         "kits": list(KITS),
         "targets": {"desktop": ["windows", "linux"], "web": "WebGL 2, keyboard and touch",
                     "webGuide": "docs/WEB.md", "touch": "web/controls.json"},
@@ -231,6 +232,9 @@ def main() -> int:
         print("Use --help to list commands or status for the full project summary.")
         return 0
     # Keep optional importers out of the startup path for other commands.
+    if sys.argv[1:2] == ["concepts"]:
+        from tools.concepts import main as concepts_main
+        return concepts_main(sys.argv[2:])
     if sys.argv[1:2] == ["animation"]:
         from tools.animation import main as animation_main
         return animation_main(sys.argv[2:])
@@ -249,9 +253,14 @@ def main() -> int:
     from tools.pack_agent import GUIDES, SKILL
     commands.add_parser("media", help="prepare images, models and sounds with optional local tools (see media --help)")
     commands.add_parser("animation", help="turn tagged Aseprite exports into timed sprite clips")
-    commands.add_parser("level", help="import a Tiled JSON map as a playable collision layout")
-    toolkit = commands.add_parser("toolkit", help="list creative guides or read one task-specific workflow")
-    toolkit.add_argument("discipline", nargs="?", choices=tuple(GUIDES))
+    commands.add_parser("level", help="generate a playable maze or import a Tiled JSON map")
+    commands.add_parser("concepts", help="compare styles with prompts or optional local image models")
+    toolkit = commands.add_parser("toolkit", help="suggest tools for a pitch or read a creative guide")
+    source = toolkit.add_mutually_exclusive_group()
+    source.add_argument("discipline", nargs="?", choices=tuple(GUIDES))
+    source.add_argument("--idea", help="recommend tools for an English or Portuguese game idea")
+    source.add_argument("--plan", action="store_true", help="use the pitch in design/plan.json")
+    toolkit.add_argument("--language", choices=["en", "pt-BR"], default="en", help="language for --idea")
     commands.add_parser("status", help="show the current stage, unresolved choices and next step as JSON")
     diagnostics = commands.add_parser("doctor", help="check desktop prerequisites without installing anything")
     target = diagnostics.add_mutually_exclusive_group()
@@ -348,11 +357,15 @@ def main() -> int:
         doctor()
     elif action == "toolkit":
         guides = {key: SKILL / "references" / (name + ".md") for key, name in GUIDES.items()}
-        if args.discipline:
+        if args.plan or args.idea is not None:
+            from tools.recommend import for_plan, suggest
+            result = for_plan(ROOT) if args.plan else suggest(args.idea, args.language)
+            print(json.dumps(result, ensure_ascii=True, separators=(",", ":")))
+        elif args.discipline:
             print(guides[args.discipline].read_text(encoding="utf-8"))
         else:
             print(json.dumps({"overview": "docs/TOOLKIT.md", "command": "python tools/tato.py toolkit <discipline>",
-                              "check": "python tools/tato.py media doctor",
+                              "check": "python tools/tato.py media doctor", "recommend": "python tools/tato.py toolkit --plan",
                               "guides": {k: p.relative_to(ROOT).as_posix() for k, p in guides.items()}}))
     elif action == "status":
         from tools.workflow import project_status
@@ -362,7 +375,8 @@ def main() -> int:
         title = args.title if args.title is not None else args.directory.name
         create(ROOT, args.directory, True, [f"--title={title}", pitch, "--language", args.language])
         print(f"Created {args.directory.resolve()}\nWork in that folder. Read AGENTS.md and fill design/plan.json "
-              "using docs/DESIGN.md. Run python tools/tato.py status to check progress. "
+              "using docs/DESIGN.md. Run python tools/tato.py toolkit --plan for optional tools "
+              "and python tools/tato.py status to check progress. "
               "Share the interactive review before implementing gameplay.")
     elif action == "context":
         print(json.dumps(project_context(args.symbol), separators=(",", ":")))

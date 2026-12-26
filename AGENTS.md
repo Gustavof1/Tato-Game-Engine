@@ -26,6 +26,12 @@ Run `python tools/tato.py status` with Python 3.10+ in a trusted checkout.
   the fresh game only. Preserve the design folder. Run the original
   replays, then update them as the player changes the rules.
 
+In a game with a pitch, run `python tools/tato.py toolkit --plan`. Use the
+matched words and examples to shortlist helpers for the design review.
+Treat suggestions as optional. Respect exclusions and the latest chat,
+even if the pitch contains a matching keyword. Keep tool selection separate
+from authorizing installations, model downloads or sending material elsewhere.
+
 See [local setup](docs/WORKFLOW.md#start-locally) for export details.
 
 ## A new game starts with a conversation
@@ -119,6 +125,9 @@ playable scene without making them repeat the whole review.
 | Recover the current proposal in a fresh workspace with only a saved HTML | `python tools/tato.py design resume "saved-review.html"` |
 | Discover shapes, modules and Lua calls | `python tools/tato.py context` |
 | Find [creative guides](docs/TOOLKIT.md) for 2D, 3D, levels, effects, audio and UI | `python tools/tato.py toolkit` |
+| Compare art directions with prompts or optional local weights | `python tools/tato.py toolkit images` and `python tools/tato.py concepts --help` |
+| Pack differently sized transparent poses into one aligned animation | `python tools/tato.py media sprites art/run assets/images/run.png` |
+| Create a seeded maze with a reachable goal in a new scene | `python tools/tato.py level maze assets/levels/maze.json --seed 7` |
 | Import [Aseprite tags and frame timings](docs/ANIMATION.md) | `python tools/tato.py animation art/hero.json hero` |
 | Make a [playable room](docs/LEVELS.md) from Tiled JSON | `python tools/tato.py level tiled art/room.tmj assets/levels/room.json` |
 | Read one workflow and its companion repositories | `python tools/tato.py toolkit 3d` |

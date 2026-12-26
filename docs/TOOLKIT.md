@@ -5,6 +5,29 @@ of the game easier to produce. A painter can deliver a PNG, an animator a
 GLB and a sound designer a WAV. Tato puts those files on the same timeline
 of player input, gameplay and feedback. Choose only the tools the job needs.
 
+## Match tools to a pitch
+
+```sh
+python tools/tato.py toolkit --idea "A top-down dungeon with guards and branching dialogue"
+python tools/tato.py toolkit --idea "Plataforma 2D com pixel art e música" --language pt-BR
+python tools/tato.py toolkit --plan
+```
+
+The last command reads `idea` and `language` from the current
+`design/plan.json`. The first example suggests a camera, a playable maze,
+guard behavior, pathfinding, dialogue and a map editor. Each recommendation
+includes matching words, a reason and a guide. Look for an example command
+or Lua module where available. Starter names describe candidates only.
+No command selects a kit, edits the plan, installs software or contacts a
+model. The [website](https://gustavof1.github.io/Tato-Game-Engine/#start)
+uses the same catalog and also considers the style field. Tap suggestions
+to remove them before copying the prompt.
+
+Matching uses English and Portuguese phrases. It can miss context, slang
+and negations. Check the player's latest instructions. If no terms match,
+ask what action matters most and browse the guides below. For a saved
+pitch that no longer describes the game, pass a current summary with `--idea`.
+
 ## Decide what the player will see
 
 Start from [the review](DESIGN.md) and the player's latest instructions.
@@ -41,14 +64,15 @@ The shared HTML includes the picture. Keep private references out of it.
 These short guides also travel with the [portable skill](ASSISTANTS.md).
 Open the relevant one with any assistant. In the game folder,
 `python tools/tato.py toolkit` lists the guides. Add `2d`, `3d`, `levels`, `effects`,
-`audio` or `ui` to read just one, as in `python tools/tato.py toolkit 3d`.
+`audio`, `ui` or `images` to read just one, as in `python tools/tato.py toolkit 3d`.
 A companion tool needs its own installation or an available integration.
 
 | Task | Optional companion projects | Result for Tato |
 | --- | --- | --- |
 | [2D art and frame animation](../.agents/skills/tato-game-engine/references/art-2d.md) | Aseprite, Krita, Pixelorama, Pencil2D, Tahoma2D, ComfyUI, ImageMagick | Transparent PNG, sheet or [timed clips](ANIMATION.md) |
 | [3D modeling and skeletal animation](../.agents/skills/tato-game-engine/references/art-3d.md) | Blender, Material Maker, glTF-Validator, Three.js for comparison | Packed GLB with named clips |
-| [Level design](../.agents/skills/tato-game-engine/references/levels.md) | Tiled, optional PNG scenery | [Playable room](LEVELS.md) with merged walls and a checked path |
+| [Image comparisons](../.agents/skills/tato-game-engine/references/images.md) | Local Diffusers weights, Krita AI Diffusion, ComfyUI or another authorized tool | Matching prompts or a set of concepts for the design review |
+| [Level design](../.agents/skills/tato-game-engine/references/levels.md) | Tiled, optional PNG scenery or the built-in maze generator | [Playable room](LEVELS.md) with merged walls and a checked path |
 | [Effects, particles and shaders](../.agents/skills/tato-game-engine/references/effects.md) | Effekseer, glslang | Lua burst, baked effect sheet or tested shader |
 | [Music, sound effects and mixing](../.agents/skills/tato-game-engine/references/audio.md) | jsfxr, Audacity, LMMS, FFmpeg | Cues, loops, volume controls and visual equivalents |
 | [UI, input and polish](../.agents/skills/tato-game-engine/references/interface.md) | Excalidraw, Penpot, Lucide, Inkscape | Artwork, live labels, controls and checked layouts |
@@ -82,6 +106,9 @@ running the editor. Use a fresh output name each time.
 | --- | --- |
 | [Aseprite](https://github.com/aseprite/aseprite) JSON and PNG with named clips | `python tools/tato.py animation art/hero.json hero` |
 | [Tiled](https://github.com/mapeditor/tiled) finite orthogonal map with Solids and Markers | `python tools/tato.py level tiled art/room.tmj assets/levels/room.json` |
+| An idea for a maze with no map yet | `python tools/tato.py level maze assets/levels/maze.json --columns 8 --rows 5 --seed 7` |
+| Numbered poses with uneven dimensions | `python tools/tato.py media sprites art/run assets/images/run.png --padding 2 --anchor bottom` |
+| Scene to compare in two styles | `python tools/tato.py concepts "Fox leaping across a river" --style "Flat gouache" --style "Layered paper"` |
 
 For materials, build a surface in [Material Maker](https://github.com/RodZill4/material-maker)
 and export texture images. Start with a base color map in Blender, pack

@@ -38,22 +38,27 @@ GAME_FILES = {
 }
 REPLAYS = {
     "Skyspool": {f"tests/{name}.json" for name in (
-        "blunder", "boost", "fall", "late", "perfect", "prompt", "relaxed", "reset", "retry", "switch"
+        "blunder", "boost", "fall", "late", "perfect", "prompt", "relaxed", "rescue", "reset", "retry", "switch"
     )},
-    "Sunwake": {f"tests/{name}.json" for name in ("race", "reset", "start", "switch")},
+    "Sunwake": {f"tests/{name}.json" for name in ("ace", "race", "reset", "start", "switch")},
 }
 CONTROLS = {
     "Skyspool": """Cross 12 gaps and collect all 48 stars. Press Space or Jump to start.
 Press again to leap, then once more in midair for a double jump across
 a wide gap. Landing restores both jumps. Space retries after a fall.
+Collect every star on two consecutive jumps and land both to earn a
+rescue wing. It catches one fall automatically. Keep collecting complete
+arcs of stars to build a landing bonus or earn a new wing.
 Use 1 for Blocks, 2 for Sunset or 3 for Moonlight. R resets the run.
 
 Change the jump timing in `assets/scripts/main.lua` or redraw the sprites
 in `assets/blocks/`, `assets/sunset/` and `assets/moon/`.""",
     "Sunwake": """Press Space or Roll to take off. Steer through 18 gates with A and D
 on the WASD keys, the left and right arrows or the touch stick. Press
-Space during a pass to barrel roll for bonus points. Aim for the center
-and string together clean passes. Use 1 for Blocks, 2 for Low poly or 3
+Space during a pass to barrel roll for bonus points. Every third gate
+glows blue. Start your roll as its halo closes to pass upside down for
+300 extra points. Aim for the center and string together clean passes.
+Use 1 for Blocks, 2 for Low poly or 3
 for the textured look. R resets the race.
 
 Adjust the gate positions in `assets/scripts/main.lua` or change the models

@@ -1,10 +1,43 @@
-# Draw a room in Tiled and play it in Tato
+# Generate a maze or draw a room in Tiled
 
-Paint a path through a forest or block out the walls of a puzzle room.
-Tato can turn a [Tiled](https://github.com/mapeditor/tiled) map into a
+Generate a maze to try a chase or an escape puzzle quickly. Use
+[Tiled](https://github.com/mapeditor/tiled) when you want to draw a
+particular route or fit walls to an illustration. Both tools create a
 separate top-down scene with solid walls, a controllable player, a goal
-sensor and a reset. Add a full map illustration to keep the same collision
-layout behind finished art. The converter uses only Python 3.10+.
+sensor and a reset. Creation needs Python 3.10+. Portable tests use Node.js.
+
+## Generate a maze
+
+Run these commands from the game folder. The first creates a maze and
+its controller. The other two check the scene and simulate two seconds
+with no movement.
+
+```sh
+python tools/tato.py level maze assets/levels/forest.json --columns 8 --rows 5 --seed 42
+python tools/tato.py check --portable --scene assets/levels/forest.json
+python tools/tato.py simulate --portable --scene assets/levels/forest.json --ticks 120 --state-only
+```
+
+The teal player starts in the upper-left room. Each room connects to
+every other by one route. The gold exit is in a room that takes the
+most steps to reach. The JSON report gives the shortest walk in tile
+`steps` and the `goal` tile as a zero-based column and row from the
+top left. This example creates a 17 × 11 tile board with a 66-step route.
+
+- Choose **2 to 40 rooms** per axis. The defaults are 8 columns,
+  5 rows and seed 1. Corridors and walls bring each dimension to twice
+  the room count plus one tile. Try a smaller maze for a phone screen.
+- Reuse the dimensions and integer seed to reproduce a route. Change
+  the seed and choose a fresh output path to try another. Compare
+  `steps` and play both routes before deciding how long a timer should run.
+- Keep `forest.json` and `forest.lua` together. If either already exists,
+  Tato stops before writing. The layout lives in the JSON, so every run
+  starts with the same walls. Save that scene with its replay.
+
+To [play the maze](#play-the-room), use `assets/levels/forest.json` in
+the scene transition and test below. Record inputs for the chosen maze.
+For the default player speed, hold one direction for 15 ticks per tile.
+The Tiled detour below is specific to that sample map.
 
 ## Make a map
 
@@ -80,7 +113,7 @@ map. Specify `"scene": "assets/levels/room.json"` in that test.
 
 ## Play the room
 
-The import leaves the startup scene, scripts and web controls untouched.
+Both commands leave the startup scene, scripts and web controls untouched.
 In a **blank** game, add this to `assets/scripts/main.lua`.
 For a game with its own startup
 logic, call `tato.load_scene` when the player enters the room.
@@ -117,7 +150,7 @@ Move the teal player to the gold square with
 
 ## Use illustrated scenery
 
-Export one full-size PNG of the visible map, including its artwork. Hide
+In Tiled, export one full-size PNG of the visible map, including its artwork. Hide
 editor guides, collision overlays and point markers in the **image**.
 Keep both data layers in the JSON. Use 100% scale, no cropping or padding.
 For the sample above, the image must be 96 × 64 pixels.

@@ -1,167 +1,167 @@
 [
   [
     "assets/coast/balloon_blocks.glb",
-    2397,
+    2503,
     49220
   ],
   [
     "assets/coast/balloon_low.glb",
-    51675,
+    51781,
     47376
   ],
   [
     "assets/coast/balloon_pro.glb",
-    99109,
+    99215,
     198376
   ],
   [
     "assets/coast/coast_blocks.glb",
-    297544,
+    297650,
     4052
   ],
   [
     "assets/coast/coast_low.glb",
-    301652,
+    301758,
     20608
   ],
   [
     "assets/coast/coast_pro.glb",
-    322316,
+    322422,
     872084
   ],
   [
     "assets/coast/gardens_blocks.glb",
-    1194461,
+    1194567,
     2216
   ],
   [
     "assets/coast/gardens_low.glb",
-    1196735,
+    1196841,
     46980
   ],
   [
     "assets/coast/gardens_pro.glb",
-    1243773,
+    1243879,
     267716
   ],
   [
     "assets/coast/gate_blocks.glb",
-    1511547,
+    1511653,
     5056
   ],
   [
     "assets/coast/gate_low.glb",
-    1516658,
+    1516764,
     12364
   ],
   [
     "assets/coast/gate_pro.glb",
-    1529077,
+    1529183,
     67092
   ],
   [
     "assets/coast/lighthouse_blocks.glb",
-    1596233,
+    1596339,
     24920
   ],
   [
     "assets/coast/lighthouse_low.glb",
-    1621214,
+    1621320,
     196888
   ],
   [
     "assets/coast/lighthouse_pro.glb",
-    1818163,
+    1818269,
     609028
   ],
   [
     "assets/coast/plane_blocks.glb",
-    2427250,
+    2427356,
     15024
   ],
   [
     "assets/coast/plane_low.glb",
-    2442330,
+    2442436,
     130424
   ],
   [
     "assets/coast/plane_pro.glb",
-    2572810,
+    2572916,
     358144
   ],
   [
     "assets/coast/propeller.glb",
-    2931010,
+    2931116,
     12368
   ],
   [
     "assets/coast/rock_blocks.glb",
-    2943436,
+    2943542,
     2248
   ],
   [
     "assets/coast/rock_low.glb",
-    2945739,
+    2945845,
     3868
   ],
   [
     "assets/coast/rock_pro.glb",
-    2949662,
+    2949768,
     5876
   ],
   [
     "assets/credits.json",
-    2955587,
+    2955693,
     1217
   ],
   [
     "assets/localization/localization.json",
-    2956871,
+    2956977,
     170
   ],
   [
     "assets/localization/pt-BR.json",
-    2957101,
+    2957207,
     16
   ],
   [
     "assets/scene.json",
-    2957164,
-    326167
+    2957270,
+    326381
   ],
   [
     "assets/scripts/main.lua",
-    3283384,
-    6061
+    3283704,
+    9441
   ],
   [
     "assets/scripts/sets.lua",
-    3289498,
+    3293198,
     9016
   ],
   [
     "shaders/resolve.frag",
-    3349172,
+    3352872,
     2699
   ],
   [
     "shaders/screen.vert",
-    3351920,
+    3355620,
     379
   ],
   [
     "shaders/sky.frag",
-    3352345,
+    3356045,
     2437
   ],
   [
     "shaders/surface.frag",
-    3354832,
-    6309
+    3358532,
+    7298
   ],
   [
     "shaders/surface.vert",
-    3361191,
+    3365880,
     1867
   ]
 ]
