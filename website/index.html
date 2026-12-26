@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Make Games with AI | Tato Game Engine</title>
-  <meta name="description" content="Make 2D and 3D games with your AI assistant. Compare art styles, choose blocks or graphics and build for Windows, Linux and mobile web.">
+  <meta name="description" content="Make 2D and 3D games with AI. Play Skyspool, switch styles mid-jump and create your own game for Windows, Linux and mobile browsers.">
   <link rel="canonical" href="https://gustavof1.github.io/Tato-Game-Engine/">
   <link rel="alternate" hreflang="en" href="https://gustavof1.github.io/Tato-Game-Engine/">
   <link rel="alternate" hreflang="pt-BR" href="https://gustavof1.github.io/Tato-Game-Engine/pt-br/">
@@ -26,7 +26,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Make games with AI · Tato Game Engine">
-  <meta property="og:description" content="Make 2D and 3D games with your AI assistant. Compare art styles, choose blocks or graphics and build for Windows, Linux and mobile web.">
+  <meta property="og:description" content="Make 2D and 3D games with AI. Play Skyspool, switch styles mid-jump and create your own game for Windows, Linux and mobile browsers.">
   <meta property="og:url" content="https://gustavof1.github.io/Tato-Game-Engine/">
   <script type="application/ld+json">
   {
@@ -53,7 +53,7 @@
         ],
         "runtimePlatform": "WebAssembly and WebGL 2",
         "url": "https://gustavof1.github.io/Tato-Game-Engine/",
-        "description": "Make 2D and 3D games with your AI assistant. Compare art styles, choose blocks or graphics and build for Windows, Linux and mobile web.",
+        "description": "Make 2D and 3D games with AI. Play Skyspool, switch styles mid-jump and create your own game for Windows, Linux and mobile browsers.",
         "image": "https://gustavof1.github.io/Tato-Game-Engine/assets/img/social.png",
         "codeRepository": "https://github.com/Gustavof1/Tato-Game-Engine",
         "license": "https://github.com/Gustavof1/Tato-Game-Engine/blob/main/LICENSE",
@@ -68,6 +68,7 @@
           "Lua"
         ],
         "featureList": [
+          "Aseprite animation and Tiled map imports",
           "Interactive game design reviews",
           "Six 2D and 3D starter kits",
           "Skeletal animation",
@@ -79,7 +80,10 @@
     ]
   }
   </script>
+  <link rel="stylesheet" href="assets/arcade.css">
   <script defer src="assets/site.js"></script>
+  <script defer src="assets/arcade.js"></script>
+  <script defer src="assets/workbench.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to main content</a>
@@ -105,42 +109,69 @@
           <button class="menu" type="button" hidden aria-expanded="false" aria-label="Menu" aria-controls="navigation"><span></span></button>
         </div>
       </header>
-      <div class="glints" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="glints" aria-hidden="true"><i></i><i></i><i></i>
+        <svg viewBox="0 0 1000 535" preserveAspectRatio="none" fill="none">
+          <path d="M446 294Q486 249 559 229" stroke="#ffffed" stroke-width="3.2" pathLength="100"/>
+          <path d="M467 308Q489 266 566 248" stroke="#ffed93" stroke-width="2" pathLength="100"/>
+          <path d="M429 278Q462 246 512 237" stroke="#fff" stroke-width="1.8" pathLength="100"/>
+        </svg>
+      </div>
       <div class="wrap hero-body">
         <div class="intro" id="intro">
           <h1>Make games <br>with <em>AI.</em><span class="flair" aria-hidden="true"></span></h1>
-          <p>Bring an idea and your favorite AI assistant. Make a 2D or 3D game for Windows, Linux and the web, including mobile browsers.</p>
+          <p>Describe a world to your AI. Shape the art, tune the controls and play your 2D or 3D game on Windows, Linux or the web.</p>
           <div class="actions">
             <a href="#start" class="btn gold">Start creating <svg class="arrow" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 8h11L8 4l2-2 7 7-7 7-2-2 4-4H1z" fill="currentColor"/></svg></a>
-            <a class="btn light" href="#styles">Explore styles <span aria-hidden="true">↓</span></a>
+            <a class="btn light launch" href="#first-look"><span aria-hidden="true">▶</span> Play Skyspool</a>
           </div>
         </div>
       </div>
     </section>
     <section id="first-look" aria-labelledby="leap-title">
+      <div class="sky-dust" aria-hidden="true"></div>
       <div class="wrap leap-grid">
-        <div>
-          <div class="take"><i></i> Captured in Tato</div>
-          <h2 id="leap-title">One jump. <br>Three looks.</h2>
-          <p>Switch between the block test and two art directions. The fox takes off, catches a star and lands at the same instant in every version.</p>
-          <p><strong>You decide what to play first.</strong> Test the rules with simple shapes, or skip that step and play with graphics from the start.</p>
-          <a class="text-link" href="#start">Choose my first build ↓</a>
+        <div class="game-pitch">
+          <div class="take"><i></i>Playable demo · Made in Tato</div>
+          <h2 id="leap-title"><svg aria-hidden="true" viewBox="0 0 328 100">
+            <path fill="#ff6035" d="M5 88Q70 17 263 33Q94 29 8 94Z"/>
+            <path fill="#ffc845" d="M40 58Q143 1 285 22Q133 10 40 58Z"/>
+            <path fill="#fff5be" d="M133 18Q205 0 277 18Q210 5 133 18Z"/>
+            <path fill="#ffb337" d="M276 1L284 19L307 24L285 33L275 57L268 34L246 27L268 19Z"/>
+            <path fill="#fff5bf" d="M276 2L279 23L299 24L278 28L275 51L273 28L250 27L273 24Z"/>
+            <path fill="#f8ffdd" d="M312 41L315 50L324 53L315 56L312 65L309 56L300 53L309 50ZM98 3L100 10L107 12L100 14L98 21L96 14L89 12L96 10Z"/>
+          </svg>Skyspool</h2>
+          <p>One fox. One button. Catch the star and stick the landing. Switch the entire world mid-jump without losing your streak.</p>
+          <button class="text-link" type="button" id="remix">Make your own version <span aria-hidden="true">↘</span></button>
         </div>
-        <figure id="cut">
+        <figure id="cut" data-mode="reel" data-skin="moon" data-player="skyspool/player.html" aria-label="Skyspool">
           <div class="leap-film">
             <video data-look="blocks" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="assets/img/leap-blocks.webp" src="assets/img/leap-blocks.mp4" aria-label="Blocks" hidden></video>
             <video data-look="sunset" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="assets/img/leap-sunset.webp" src="assets/img/leap-sunset.mp4" aria-label="Sunset" hidden></video>
             <video data-look="moon" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="assets/img/leap-moon.webp" src="assets/img/leap-moon.mp4" aria-label="Moonlight"></video>
+            <div id="mount"></div>
+            <div class="hud">
+              <span id="score" hidden>★ 0</span>
+              <button id="motion" type="button" aria-label="Play clip">▶</button>
+              <button id="expand" type="button" aria-label="Full screen"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 10V3h7m4 0h7v7m0 4v7h-7m-4 0H3v-7"/></svg></button>
+            </div>
+            <button id="play" type="button">
+              <span id="notice" role="status" hidden></span>
+              <span id="action"><b aria-hidden="true">▶</b><span>Play Skyspool</span></span>
+            </button>
           </div>
           <figcaption>
-            <div class="takes" role="group" aria-label="Compare the same jump">
-              <button data-cut="blocks" type="button" aria-pressed="false">Blocks</button>
-              <button data-cut="sunset" type="button" aria-pressed="false">Sunset</button>
-              <button data-cut="moon" type="button" aria-pressed="true">Moonlight</button>
+            <div class="takes" role="group" aria-label="Change the art at any time">
+              <button data-cut="blocks" type="button" aria-pressed="false" aria-keyshortcuts="1"><i></i><span class="look-name">Blocks</span><kbd>1</kbd></button>
+              <button data-cut="sunset" type="button" aria-pressed="false" aria-keyshortcuts="2"><i></i><span class="look-name">Sunset</span><kbd>2</kbd></button>
+              <button data-cut="moon" type="button" aria-pressed="true" aria-keyshortcuts="3"><i></i><span class="look-name">Moonlight</span><kbd>3</kbd></button>
             </div>
-            <button id="motion" type="button" aria-label="Play clip">▶</button>
+            <button id="leave" type="button" hidden>Exit ↗</button>
           </figcaption>
         </figure>
+        <div class="demo-notes">
+          <span>Tap or press Space to run. Jump when the marker hits gold.</span>
+          <div><a download href="skyspool/Skyspool.zip">Game files ↓</a><a href="skyspool/credits.txt">Credits</a></div>
+        </div>
       </div>
     </section>
     <section class="workflow paper" id="how">
@@ -263,21 +294,31 @@
         <div class="shelf">
           <div class="chapter"><span>03</span> The toolkit</div>
           <h2>Give your AI a game studio.</h2>
-          <p class="lead">Tato runs the game. Your assistant can follow these guides and pick the tools each scene needs. Keep using the apps you love.</p>
+          <p class="lead">See how a character runs, a level takes shape and a landing lights up. Open a guide for the tools your assistant can use.</p>
+          <figure id="workbench">
+            <canvas width="800" height="472" aria-label="Animated illustration of game production"></canvas>
+            <figcaption><span id="bench-title">Sprite animation</span><div><button id="bench-prev" type="button" aria-label="Previous illustration">←</button><button id="bench-pause" type="button" aria-label="Pause animation">Ⅱ</button><button id="bench-next" type="button" aria-label="Next illustration">→</button></div></figcaption>
+          </figure>
           <a class="text-link" href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/docs/TOOLKIT.md">Explore all workflows ↗</a>
         </div>
         <div class="disciplines">
           <details name="tools" open>
             <summary><b aria-hidden="true">2D</b>Draw & animate</summary>
-            <p>Paint a hero, arrange the run cycle on a sprite sheet and check each landing frame.</p>
-            <p class="app-list">Krita · Pixelorama · Pencil2D</p>
+            <p>Import a sprite sheet from Aseprite. Keep the names and timing of each run, leap and landing.</p>
+            <p class="app-list">Aseprite · Krita · Pixelorama</p>
             <a class="text-link" href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/.agents/skills/tato-game-engine/references/art-2d.md">Open the guide ↗</a>
           </details>
           <details name="tools">
             <summary><b aria-hidden="true">3D</b>Models & rigs</summary>
             <p>Bring in a rigged character, blend walk and run clips and attach equipment to a hand.</p>
-            <p class="app-list">Blender · glTF Validator</p>
+            <p class="app-list">Blender · Material Maker · glTF Validator</p>
             <a class="text-link" href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/.agents/skills/tato-game-engine/references/art-3d.md">Open the guide ↗</a>
+          </details>
+          <details name="tools">
+            <summary><b aria-hidden="true">▦</b>Maps & collisions</summary>
+            <p>Draw a level in Tiled. Turn the platforms into solid ground, then run from the spawn point to the finish.</p>
+            <p class="app-list">Tiled · Tato</p>
+            <a class="text-link" href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/docs/LEVELS.md">Open the guide ↗</a>
           </details>
           <details name="tools">
             <summary><b aria-hidden="true">FX</b>Particles & shaders</summary>

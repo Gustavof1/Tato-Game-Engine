@@ -34,6 +34,24 @@ through [archive rules](../.gitattributes).
   sitemap through [Search Console](https://search.google.com/search-console).
   Indexing and ranking are up to each search engine.
 
+## Update Skyspool
+
+This public sample lives outside the engine starter. The hero and demo
+load the WebAssembly engine only when someone requests a game. Use a
+local HTTP server for the frame, game ZIP and WebAssembly downloads.
+
+1. Extract [the public game files](../website/skyspool/Skyspool.zip)
+   separately and follow `SKYSPOOL.md` in the archive. Work in that new
+   game. Run `python tools/tato.py preview --test` there.
+2. In the engine checkout run `python tools/showcase.py "../MySkyspool"`.
+   The [exporter](../tools/showcase.py) includes only approved game files,
+   replays, notices and the engine runtime. Review changes to those lists.
+   Publish the ZIP, byte offsets, notices and runtime together.
+3. Run `node tests/skyspool_browser.cjs` with Playwright and a WebGL 2
+   browser. It tests changing looks in midair, retry, scoring, pause,
+   touch input, the prompt handoff and the animated tool illustrations.
+   Repeat with `--live` after deployment.
+
 ## Test locally
 
 Use Python 3.10+ from the repository root. Open the [local preview](http://127.0.0.1:8000/)

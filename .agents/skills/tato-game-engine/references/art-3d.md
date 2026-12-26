@@ -14,7 +14,10 @@ attachments. Keep the editable scene outside `assets/`.
    coordinates, so check a known facing direction before adding rotations.
 2. Put base color on UV channel 0. Bake visual detail that depends on
    editor-only material nodes. Tato reads the base color or diffuse map.
-   Try `smooth`, `flat`, `cel` or `unlit` shading in the real scene.
+   [Material Maker](https://github.com/RodZill4/material-maker) can author
+   tileable textures. Export the base color and check its scale on the
+   model under the actual game light. Try `smooth`, `flat`, `cel` or
+   `unlit` shading in the real scene.
 3. For a rig, use unique joint and action names, at most four influences
    per vertex and at most 1,024 nodes including helpers. Bake constraints
    to local transform keys. Tato skips morph channels. Use in-place motion

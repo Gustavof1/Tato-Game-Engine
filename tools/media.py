@@ -204,18 +204,8 @@ def model(source: Path, output: Path) -> dict:
     return {"meshes": len(data["meshes"])}
 
 
-def prepare(root: Path, args: argparse.Namespace) -> dict:
-    root = root.resolve()
-    source = (root / args.source).resolve(strict=True)
-    if any(source.is_relative_to(root / name) for name in ("assets", "shaders")):
-        raise ToolError("Use a source outside the shipped assets/ and shaders/ directories.")
-    suffix, inputs = FORMATS[args.action]
-    if args.action == "sheet":
-        if not source.is_dir():
-            raise ToolError("Use a folder of PNG frames for a sprite sheet.")
-    elif not source.is_file() or source.suffix.lower() not in inputs:
-        raise ToolError(f"Expected one of {', '.join(inputs)} as input.")
-    relative = Path(args.output)
+def destination(root: Path, relative: Path, suffix: str) -> Path:
+    """Check an unused local asset destination before running any exporter."""
     if (relative.anchor or relative.parts[:1] != ("assets",) or relative.suffix != suffix
             or any(p.startswith(".") or any(c in p for c in "\\:\r\n") for p in relative.parts)):
         raise ToolError(f"Use a project-relative destination under assets/ ending in {suffix}.")
@@ -235,6 +225,22 @@ def prepare(root: Path, args: argparse.Namespace) -> dict:
             break
     if target.exists() or target.is_symlink():
         raise ToolError(f"Already exists: {relative}. Choose a new output name.")
+    return target
+
+
+def prepare(root: Path, args: argparse.Namespace) -> dict:
+    root = root.resolve()
+    source = (root / args.source).resolve(strict=True)
+    if any(source.is_relative_to(root / name) for name in ("assets", "shaders")):
+        raise ToolError("Use a source outside the shipped assets/ and shaders/ directories.")
+    suffix, inputs = FORMATS[args.action]
+    if args.action == "sheet":
+        if not source.is_dir():
+            raise ToolError("Use a folder of PNG frames for a sprite sheet.")
+    elif not source.is_file() or source.suffix.lower() not in inputs:
+        raise ToolError(f"Expected one of {', '.join(inputs)} as input.")
+    relative = Path(args.output)
+    target = destination(root, relative, suffix)
 
     # No partial converter output can ship, even after timeout or cancellation.
     with TemporaryDirectory(prefix="tato-export-") as temp:

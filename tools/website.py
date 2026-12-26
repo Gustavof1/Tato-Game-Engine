@@ -20,6 +20,7 @@ if not __package__:
 from tools.build import DEFAULT_JOBS, ToolError, development
 from tools.kits import KITS, files
 from tools.playtest import report
+from tools.showcase import verify as verify_demo
 
 SITE = ROOT / "website"
 URL = "https://gustavof1.github.io/Tato-Game-Engine/"
@@ -31,7 +32,9 @@ PAGES = {"index.html": "", "guide/index.html": "guide/",
 # illustration or font requires listing it here alongside its source.
 FILES = {
     *PAGES, "404.html", "README.md", ".nojekyll", "sitemap.xml",
-    "assets/site.css", "assets/site.js",
+    "assets/site.css", "assets/site.js", "assets/arcade.css", "assets/arcade.js", "assets/workbench.js",
+    *(f"skyspool/{name}" for name in ("player.html", "host.js", "portable.js", "portable.wasm",
+                                      "credits.txt", "Skyspool.zip", "files.json")),
     *(f"assets/img/leap-{mode}.{ext}" for mode in ("moon", "sunset", "blocks") for ext in ("mp4", "webp")),
     *(f"assets/fonts/{family}{extension}" for family in ("jersey-10", "dm-sans", "lilita-one")
       for extension in (".woff2", "-OFL.txt")),
@@ -106,10 +109,12 @@ def verify():
     for name in sorted(FILES):
         file = SITE / name
         check(file.is_file() and file.resolve() == file, f"Missing or redirected website file {name}")
+    verify_demo()
     docs = {URL + path: Page(name) for name, path in PAGES.items()}
     for path in ("", "pt-br/"):
         home = docs[URL + path]
-        check({"styles", "prototype", "choose", "maker"} <= home.ids, f"Missing gallery or prompt in {home.name}")
+        check({"styles", "prototype", "choose", "maker", "play", "cut", "remix", "workbench"} <= home.ids,
+              f"Missing demo, gallery or prompt in {home.name}")
         captures = [url for kind, url in home.references if kind == "preview"]
         check(sorted(Path(url).name for url in captures) == sorted(f"kit-{kit}.webp" for kit in KITS),
               f"Check the starter images in {home.name}")

@@ -9,9 +9,12 @@
 *.webp binary
 *.zip binary
 *.mp4 binary
+*.wasm binary
 
 # The engine starter uses git archive. Keep marketing files out of each game.
 website export-ignore
 tools/website.py export-ignore
 tests/site_browser.cjs export-ignore
+tests/skyspool_browser.cjs export-ignore
+tools/showcase.py export-ignore
 docs/WEBSITE.md export-ignore

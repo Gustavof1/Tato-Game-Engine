@@ -26,6 +26,22 @@ Keep visual studies in the design folder until cleared for use in the game.
   Include an equal inset inside every cell for soft edges. Keep every cell
   occupied, with no trimming, rotation or external gaps.
 
+## Import clips with different poses and timing
+
+For [Aseprite](https://github.com/aseprite/aseprite), export one flattened
+timeline as a PNG and a JSON array with frame tags. Keep them together
+outside the game assets. With Pillow installed in a Tato checkout, run
+`python tools/tato.py animation art/hero.json hero`. The command restores
+trimmed poses, writes one sheet and creates a matching Lua module.
+
+Use the returned `visual` with `fps` zero. Load
+`local Hero = require("animations.hero")`, then inside a game callback
+set `local index = Hero.frame("Run", tick)` and call
+`tato.set_frame("hero", index)`. Start `tick` at zero on a transition.
+Advance once per 60 Hz update. Check the clip name and phase against
+the import report. See `docs/ANIMATION.md` in the engine checkout for
+one-shot poses, timing limits and a complete example.
+
 ## Put a sheet in the game
 
 For example, put four 96 × 96 PNGs in `art/move/`. With

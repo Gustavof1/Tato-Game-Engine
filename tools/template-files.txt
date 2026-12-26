@@ -14,6 +14,7 @@
 .agents/skills/tato-game-engine/references/audio.md
 .agents/skills/tato-game-engine/references/effects.md
 .agents/skills/tato-game-engine/references/interface.md
+.agents/skills/tato-game-engine/references/levels.md
 .agents/skills/tato-game-engine/scripts/review.py
 .agents/skills/tato-game-engine/scripts/studio_theme.py
 .agents/skills/tato-game-engine/scripts/tato_design.py
@@ -46,6 +47,7 @@ assets/scripts/tato/ui.lua
 assets/scripts/tato/view.lua
 cmake/AssimpSkin.cmake
 cmake/Dependencies.cmake
+docs/ANIMATION.md
 docs/ASSETS.md
 docs/ASSISTANTS.md
 docs/AUTHORING.md
@@ -53,6 +55,7 @@ docs/BUILD.md
 docs/DESIGN.md
 docs/ENGINE.md
 docs/KITS.md
+docs/LEVELS.md
 docs/MEDIA.md
 docs/PREVIEW.md
 docs/PROJECT.md
@@ -168,10 +171,12 @@ tests/fall.json
 tests/jump.json
 tests/playtests.json
 tests/restart.json
+tests/test_animation.py
 tests/test_assets.py
 tests/test_design.py
 tests/test_graphics.py
 tests/test_kits.py
+tests/test_level.py
 tests/test_media.py
 tests/test_new_project.py
 tests/test_onboarding.py
@@ -182,11 +187,14 @@ tests/test_web.py
 tests/walk.json
 tests/web_browser.cjs
 tools/__init__.py
+tools/animation.py
 tools/asset_manifest.py
 tools/build.py
 tools/bundle.py
 tools/kits.py
 tools/kits/play.lua
+tools/level.lua
+tools/level.py
 tools/media.py
 tools/new_project.py
 tools/pack_agent.py

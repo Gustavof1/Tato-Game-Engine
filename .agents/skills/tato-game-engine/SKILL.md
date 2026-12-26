@@ -175,7 +175,8 @@ Use companion tools for authoring and export. The engine checkout includes
 `python tools/tato.py toolkit` and `python tools/tato.py media doctor`.
 The standalone skill carries the guides and design tools.
 
-- [2D and sprite animation](references/art-2d.md) for layers, frames and timing.
+- [2D and sprite animation](references/art-2d.md) for layers, frames and timing. Import an Aseprite JSON export with `python tools/tato.py animation art/hero.json hero`.
+- [Levels and collision maps](references/levels.md) for a Tiled room, spawn, goal and reachable paths. See `python tools/tato.py level tiled --help`.
 - [3D and character rigs](references/art-3d.md) for meshes, clips and joints.
 - [Effects and shaders](references/effects.md) for particles, materials and light.
 - [Music and sound](references/audio.md) for cues, loops, timing and mix.

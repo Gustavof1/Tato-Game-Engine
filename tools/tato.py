@@ -230,7 +230,13 @@ def main() -> int:
             print(state["command"])
         print("Use --help to list commands or status for the full project summary.")
         return 0
-    # The skill also works on its own, before a game or compiler exists.
+    # Keep optional importers out of the startup path for other commands.
+    if sys.argv[1:2] == ["animation"]:
+        from tools.animation import main as animation_main
+        return animation_main(sys.argv[2:])
+    if sys.argv[1:2] == ["level"]:
+        from tools.level import main as level_main
+        return level_main(sys.argv[2:])
     if sys.argv[1:2] == ["media"]:
         from tools.media import main as media_main
         return media_main(sys.argv[2:])
@@ -242,6 +248,8 @@ def main() -> int:
     commands.add_parser("design", help="co-design the game in HTML before prototyping (see design --help)")
     from tools.pack_agent import GUIDES, SKILL
     commands.add_parser("media", help="prepare images, models and sounds with optional local tools (see media --help)")
+    commands.add_parser("animation", help="turn tagged Aseprite exports into timed sprite clips")
+    commands.add_parser("level", help="import a Tiled JSON map as a playable collision layout")
     toolkit = commands.add_parser("toolkit", help="list creative guides or read one task-specific workflow")
     toolkit.add_argument("discipline", nargs="?", choices=tuple(GUIDES))
     commands.add_parser("status", help="show the current stage, unresolved choices and next step as JSON")

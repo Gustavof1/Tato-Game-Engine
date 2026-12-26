@@ -7,6 +7,7 @@ const { chromium, firefox, webkit } = require('playwright');
 
 const root = path.resolve(__dirname, '../website');
 const types = { '.html':'text/html', '.xml':'application/xml', '.css':'text/css', '.js':'text/javascript', '.mp4':'video/mp4',
+  '.json':'application/json', '.wasm':'application/wasm', '.zip':'application/zip',
   '.woff2':'font/woff2', '.svg':'image/svg+xml', '.webp':'image/webp', '.png':'image/png' };
 
 // Serve at the same project prefix as Pages so broken relative paths fail locally.
@@ -60,9 +61,10 @@ async function check(browser, base, pt=false) {
   await page.evaluate(() => document.fonts.ready);
   assert.equal(await page.title(), pt ? 'Crie jogos com IA | Tato Game Engine' : 'Make Games with AI | Tato Game Engine');
   assert.equal(await page.locator('h1').count(), 1);
-  assert.equal(await page.locator('#play, #demo, #sound, #jump').count(), 0);
+  assert.equal(await page.locator('#play').count(), 1);
+  assert.equal(await page.locator('#cut iframe').count(), 0);
   const cards = page.locator('.scene-card');
-  assert.equal(await page.locator('#toolkit details').count(), 5);
+  assert.equal(await page.locator('#toolkit details').count(), 6);
   for (const key of ['sunset','blocks','moon']) {
     await page.locator('[data-cut="'+key+'"]').click();
     assert.equal(await page.locator('[data-look="'+key+'"]').isVisible(), true);
@@ -246,4 +248,5 @@ async function main() {
     server.close();
   }
 }
-main().catch(error=>{console.error(error);process.exitCode=1;});
+module.exports = {serve};
+if (require.main === module) main().catch(error=>{console.error(error);process.exitCode=1;});

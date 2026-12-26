@@ -40,14 +40,15 @@ The shared HTML includes the picture. Keep private references out of it.
 
 These short guides also travel with the [portable skill](ASSISTANTS.md).
 Open the relevant one with any assistant. In the game folder,
-`python tools/tato.py toolkit` lists the guides. Add `2d`, `3d`, `effects`,
+`python tools/tato.py toolkit` lists the guides. Add `2d`, `3d`, `levels`, `effects`,
 `audio` or `ui` to read just one, as in `python tools/tato.py toolkit 3d`.
 A companion tool needs its own installation or an available integration.
 
 | Task | Optional companion projects | Result for Tato |
 | --- | --- | --- |
-| [2D art and frame animation](../.agents/skills/tato-game-engine/references/art-2d.md) | Krita, Pixelorama, Pencil2D, Tahoma2D, ComfyUI, ImageMagick | Transparent PNG or regular sprite sheet |
-| [3D modeling and skeletal animation](../.agents/skills/tato-game-engine/references/art-3d.md) | Blender, glTF-Validator, Three.js for comparison | Packed GLB with named clips |
+| [2D art and frame animation](../.agents/skills/tato-game-engine/references/art-2d.md) | Aseprite, Krita, Pixelorama, Pencil2D, Tahoma2D, ComfyUI, ImageMagick | Transparent PNG, sheet or [timed clips](ANIMATION.md) |
+| [3D modeling and skeletal animation](../.agents/skills/tato-game-engine/references/art-3d.md) | Blender, Material Maker, glTF-Validator, Three.js for comparison | Packed GLB with named clips |
+| [Level design](../.agents/skills/tato-game-engine/references/levels.md) | Tiled, optional PNG scenery | [Playable room](LEVELS.md) with merged walls and a checked path |
 | [Effects, particles and shaders](../.agents/skills/tato-game-engine/references/effects.md) | Effekseer, glslang | Lua burst, baked effect sheet or tested shader |
 | [Music, sound effects and mixing](../.agents/skills/tato-game-engine/references/audio.md) | jsfxr, Audacity, LMMS, FFmpeg | Cues, loops, volume controls and visual equivalents |
 | [UI, input and polish](../.agents/skills/tato-game-engine/references/interface.md) | Excalidraw, Penpot, Lucide, Inkscape | Artwork, live labels, controls and checked layouts |
@@ -73,6 +74,22 @@ one gameplay event handler so a changed animation cannot silently change
 the rules.
 
 ## Connect only the tools you need
+
+Start from the files the artist already has. A conversion doesn't require
+running the editor. Use a fresh output name each time.
+
+| Input | What the assistant can run |
+| --- | --- |
+| [Aseprite](https://github.com/aseprite/aseprite) JSON and PNG with named clips | `python tools/tato.py animation art/hero.json hero` |
+| [Tiled](https://github.com/mapeditor/tiled) finite orthogonal map with Solids and Markers | `python tools/tato.py level tiled art/room.tmj assets/levels/room.json` |
+
+For materials, build a surface in [Material Maker](https://github.com/RodZill4/material-maker)
+and export texture images. Start with a base color map in Blender, pack
+the images into the GLB and check a real frame in Tato. For ready-made
+sources, browse [Kenney](https://kenney.nl/assets) for sprites or level
+pieces and [Poly Haven](https://polyhaven.com/) for materials and models.
+Choose a coherent set, check the individual download terms, and keep
+the asset URL and attribution with the game's other credits.
 
 The [media commands](MEDIA.md) can invoke [Pillow](https://github.com/python-pillow/Pillow),
 [Inkscape](https://gitlab.com/inkscape/inkscape), [Blender](https://github.com/blender/blender)

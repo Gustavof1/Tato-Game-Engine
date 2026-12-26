@@ -19,6 +19,12 @@ Run `python tools/tato.py status` with Python 3.10+ in a trusted checkout.
   Respect decisions made directly in chat. Do not start another copy.
 - **Only a saved review.** Use `new ../MyGame --blank` from the template,
   then `design resume "saved-review.html"` inside the new game.
+- **A demo remix.** When the player links the site's Skyspool download,
+  keep their choice of first build and art direction. In the review
+  separate what they want to keep from what they want to change.
+  After approval, read `SKYSPOOL.md` in the download and merge its game
+  files into the fresh game only. Preserve the design folder. Run the
+  original replays, then update them as the player changes the rules.
 
 See [local setup](docs/WORKFLOW.md#start-locally) for export details.
 
@@ -112,7 +118,9 @@ playable scene without making them repeat the whole review.
 | Resume a design review and read player decisions | `python tools/tato.py design status` |
 | Recover the current proposal in a fresh workspace with only a saved HTML | `python tools/tato.py design resume "saved-review.html"` |
 | Discover shapes, modules and Lua calls | `python tools/tato.py context` |
-| Find [creative guides](docs/TOOLKIT.md) for 2D, 3D, effects, audio and UI | `python tools/tato.py toolkit` |
+| Find [creative guides](docs/TOOLKIT.md) for 2D, 3D, levels, effects, audio and UI | `python tools/tato.py toolkit` |
+| Import [Aseprite tags and frame timings](docs/ANIMATION.md) | `python tools/tato.py animation art/hero.json hero` |
+| Make a [playable room](docs/LEVELS.md) from Tiled JSON | `python tools/tato.py level tiled art/room.tmj assets/levels/room.json` |
 | Read one workflow and its companion repositories | `python tools/tato.py toolkit 3d` |
 | Discover optional [local exporters](docs/MEDIA.md) and check credits | `python tools/tato.py media doctor` and `python tools/tato.py media check` |
 | Get one function's parameters, units and results | `python tools/tato.py context raycast` |

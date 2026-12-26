@@ -9,6 +9,11 @@ Linux and the web**, including compatible **mobile browsers**.
 
 [Explore game styles](https://gustavof1.github.io/Tato-Game-Engine/#styles) · [Create a prompt](https://gustavof1.github.io/Tato-Game-Engine/#start) · [First-game guide](https://gustavof1.github.io/Tato-Game-Engine/guide/) · [Português](https://gustavof1.github.io/Tato-Game-Engine/pt-br/)
 
+**[Play Skyspool in your browser](https://gustavof1.github.io/Tato-Game-Engine/#first-look)**
+and switch worlds in the middle of a jump. Press Space or tap to run, then
+jump in the gold zone. Use 1, 2 or 3 to change the look. Choose **Make your
+own version** to turn the demo into a prompt for your assistant.
+
 ## Start with your idea
 
 Paste the repo link and your idea into a coding assistant. One sentence
@@ -55,6 +60,8 @@ The [creative toolkit](docs/TOOLKIT.md) connects your assistant to guides
 for sprites, 3D characters, animation, particles, shaders, music, sound
 effects and menus. Use your own files or ask for original work. Optional
 [media tools](docs/MEDIA.md) prepare images, sprite sheets, models and audio.
+Bring a [Tiled map](docs/LEVELS.md) to life with walls and a goal, or
+import [Aseprite animations](docs/ANIMATION.md) with named poses and timing.
 
 [Design reviews](docs/DESIGN.md) · [Art and audio](docs/ASSETS.md) · [Engine features](docs/ENGINE.md) · [Desktop setup](docs/BUILD.md) · [Web and mobile browsers](docs/WEB.md)
 
