@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / ".agents"
 NAME = "tato-game-engine"
 SKILL = PLUGIN / "skills" / NAME
+GUIDES = {"2d": "art-2d", "3d": "art-3d", "effects": "effects", "audio": "audio", "ui": "interface"}
 
 # Ship an explicit list so drafts, player files, credentials and generated
 # caches cannot join an archive when this command runs in a customized game.
@@ -16,6 +17,7 @@ FILES = (
     "SKILL.md", "agents/openai.yaml", "scripts/review.py", "scripts/tato_design.py", "scripts/studio_theme.py",
     "assets/cover.svg", "assets/example.json", "assets/studio.css", "assets/studio.html",
     "assets/studio.js", "assets/tato.svg", "assets/topics.json",
+    *(f"references/{name}.md" for name in GUIDES.values()),
 )
 
 

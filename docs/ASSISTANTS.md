@@ -41,7 +41,10 @@ support project skills under `.agents/skills/`. This repo includes one
 [Agent Skills](https://agentskills.io/specification) directory. A host that
 recognizes the folder can use it directly. For another compatible host,
 copy the entire `.agents/skills/tato-game-engine/` directory into its skills
-location. Keep `SKILL.md`, `scripts/`, `assets/` and `agents/` together.
+location. Keep `SKILL.md`, `scripts/`, `references/`, `assets/` and `agents/` together.
+The five creative guides work as plain Markdown with other assistants too.
+Use [the toolkit](TOOLKIT.md) to find one by task and [media tools](MEDIA.md)
+to prepare files in a game checkout.
 
 Try this invocation in Codex after the skill is available.
 

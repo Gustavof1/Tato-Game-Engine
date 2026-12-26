@@ -3,8 +3,8 @@
 [![Make games with AI on Windows, Linux and the web](https://gustavof1.github.io/Tato-Game-Engine/assets/img/social.png)](https://gustavof1.github.io/Tato-Game-Engine/)
 
 **Make a game with your AI assistant.** Describe one moment you want to
-play. Shape the rules together, try a quick prototype and change what
-doesn’t feel right. Tato builds the same 2D or 3D game for **Windows,
+play. Choose whether the first version has graphics or simple blocks.
+Tato builds the same 2D or 3D game for **Windows,
 Linux and the web**, including compatible **mobile browsers**.
 
 [Explore game styles](https://gustavof1.github.io/Tato-Game-Engine/#styles) · [Create a prompt](https://gustavof1.github.io/Tato-Game-Engine/#start) · [First-game guide](https://gustavof1.github.io/Tato-Game-Engine/guide/) · [Português](https://gustavof1.github.io/Tato-Game-Engine/pt-br/)
@@ -28,14 +28,17 @@ assistant can help with the design. If it can't reach GitHub, give it the
 
 ## What happens next?
 
-1. **Design together.** Open `Game-Design.html`. Choose, disagree or leave
-   notes. Save a copy and send it back, or reply in chat. Request the first
-   prototype when the idea feels right.
-2. **Play with simple shapes.** Open `Play.html` in a desktop browser.
-   Try the controls, goal and restart. Tell the assistant what to change.
-   No engine installation is needed to play this [offline preview](docs/PREVIEW.md).
-3. **Choose the look and sound.** Bring your own work, use licensed
-   libraries or ask for original assets. Share a desktop build or web link.
+1. **Design together.** Open `Game-Design.html`. Ask your assistant to
+   illustrate the same scene in different styles, send reference images,
+   or describe your own look. Save your choices and send the review back,
+   or reply in chat.
+2. **Choose what to play first.** A block test uses plain shapes to try
+   movement and collisions without finished art. Prefer graphics right
+   away? Skip the block preview and ask for one scene with the art and
+   animation you chose. [Watch the same jump three ways](https://gustavof1.github.io/Tato-Game-Engine/#first-look).
+3. **Play and refine.** Open `Play.html` in a desktop browser. Tell the
+   assistant what feels right and what to change. Share a desktop build or
+   a web link when you’re ready. [How the offline preview works](docs/PREVIEW.md).
 
 **Continuing later?** Give the assistant your game folder. Ask it to run
 `python tools/tato.py status` to find the next step. A saved review can also
@@ -47,6 +50,11 @@ Choose a [platformer, top-down, isometric, first-person, third-person or
 chase camera](docs/KITS.md). Mix hand-drawn sprites, pixel art, textured
 models, smooth surfaces, flat shading and cel shading. You can also start
 with a blank scene.
+
+The [creative toolkit](docs/TOOLKIT.md) connects your assistant to guides
+for sprites, 3D characters, animation, particles, shaders, music, sound
+effects and menus. Use your own files or ask for original work. Optional
+[media tools](docs/MEDIA.md) prepare images, sprite sheets, models and audio.
 
 [Design reviews](docs/DESIGN.md) · [Art and audio](docs/ASSETS.md) · [Engine features](docs/ENGINE.md) · [Desktop setup](docs/BUILD.md) · [Web and mobile browsers](docs/WEB.md)
 

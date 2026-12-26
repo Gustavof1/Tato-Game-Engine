@@ -77,11 +77,21 @@ def project_status(root: Path) -> dict:
         return step("draft", "Fill design/plan.json with concrete proposals and match the player's style. "
                     "See docs/DESIGN.md. Build once the outline is complete.", "python tools/tato.py design build")
 
-    state.update({key: design[key] for key in ("round", "needsAgreement", "reopened")})
+    state.update({key: design[key] for key in ("round", "needsAgreement", "reopened", "firstBuild", "style")})
     state["handoff"] = design["next"]
     if not design["reviewCurrent"]:
         return step("render", "Regenerate the review from the current plan and history before sharing.",
                     "python tools/tato.py design build")
+    if design["style"] == "generate":
+        return step("examples", "Read the feedback. Create contrasting images of the same moment using authorized "
+                    "tools. Attach with design style, rebuild the review and let the player choose before coding.",
+                    "python tools/tato.py design style --help")
+    if design["style"] == "provide":
+        return step("references", "Ask for the player's reference images if missing. Confirm what to borrow, "
+                    "review the direction together and record it before implementation.")
+    if design.get("legacyPrototype"):
+        return step("first-build", "An earlier review requested a prototype. Check the brief for a choice of "
+                    "blocks or graphics. Ask if unspecified. Keep the player's existing decisions.")
     notes = any(a["note"] or a["decision"] in ("discuss", "disagree", "alternative")
                 for a in design["answers"].values())
     if design["next"] == "revise" or (design["next"] == "undecided" and not design["reopened"]
@@ -89,20 +99,28 @@ def project_status(root: Path) -> dict:
         return step("revise", "Read feedback, revise the affected proposals and share a new review.",
                     "python tools/tato.py design status")
     if design["next"] == "prototype":
+        graphics = design["firstBuild"] == "graphics"
+        style = next((item for item in design["styles"] if item["id"] == design["style"]), None)
+        if style:
+            state["selectedStyle"] = style
+        direction = ("Include the chosen graphics in the first playable scene. Use toolkit for art and effects. "
+                     "Check the result against the references. Keep any block-only version internal."
+                     if graphics else "Use simple shapes for this rules test. Tell the player it has no finished art.")
         if untouched:
-            return step("prototype", "Check player notes and record the agreed playtest in docs/PROJECT.md. "
-                        "Choose a starter if useful or implement the loop in the empty scene.", "python tools/tato.py kit")
+            return step("prototype", "Record the agreed playtest in docs/PROJECT.md. " + direction,
+                        "python tools/tato.py toolkit" if graphics else "python tools/tato.py kit")
         if state["scene"] in KITS:
             return step("starter", "The camera starter still has its example rules. Implement the agreed loop, "
-                        "controls and restart. Replace the example replays.", "python tools/tato.py context")
+                        "controls and restart. Replace the example replays. " + direction, "python tools/tato.py context")
         if not has_tests:
             return step("replays", "Add game-specific success, failure and retry checks in tests/playtests.json. "
                         "See tests/README.md. Try the prototype before sharing it.")
         test = " --test" if shutil.which("node") else ""
-        return step("playtest", "Check the brief and test the current loop before sharing out/Play.html. "
-                    "Ask for feedback before production art.", "python tools/tato.py preview" + test)
+        return step("playtest", "Check the current brief for later changes. For the first delivery, test the loop "
+                    "before sharing out/Play.html. " + direction, "python tools/tato.py preview" + test)
     if phase and phase not in ("Design", "Template preview"):
         return step("brief", "Check the player's explicit chat decisions in docs/PROJECT.md against the open review. "
                     "Resolve any conflicts before proceeding.", "python tools/tato.py design status")
-    return step("review", "Share design/Game-Design.html. Ask for the saved HTML, feedback JSON or chat reply. "
+    return step("review", "Share design/Game-Design.html. Offer AI image examples and a choice between a block "
+                "test and playing with graphics immediately. Accept a saved HTML, feedback JSON or chat reply. "
                 "Wait for an explicit prototype request. Record chat decisions in docs/PROJECT.md.")

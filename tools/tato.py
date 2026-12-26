@@ -231,12 +231,19 @@ def main() -> int:
         print("Use --help to list commands or status for the full project summary.")
         return 0
     # The skill also works on its own, before a game or compiler exists.
+    if sys.argv[1:2] == ["media"]:
+        from tools.media import main as media_main
+        return media_main(sys.argv[2:])
     if sys.argv[1:2] == ["design"]:
         studio = ROOT / ".agents/skills/tato-game-engine/scripts/tato_design.py"
         return subprocess.run([sys.executable, str(studio), *sys.argv[2:]], cwd=ROOT).returncode
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("design", help="co-design the game in HTML before prototyping (see design --help)")
+    from tools.pack_agent import GUIDES, SKILL
+    commands.add_parser("media", help="prepare images, models and sounds with optional local tools (see media --help)")
+    toolkit = commands.add_parser("toolkit", help="list creative guides or read one task-specific workflow")
+    toolkit.add_argument("discipline", nargs="?", choices=tuple(GUIDES))
     commands.add_parser("status", help="show the current stage, unresolved choices and next step as JSON")
     diagnostics = commands.add_parser("doctor", help="check desktop prerequisites without installing anything")
     target = diagnostics.add_mutually_exclusive_group()
@@ -331,6 +338,14 @@ def main() -> int:
         doctor_web()
     elif action == "doctor":
         doctor()
+    elif action == "toolkit":
+        guides = {key: SKILL / "references" / (name + ".md") for key, name in GUIDES.items()}
+        if args.discipline:
+            print(guides[args.discipline].read_text(encoding="utf-8"))
+        else:
+            print(json.dumps({"overview": "docs/TOOLKIT.md", "command": "python tools/tato.py toolkit <discipline>",
+                              "check": "python tools/tato.py media doctor",
+                              "guides": {k: p.relative_to(ROOT).as_posix() for k, p in guides.items()}}))
     elif action == "status":
         from tools.workflow import project_status
         print(json.dumps(project_status(ROOT), separators=(",", ":")))

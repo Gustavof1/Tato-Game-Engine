@@ -68,7 +68,7 @@ class OnboardingTests(unittest.TestCase):
         saved.write_text(json.dumps(review), encoding="utf-8")
         self.studio("import", str(saved))
         self.assertEqual(project_status(self.game)["stage"], "revise")
-        review.update(round=2, next="prototype", message="",
+        review.update(round=2, next="prototype", firstBuild="blocks", message="",
                       answers={"vision": {"decision": "agree", "note": ""}})
         saved.write_text(json.dumps(review), encoding="utf-8")
         self.studio("import", str(saved))

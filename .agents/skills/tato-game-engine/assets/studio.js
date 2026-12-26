@@ -60,6 +60,20 @@ function icon(name) {
 }
 
 let feedback = initial;
+const styles = plan.styles || [];
+const buildLabels = {
+  blocks:t('Blocks first','Blocos primeiro'),
+  graphics:t('Graphics from the start','Com arte desde o início'),
+  undecided:t('Choose the first look','Escolha o visual inicial')
+};
+const sources = {
+  generate:t('Ask AI for examples','Pedir exemplos à IA'),
+  provide:t('I’ll send references','Vou enviar referências'),
+  description:t('Use my description','Usar minha descrição')
+};
+const needsLook = () => styles.length > 0 && feedback.firstBuild === 'graphics' && feedback.style === 'undecided';
+const waitingForArt = () => needsLook() || ['generate','provide'].includes(feedback.style);
+const needsBuild = () => feedback.firstBuild === 'undecided';
 const firstEdit = ids.find(id => Object.hasOwn(changes, id));
 let current = ids.includes(document.documentElement.dataset.start) ? document.documentElement.dataset.start : firstEdit || ids[0];
 let filter = 'all';
@@ -70,6 +84,8 @@ const fileId = document.documentElement.dataset.copy || 'original';
 const storageKey = ['tato-studio', location.pathname, initial.project, initial.revision, initial.round, fileId].join(':');
 function validDraft(d) {
   return d?.version === 1 && d.project === initial.project && d.revision === initial.revision &&
+    [undefined, ...Object.keys(buildLabels)].includes(d.firstBuild) &&
+    [undefined, 'undecided', ...Object.keys(sources), ...styles.map(item => item.id)].includes(d.style) &&
     d.round === initial.round && d.answers && typeof d.answers === 'object' && !Array.isArray(d.answers) &&
     ['', 'revise', 'prototype'].includes(d.next) && typeof d.message === 'string' &&
     Object.entries(d.answers).every(([id,a]) => ids.includes(id) && typeof a?.note === 'string' &&
@@ -79,6 +95,8 @@ try {
   const draft = JSON.parse(localStorage.getItem(storageKey) || 'null');
   if (validDraft(draft)) { feedback = draft; dirty = true; }
 } catch { storage = false; }
+feedback.firstBuild ??= 'undecided';
+feedback.style ??= 'undecided';
 const answer = id => feedback.answers[id] || {decision:'', note:''};
 const missing = () => core.filter(topic => answer(topic.id).decision !== 'agree');
 const count = () => topics.filter(topic => answer(topic.id).decision).length;
@@ -187,7 +205,10 @@ function topicPage() {
   const index = ids.indexOf(current);
   const topic = topics[index];
   const {note,decision} = answer(current);
-  return `${cover(index)}<div class="columns"><article class="proposal">
+  return `${cover(index)}${!index || current === 'art' ? `<button class="look-link" data-do="look">
+    ${icon('art')}<span>${needsBuild() ? t('Play with blocks or start with graphics?', 'Testar com blocos ou começar com arte?') : buildLabels[feedback.firstBuild]}</span>
+    <b>${styles.length ? t('Compare images','Comparar imagens') : t('Style options','Opções de estilo')} ${icon('go')}</b></button>` : ''}
+    <div class="columns"><article class="proposal">
     ${counter(topic)}
     <h2>${esc(topic.question)}</h2>
     ${topic.fromPlayer && (index || topic.fromPlayer !== plan.idea) ? `<details class="quote" ${narrow.matches ? '' : 'open'}>
@@ -226,18 +247,50 @@ function rows() {
       ${answer(id).note ? `<blockquote>${esc(answer(id).note)}</blockquote>` : ''}</button>`).join('') ||
       `<p class="empty">${t('No matching topics.','Nenhum tópico nesta seleção.')}</p>`;
 }
+function lookPanel() {
+  const option = (key, detail) => `<button class="build-option" data-do="build" data-key="${key}" aria-pressed="${feedback.firstBuild===key}">
+    <span>${icon(key==='blocks'?'assets':'art')}${buildLabels[key]} ${icon('agree')}</span>${detail}</button>`;
+  const board = styles.map(item=>`<article class="style-card">
+    <button class="enlarge" data-do="enlarge" data-key="${esc(item.id)}" aria-label="${t('Enlarge','Ampliar')} ${esc(item.label)}">
+      <img src="${esc(item.image)}" alt="${esc(item.label)}"><span aria-hidden="true">⤢</span></button>
+    <button class="swatch" data-do="style" data-key="${esc(item.id)}" aria-pressed="${feedback.style===item.id}">
+      ${icon('agree')} ${esc(item.label)}</button><p>${esc(item.description)}</p></article>`).join('');
+  return `<section class="look-panel card" id="look" tabindex="-1" aria-labelledby="look-title">
+    <h2 id="look-title">${t('What should the first build look like?', 'Como deve ser a primeira versão jogável?')}</h2>
+    <div class="build-grid">${option('blocks', t('Test movement, collisions and rules with simple shapes. The first version has no finished art. Add it after you play.',
+      'Teste movimento, colisões e regras com formas simples. A primeira versão vem sem arte final. A arte entra depois do teste.'))}
+    ${option('graphics', t('Skip the block preview. Play a small scene with characters, scenery and effects in your chosen style. Art takes longer to revise.',
+      'Pule o teste com blocos. Jogue uma cena pequena com personagens, cenário e efeitos no estilo escolhido. Ajustar a arte leva mais tempo.'))}</div>
+    <h3>${t('Which look fits your game?', 'Qual visual combina com seu jogo?')}</h3>
+    <p class="subtle">${board ? t('Open an image to enlarge it. Select its name to choose that direction. These are concepts for the game.',
+      'Abra uma imagem para ampliá-la. Selecione o nome para escolher o estilo. São estudos visuais do jogo.') :
+      t('Images make styles easier to compare. Would you like your AI to draw a few versions of the same scene?', 'Imagens ajudam a comparar estilos. Quer que a IA crie algumas versões da mesma cena?')}</p>
+    ${board ? `<div class="style-grid">${board}</div>` : ''}
+    <div class="style-options">${Object.entries(sources).map(([key,label]) =>
+      `<button class="swatch" data-do="style" data-key="${key}" aria-pressed="${feedback.style===key}">${icon('agree')} ${label}</button>`).join('')}</div>
+    <p class="subtle" id="style-help" role="status">${needsLook() ? t('Select a picture by name or choose “Use my description” to request a build with graphics.',
+      'Selecione uma imagem pelo nome ou escolha “Usar minha descrição” para pedir uma versão com arte.') :
+      waitingForArt() ? t('Send your review in chat. Choose a look together before asking for a build. This offline page cannot create images or send files.',
+      'Envie sua revisão no chat. Escolham o visual antes de pedir a primeira versão. Esta página offline não gera imagens nem envia arquivos.') :
+      t('You can also describe a mix in the notes. Click a choice again to clear it.', 'Você também pode descrever uma mistura nas notas. Clique de novo para desfazer a escolha.')}</p>
+    </section>`;
+}
 function handoff() {
   const open = missing();
-  const blocked = open.length > 0;
+  const blocked = open.length > 0 || needsBuild() || waitingForArt();
+  const nextLabel = feedback.firstBuild==='graphics' ? t('Request a build with art','Pedir versão com arte') :
+    feedback.firstBuild==='blocks' ? t('Request a block test','Pedir teste com blocos') : t('Request a first build','Pedir primeira versão');
   return `<h2>${t('What happens next?','E agora?')}</h2>
     <div class="handoff">
       <button class="secondary button" data-do="handoff" data-key="revise" aria-pressed="${feedback.next === 'revise'}">${icon('discuss')}${t('Revise together','Revisar em conjunto')}</button>
-      <button class="secondary button" data-do="handoff" data-key="prototype" aria-pressed="${feedback.next === 'prototype'}" ${blocked?'disabled':''}>${icon('playtest')}${t('Request a prototype','Pedir um protótipo')}</button>
+      <button class="secondary button" data-do="handoff" data-key="prototype" aria-pressed="${feedback.next === 'prototype'}" ${blocked?'disabled':''}>${icon('playtest')}${nextLabel}</button>
     </div>
-    <p class="subtle">${blocked ? t('You can share now. Agree on the first-playtest topics to request a prototype here.',
+    ${needsBuild() || waitingForArt() ? `<button class="text-button" data-do="look">${needsBuild()?buildLabels.undecided:t('Review images first','Revisar imagens primeiro')} ${icon('go')}</button>` : ''}
+    <p class="subtle">${open.length ? t('You can share now. Agree on the first-playtest topics to request a build here.',
       'Já é possível enviar. Para pedir um protótipo, aprove os tópicos do primeiro teste.') :
-      t('A prototype uses simple geometry. Other choices can stay open until you play.',
-      'O protótipo usa formas simples. Outras decisões podem aguardar o primeiro teste.')}</p>
+      needsLook() ? t('Choose a look or use your description before requesting graphics.', 'Escolha o visual ou use sua descrição antes de pedir uma versão com arte.') :
+      waitingForArt() ? t('Return this review to the assistant to continue with images.', 'Envie esta revisão ao assistente para continuar com imagens.') :
+      t('You can share feedback at any time. Save and send your request in chat.', 'Você pode comentar a qualquer hora. Salve e envie o pedido no chat.')}</p>
     ${blocked ? `<div class="pending">${open.map(topic =>
       `<button class="text-button" data-do="topic" data-key="${topic.id}">${esc(topic.label)}${icon('go')}</button>`).join('')}</div>` : ''}`;
 }
@@ -250,7 +303,7 @@ function reviewPage() {
     <div class="topic-kicker">${esc(plan.title)} · ${round}</div>
     <h1>${t('Your review','Sua revisão')}</h1>
     <p>${agreed} ${t('agreed','aprovados')} · ${count() - agreed} ${t('to revisit','a rever')} · ${topics.length - count()} ${t('open','em aberto')}</p>
-    </div><div class="columns summary">
+    </div>${lookPanel()}<div class="columns summary">
     <section><div class="filters">${Object.entries(filters).map(([key, label]) =>
       `<button class="filter" aria-pressed="${filter===key}" data-do="filter" data-key="${key}">${label}</button>`).join('')}</div>
       <div id="rows">${rows()}</div></section>
@@ -395,10 +448,27 @@ document.addEventListener('click',event=>{
   else if (action === 'next') navigate(ids[index+1] || 'review');
   else if (action === 'prev' && index > 0) navigate(ids[index-1]);
   else if (action === 'review') navigate('review');
+  else if (action === 'look') {
+    if (current !== 'review') navigate('review');
+    $('#look').focus({preventScroll:true});
+    $('#look').scrollIntoView({block:'start'});
+  }
+  else if (action === 'enlarge') {
+    const item = styles.find(s => s.id === key);
+    dialog(esc(item.label), `<img class="full-style" src="${esc(item.image)}" alt="${esc(item.label)}"><p>${esc(item.description)}</p>`);
+  }
+  else if (action === 'build' || action === 'style') {
+    const field = action === 'build' ? 'firstBuild' : 'style';
+    feedback[field] = feedback[field] === key ? 'undecided' : key;
+    feedback.next = '';
+    changed();
+    render();
+    $(`[data-do="${action}"][data-key="${CSS.escape(key)}"]`).focus({preventScroll:true});
+  }
   else if (action === 'decide') choose(key);
   else if (action === 'clear') { choose(''); $('.choice').focus(); }
   else if (action === 'handoff') {
-    if (key === 'prototype' && missing().length) return;
+    if (key === 'prototype' && (missing().length || needsBuild() || waitingForArt())) return;
     feedback.next = feedback.next === key ? '' : key;
     for (const choice of document.querySelectorAll('.handoff button'))
       choice.setAttribute('aria-pressed', String(feedback.next === choice.dataset.key));
@@ -438,7 +508,7 @@ $('#menu').innerHTML = icon('menu');
 $('#menu').setAttribute('aria-label',t('Open topics','Abrir tópicos'));
 $('#share').innerHTML = icon('share') + `<span>${reviewLabel}</span>`;
 $('#share').setAttribute('aria-label',reviewLabel);
-if (feedback.next === 'prototype' && missing().length) feedback.next = '';
+if (feedback.next === 'prototype' && (missing().length || needsBuild() || waitingForArt())) feedback.next = '';
 closeMenu();
 render();
 saveState();

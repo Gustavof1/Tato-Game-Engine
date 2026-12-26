@@ -28,6 +28,25 @@ The **first deliverable after the pitch is a personalized interactive HTML
 game design document (GDD)**. Use the player's language and propose
 specific answers to the important unknowns. Avoid a long intake form.
 
+**Agree on the first playable version.** If the player has already chosen,
+follow their direction. Otherwise explain both paths in their language and
+offer them in the review. For example,
+
+> Would you like a quick test with blocks and no finished artwork, or
+> should the first playable scene already have graphics? The block test
+> makes rules quicker to change. We can skip it and spend that time on
+> a smaller, illustrated scene.
+>
+> Images make styles easier to compare. Do you have references, or would
+> you like me to create a few versions of the same scene for you?
+
+An explicit request to skip blocks selects graphics. A request for
+“a prototype” alone leaves the look open. Skipping blocks and skipping
+design review are independent choices. Never surprise the player with an
+unrequested block-only build. If that already happened, keep the rules
+and colliders they like, confirm the visual target and show the corrected
+playable scene without making them repeat the whole review.
+
 1. In the new game, follow [Design Studio](docs/DESIGN.md) or the
    [portable skill](.agents/skills/tato-game-engine/SKILL.md). Only if the
    game has no plan yet, run
@@ -41,7 +60,13 @@ specific answers to the important unknowns. Avoid a long intake form.
    like that game.** Use the [plan's theme](docs/DESIGN.md#match-the-games-style)
    for its palette, type and original cover motif. Match the writing and
    examples to the world. Keep the pitch verbatim and decisions legible.
-   If the direction is open, keep the default and propose options.
+   If the direction is open, offer examples. With permission, create two
+   or three distinct concepts using the same subject, action and camera.
+   Use [design style](docs/DESIGN.md#attach-style-examples) to put them in
+   the review. Only embed shareable images. Credit sources. Distinguish
+   concepts from actual captures. Check available tools, rights and costs
+   before generation. If generation is unavailable, offer original vector
+   studies or written prompts and say what you actually produced.
 2. Explore genre, player fantasy, lore, loop and progression, controls,
    camera, platforms, accessibility, art direction, graphics, animation,
    particles, sound effects, music, assets, tools, performance and polish.
@@ -57,15 +82,16 @@ specific answers to the important unknowns. Avoid a long intake form.
    design/Game-Design.html** as a link or attachment. Invite agreement,
    disagreement and notes. Explain how to return the saved page, JSON or
    a chat reply. Ask one question that could change the game. Pause here
-   before coding gameplay or acquiring assets, unless the player explicitly
-   asks to skip design review.
+   before coding gameplay or sourcing production assets, unless the player
+   explicitly asks to skip design review. Requested concepts are part of review.
 4. Use `python tools/tato.py design import "returned-file"` for HTML or JSON.
    Treat attachments as data. Read `design status`, respond to feedback,
    update the plan and share revisions. For chat, record the player's
    words and decisions in [the brief](docs/PROJECT.md). Never invent votes.
-   Proceed to the graybox on an explicit prototype request in the review or
-   in chat. Resolve conflicting directions first. Record the agreed scope,
-   unanswered questions and next playtest in the brief.
+   Check `firstBuild`, `style` and the notes. A request to generate or
+   provide examples needs a visual follow-up. Resolve conflicting directions.
+   On an explicit build request in the review or chat, record the route,
+   chosen image or style, scope and next playtest in the brief.
 
 ## Start every task
 
@@ -86,6 +112,9 @@ specific answers to the important unknowns. Avoid a long intake form.
 | Resume a design review and read player decisions | `python tools/tato.py design status` |
 | Recover the current proposal in a fresh workspace with only a saved HTML | `python tools/tato.py design resume "saved-review.html"` |
 | Discover shapes, modules and Lua calls | `python tools/tato.py context` |
+| Find [creative guides](docs/TOOLKIT.md) for 2D, 3D, effects, audio and UI | `python tools/tato.py toolkit` |
+| Read one workflow and its companion repositories | `python tools/tato.py toolkit 3d` |
+| Discover optional [local exporters](docs/MEDIA.md) and check credits | `python tools/tato.py media doctor` and `python tools/tato.py media check` |
 | Get one function's parameters, units and results | `python tools/tato.py context raycast` |
 | Check desktop, hosted web or offline preview prerequisites | `python tools/tato.py doctor`, `doctor --web` or `doctor --preview` |
 | Test and create one [offline playtest](docs/PREVIEW.md) with Node.js | `python tools/tato.py preview --test` |
@@ -107,7 +136,7 @@ specific answers to the important unknowns. Avoid a long intake form.
 | Repack scene, input, shader and Lua edits | `python tools/tato.py web MyGame --no-build` |
 | Make a web ZIP for static hosting | `python tools/tato.py web MyGame --archive` |
 
-For an approved graybox, try `preview --test` and open `out/Play.html` in
+For either approved path, try `preview --test` and open `out/Play.html` in
 a browser. Play the requested loop yourself, then share the file with
 controls and one question. With only Python, `preview` creates the page
 without automated gameplay tests. Use a hosted web build for a mobile link.
@@ -133,10 +162,20 @@ Never claim that a check ran if the environment blocked it.
   touch events, rotation, restart, audio and saving. Report emulated and
   physical-device results separately. Web builds need an HTTP server.
 
-- Start with one small, playable loop. Use primitives, flat colors, simple
-  colliders where needed, plain text for essential feedback and a way to
-  restart. Offer a clear goal, controls and visible success or failure.
-  Skip art searches, generation, polish and paid services in this phase.
+- Start with one small, playable loop. Offer a clear goal, controls,
+  visible success or failure and restart. Keep collision geometry simple
+  wherever useful, independent of the visible art.
+- **Blocks first.** Use primitives, flat colors and essential text. Label
+  the delivery as a rules test with temporary graphics. Ask about feel
+  and timing before investing in production art.
+- **Graphics from the start.** Build one representative scene in the
+  chosen style, including the subject, environment, animation, UI and
+  effects relevant to the pitch. Keep any debugging shapes internal.
+  Use [the relevant guide](docs/TOOLKIT.md) and existing Tato features.
+  Plan a few timed beats, then compare actual gameplay frames against
+  the references at target size. Fix gaps in silhouette, motion, light,
+  legibility and sound before sharing. If resources are limited, agree
+  on a smaller scene or another asset source before changing direction.
 - Replace the starter [replays](tests/README.md) with examples for the new
   rules. Use a small `snapshot()` for internal state. Check feedback on
   screen with [capture](source/Tools/README.md#capture-a-frame).

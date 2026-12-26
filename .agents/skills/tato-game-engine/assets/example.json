@@ -26,7 +26,7 @@
       "core": true,
       "label": "Gameplay loop",
       "question": "What happens in the first minute?",
-      "proposal": "Move a block across a small platform. Touch the marked pad to finish. Keep the route visible and offer an instant retry.",
+      "proposal": "Guide a courier across a small platform. Touch the marked pad to finish. Keep both routes visible and offer an instant retry.",
       "why": "One action, one obstacle and a clear ending let us judge jump timing in a few seconds.",
       "alternative": "String together three obstacles. This tests rhythm, but makes it harder to tell which jump caused a problem.",
       "test": "Check that the pad responds to contact, a fall resets the stage and a retry takes one input.",
@@ -52,8 +52,8 @@
       "core": true,
       "label": "First playtest",
       "question": "What should we learn from the first build?",
-      "proposal": "Build one room from a block, a wall, a platform and a finish sensor. Give the player one goal in plain text. Leave out scoring, textures and sound.",
-      "why": "If the route is confusing with five simple shapes, more detail will make the cause harder to see.",
+      "proposal": "Try one crossing with a low wall, a landing pad and an instant restart. With blocks, a cube stands in for the courier while we tune the jump. With graphics, the first crossing already shows the courier, beacon and scenery in your chosen style.",
+      "why": "Blocks let us change distances quickly. Graphics take longer but show whether the wall, landing and goal read clearly together.",
       "alternative": "Compare two camera angles in separate builds. This gives better evidence about depth, but takes a second playtest.",
       "test": "Let a new player try both routes without hints. Record the first hesitation, a failed jump and how they recover.",
       "fromPlayer": "I want both routes to feel good."
@@ -62,8 +62,8 @@
       "id": "world",
       "core": false,
       "label": "World & story",
-      "question": "Does the little block need a story?",
-      "proposal": "Let the block carry a last message to a beacon. In a later art pass, one light on the block could transfer to the pad on arrival.",
+      "question": "What is the courier carrying?",
+      "proposal": "Let the courier carry a last message to a beacon. A light on the courier could transfer to the pad on arrival.",
       "why": "A delivery explains why the pad matters without delaying the first movement.",
       "alternative": "Keep the world abstract. The goal is quicker to read, but there is less reason to wonder what lies beyond it.",
       "test": "After the first delivery, ask what changed and what the player thinks they carried."
@@ -82,11 +82,11 @@
       "id": "art",
       "core": false,
       "label": "Art direction",
-      "question": "What visual language keeps the route clear?",
-      "proposal": "After the movement test, try a tabletop diorama. Borrow the strong silhouettes of cut-paper models and the limited palette of screen prints. Keep landing surfaces light and vertical edges dark.",
+      "question": "Would you like the AI to illustrate two versions of this crossing, or do you have your own references?",
+      "proposal": "Try a tabletop diorama. Borrow the strong silhouettes of cut-paper models and the limited palette of screen prints. Keep landing surfaces light and vertical edges dark.",
       "why": "From above, a strong side face tells the player that the wall has height. The jump still reads when colors are muted.",
       "alternative": "Use a luminous wireframe grid. It shows scale precisely, but makes the beacon compete with the floor.",
-      "test": "At a small window size and in grayscale, identify the start, wall and destination within three seconds.",
+      "test": "Compare images of the same crossing from the same angle. At phone size, can you find the courier, wall and landing within three seconds?",
       "palette": [
         {
           "hex": "#191E32",
@@ -125,7 +125,7 @@
       "core": false,
       "label": "Motion & effects",
       "question": "Which movements deserve an effect?",
-      "proposal": "Reserve a short compression for landing and a tiny ring of particles for delivery. Keep the block’s collision box fixed. Leave the camera still.",
+      "proposal": "Reserve a short compression for landing and a tiny ring of particles for delivery. Keep the courier’s collision box fixed. Leave the camera still.",
       "why": "Different cues distinguish a normal landing from a completed delivery. A stable horizon keeps the next jump readable.",
       "alternative": "Use a single ripple in the pad and no airborne effects. It is calmer, with less emphasis on landing weight.",
       "test": "Compare the same replay with effects enabled and disabled. Contact times should match and neither cue should obscure the edge."
@@ -136,7 +136,7 @@
       "label": "Music & sound",
       "question": "How will the player hear success?",
       "proposal": "Use a soft tap on landing and a clear two-note reply at the beacon. Let a sparse marimba motif wait until the first move. Keep independent music and effects volume.",
-      "why": "The beacon answers the player even when they are looking at the block. Quiet retries keep short sessions comfortable.",
+      "why": "The beacon answers the player even when they are looking at the courier. Quiet retries keep short sessions comfortable.",
       "alternative": "Start with environmental sound only. This gives each contact more space but removes the musical cue to begin.",
       "test": "Repeat five attempts, then mute the game. Check that success is distinct in sound and still obvious in silence."
     },
@@ -147,18 +147,18 @@
       "question": "How much information belongs on screen?",
       "proposal": "Show a single goal and the current device’s controls. Pair the finish color change with a disappearing marker and a written result. Offer larger text and reduced motion.",
       "why": "Text and shape carry the same information as color, so the player has more than one way to recognize success.",
-      "alternative": "Place prompts beside the block. This reduces eye movement but could hide the edge of the platform.",
+      "alternative": "Place prompts beside the courier. This reduces eye movement but could hide the edge of the platform.",
       "test": "At 1280 × 720, try larger text, muted audio and reduced motion. Verify the route, goal and retry control remain clear."
     },
     {
       "id": "assets",
       "core": false,
       "label": "Assets & sources",
-      "question": "What should replace the blocks first?",
-      "proposal": "Once movement feels right, replace only the finish pad. Try an original low-poly beacon or a supplied model. Keep its pivot, footprint and sensor unchanged. Record its source and terms.",
-      "why": "A single swap checks the material, scale and silhouette before committing to a whole set of assets.",
+      "question": "Where should the courier, platform and beacon come from?",
+      "proposal": "Use original models or your supplied files for the first illustrated crossing. Match the chosen reference, preserve the landing sensor and record each source and its terms.",
+      "why": "Testing the three silhouettes together shows whether the delivery reads from above.",
       "alternative": "Use a free modular kit after checking the item’s terms. It may save modeling time but change the scale of the world.",
-      "test": "Compare the same approach before and after the swap. The same frame should trigger delivery, and the file should appear in the credits."
+      "test": "Replay the same approach with collision outlines visible. The pad should trigger on contact, and each asset should appear in the credits."
     },
     {
       "id": "tools",

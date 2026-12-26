@@ -6,18 +6,36 @@ starter contains simple shapes, collision, input, a goal, restart and three
 playtests. The concept illustrations stay on the site. They are visual
 references for discussion. No finished characters, levels or art are installed.
 
+## Choose the first playable look
+
+The six starters are optional foundations for either approach. Use the
+player's choice from the review or chat. Ask if the choice is still open.
+
+- **Blocks first.** Test movement, timing and collision with plain shapes
+  and simple hints. Explain that the first build has no finished art.
+- **Graphics first.** Skip the block test. Use the starter's camera, rules
+  or controls behind the scenes. Deliver a playable scene with the agreed
+  artwork, environment and feedback. Preserve the collision dimensions.
+
+If no style has been chosen, offer to make two or three images of the
+same moment at the same camera angle. The player can also supply references
+or describe the look. Try `python tools/tato.py toolkit 2d` or
+`python tools/tato.py toolkit 3d` for the [art workflows](TOOLKIT.md).
+
 ## Start from an agreed idea
 
 From the template, run `python tools/tato.py start ../MyGame --idea "Player pitch"`.
 Open the new game and follow the [design review](DESIGN.md). Once the
-player wants a playable prototype, choose one starter inside that game.
+player requests a playable version, choose a fitting starter in an
+untouched blank game or use the camera module on its own.
 
 ```sh
 python tools/tato.py kit
 python tools/tato.py kit platformer
-python tools/tato.py preview --test --open
 ```
 
+Adapt the starter to the chosen first build and update the replays.
+Run `python tools/tato.py preview --test --open` to inspect the result.
 The [offline preview](PREVIEW.md) uses Node.js for `--test`. Use `preview --open`
 with Python alone or `test` and `run` for [desktop](BUILD.md).
 
@@ -27,8 +45,9 @@ It keeps your design and brief intact. If an existing game has custom
 files, use a fresh blank folder for comparison and copy the parts you want.
 The [camera module](../assets/scripts/tato/view.lua) works on its own.
 
-Move the teal shape to the gold marker. Press **R** or controller **Y**
-to restart. A controller can move with the left stick or D-pad.
+In the original starter, move the teal shape to the gold marker.
+Press **R** or controller **Y** to restart. A controller can move with
+the left stick or D-pad.
 [Web builds](WEB.md) expose equivalent touch controls. Edit the goal,
 camera and replays once the basic test works.
 
@@ -106,6 +125,6 @@ sprite sheets, or provide its own shaders.
 
 Use `quad` for a textured XY surface, `plane` for an XZ surface and
 `sprite` for an unlit overlay in drawable pixels. Add `texture` under
-`visual` after the player is ready for art. Follow the
+`visual` for a textured surface. Follow the
 [asset workflow](ASSETS.md) for credits. The [scene schema](../assets/scene.schema.json)
 and `python tools/tato.py context` list every option.

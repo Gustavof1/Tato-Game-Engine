@@ -10,6 +10,21 @@ idea together. Replace this example with the pitch, constraints, decisions,
 remaining questions and next playtest. Link the generated GDD when available.
 Keep the brief short enough to read at the beginning of each session.
 
+## Capture the player's direction
+
+For a new game, record what the player actually requested. The preview
+below is only an example.
+
+- **First build** — Blocks with basic text and no finished art, or skip
+  blocks and include graphics in the first playable scene. Mark the choice
+  open when unclear. Explain the difference and ask before building.
+- **Style** — If the look is open, offer two or three AI-created images
+  of the same moment, the player's own references or a description alone.
+  Note any selected example, what to preserve and what to change.
+- **Scope** — State which action, environment, art, sound and controls
+  the player expects in the next build. Link the relevant
+  [creative workflow](TOOLKIT.md). Record any agreed deferrals.
+
 ## Playable now
 
 The movement preview starts at [assets/scene.json](../assets/scene.json).
@@ -32,7 +47,8 @@ restarts the scene. Press R to try again at any time.
   route felt natural and whether the jump timing matched expectations.
 - **Change after feedback** — Record the decision, reason and next check
   here. Keep guesses separate from what the player actually said.
-- **Art** — Deferred. No external assets or generation budget required.
+- **Art in this template preview** — Simple shapes only. No external
+  assets or generation budget required.
 
 ## Handoff checklist
 

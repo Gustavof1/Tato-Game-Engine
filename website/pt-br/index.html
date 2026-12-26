@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Crie jogos com IA | Tato Game Engine</title>
-  <meta name="description" content="Crie jogos 2D e 3D com seu assistente de IA. Comece com seis protótipos jogáveis e publique para Windows, Linux e web, inclusive no navegador do celular.">
+  <meta name="description" content="Crie jogos 2D e 3D com seu assistente de IA. Compare estilos, escolha blocos ou arte e publique para Windows, Linux e web, inclusive no celular.">
   <link rel="canonical" href="https://gustavof1.github.io/Tato-Game-Engine/pt-br/">
   <link rel="alternate" hreflang="en" href="https://gustavof1.github.io/Tato-Game-Engine/">
   <link rel="alternate" hreflang="pt-BR" href="https://gustavof1.github.io/Tato-Game-Engine/pt-br/">
@@ -26,7 +26,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Crie jogos com IA · Tato Game Engine">
-  <meta property="og:description" content="Crie jogos 2D e 3D com seu assistente de IA. Comece com seis protótipos jogáveis e publique para Windows, Linux e web, inclusive no navegador do celular.">
+  <meta property="og:description" content="Crie jogos 2D e 3D com seu assistente de IA. Compare estilos, escolha blocos ou arte e publique para Windows, Linux e web, inclusive no celular.">
   <meta property="og:url" content="https://gustavof1.github.io/Tato-Game-Engine/pt-br/">
   <script type="application/ld+json">
   {
@@ -53,7 +53,7 @@
         ],
         "runtimePlatform": "WebAssembly and WebGL 2",
         "url": "https://gustavof1.github.io/Tato-Game-Engine/pt-br/",
-        "description": "Crie jogos 2D e 3D com seu assistente de IA. Comece com seis protótipos jogáveis e publique para Windows, Linux e web, inclusive no navegador do celular.",
+        "description": "Crie jogos 2D e 3D com seu assistente de IA. Compare estilos, escolha blocos ou arte e publique para Windows, Linux e web, inclusive no celular.",
         "image": "https://gustavof1.github.io/Tato-Game-Engine/assets/img/social-pt.png",
         "codeRepository": "https://github.com/Gustavof1/Tato-Game-Engine",
         "license": "https://github.com/Gustavof1/Tato-Game-Engine/blob/main/LICENSE",
@@ -95,6 +95,7 @@
           <a href="#how">Como funciona</a>
           <a href="#styles">Estilos</a>
           <a href="guia/">Guia</a>
+          <a href="#toolkit">Ferramentas</a>
           <a href="#faq">Dúvidas</a>
         <a class="language" href="../" lang="en" hreflang="en" aria-label="Read in English"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="7.5"/><ellipse cx="9" cy="9" rx="3.2" ry="7.5"/><path d="M2 9h14"/></svg> EN</a>
         </nav>
@@ -104,6 +105,7 @@
           <button class="menu" type="button" hidden aria-expanded="false" aria-label="Menu" aria-controls="navigation"><span></span></button>
         </div>
       </header>
+      <div class="glints" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="wrap hero-body">
         <div class="intro" id="intro">
           <h1>Crie jogos <br>com <em>IA.</em><span class="flair" aria-hidden="true"></span></h1>
@@ -113,6 +115,32 @@
             <a class="btn light" href="#styles">Ver estilos <span aria-hidden="true">↓</span></a>
           </div>
         </div>
+      </div>
+    </section>
+    <section id="first-look" aria-labelledby="leap-title">
+      <div class="wrap leap-grid">
+        <div>
+          <div class="take"><i></i> Gravado na Tato</div>
+          <h2 id="leap-title">Um salto. <br>Três visuais.</h2>
+          <p>Alterne entre o teste com blocos e duas direções de arte. A raposa salta, pega uma estrela e pousa no mesmo instante em cada versão.</p>
+          <p><strong>Você escolhe como começar.</strong> Teste as regras com formas simples ou pule essa etapa e jogue com arte desde a primeira versão.</p>
+          <a class="text-link" href="#start">Escolher minha primeira versão ↓</a>
+        </div>
+        <figure id="cut">
+          <div class="leap-film">
+            <video data-look="blocks" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="../assets/img/leap-blocks.webp" src="../assets/img/leap-blocks.mp4" aria-label="Blocos" hidden></video>
+            <video data-look="sunset" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="../assets/img/leap-sunset.webp" src="../assets/img/leap-sunset.mp4" aria-label="Pôr do sol" hidden></video>
+            <video data-look="moon" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="../assets/img/leap-moon.webp" src="../assets/img/leap-moon.mp4" aria-label="Luar"></video>
+          </div>
+          <figcaption>
+            <div class="takes" role="group" aria-label="Compare o mesmo salto">
+              <button data-cut="blocks" type="button" aria-pressed="false">Blocos</button>
+              <button data-cut="sunset" type="button" aria-pressed="false">Pôr do sol</button>
+              <button data-cut="moon" type="button" aria-pressed="true">Luar</button>
+            </div>
+            <button id="motion" type="button" aria-label="Reproduzir vídeo">▶</button>
+          </figcaption>
+        </figure>
       </div>
     </section>
     <section class="workflow paper" id="how">
@@ -126,12 +154,12 @@
               <p>Comece com uma frase. Seu assistente de IA cria um documento interativo no estilo do jogo que você imaginou. Escolha uma proposta, questione uma regra ou deixe um comentário.</p>
             </details>
             <details name="steps">
-              <summary><span>2</span>Teste com blocos</summary>
-              <p>Quando vocês chegarem a um acordo, o assistente cria e testa uma versão simples. Abra Play.html no computador e experimente um salto. Ficou pesado? Peça mais tempo no ar.</p>
+              <summary><span>2</span>Escolha como começar</summary>
+              <p>Peça opções de imagem da mesma cena. Escolha um visual ou teste as regras com blocos primeiro. Seu assistente cria e testa a versão que você escolheu.</p>
             </details>
             <details name="steps">
               <summary><span>3</span>Crie seu mundo</summary>
-              <p>Mantenha os movimentos que funcionaram. Acrescente personagens, cenários, sons e pequenos detalhes. Depois peça ao assistente uma versão para compartilhar.</p>
+              <p>Abra o Play.html, experimente um salto e diga o que quer mudar. Refine os movimentos, o cenário e os sons. Compartilhe uma versão para computador ou um link.</p>
             </details>
             <a class="text-link" href="guia/">Guia do primeiro jogo <svg class="arrow" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 8h11L8 4l2-2 7 7-7 7-2-2 4-4H1z" fill="currentColor"/></svg></a>
           </div>
@@ -230,10 +258,52 @@
         </div>
       </div>
     </section>
+    <section class="workshop" id="toolkit">
+      <div class="wrap">
+        <div class="shelf">
+          <div class="chapter"><span>03</span> Ferramentas</div>
+          <h2>Um estúdio de jogos para sua IA.</h2>
+          <p class="lead">A Tato roda o jogo. Seu assistente pode seguir estes guias e escolher as ferramentas de cada cena. Continue usando seus aplicativos favoritos.</p>
+          <a class="text-link" href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/docs/TOOLKIT.md">Ver todos os guias ↗</a>
+        </div>
+        <div class="disciplines">
+          <details name="tools" open>
+            <summary><b aria-hidden="true">2D</b>Desenho e animação</summary>
+            <p>Desenhe o personagem, monte uma folha de sprites com a corrida e confira cada quadro da aterrissagem.</p>
+            <p class="app-list">Krita · Pixelorama · Pencil2D</p>
+            <a class="text-link" href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/.agents/skills/tato-game-engine/references/art-2d.md">Ler o guia ↗</a>
+          </details>
+          <details name="tools">
+            <summary><b aria-hidden="true">3D</b>Modelos e esqueletos</summary>
+            <p>Importe um personagem com esqueleto, misture caminhada e corrida e prenda objetos à mão.</p>
+            <p class="app-list">Blender · glTF Validator</p>
+            <a class="text-link" href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/.agents/skills/tato-game-engine/references/art-3d.md">Ler o guia ↗</a>
+          </details>
+          <details name="tools">
+            <summary><b aria-hidden="true">FX</b>Partículas e shaders</summary>
+            <p>Planeje o rastro de uma magia, ajuste o brilho e confira se o impacto está visível no celular.</p>
+            <p class="app-list">Effekseer · glslang</p>
+            <a class="text-link" href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/.agents/skills/tato-game-engine/references/effects.md">Ler o guia ↗</a>
+          </details>
+          <details name="tools">
+            <summary><b aria-hidden="true">♫</b>Som e música</summary>
+            <p>Componha um trecho em loop, sincronize os passos e equilibre os volumes durante a ação.</p>
+            <p class="app-list">Audacity · LMMS · FFmpeg</p>
+            <a class="text-link" href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/.agents/skills/tato-game-engine/references/audio.md">Ler o guia ↗</a>
+          </details>
+          <details name="tools">
+            <summary><b aria-hidden="true">UI</b>Menus e controles</summary>
+            <p>Esboce o menu de pausa e teste tamanho, espaçamento e contraste dos botões de toque.</p>
+            <p class="app-list">Excalidraw · Penpot</p>
+            <a class="text-link" href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/.agents/skills/tato-game-engine/references/interface.md">Ler o guia ↗</a>
+          </details>
+        </div>
+      </div>
+    </section>
     <section class="prompt-section paper" id="start">
       <div class="wrap maker">
         <div>
-          <div class="chapter"><span>03</span> Sua vez</div>
+          <div class="chapter"><span>04</span> Sua vez</div>
           <h2>Qual é a sua <br>ideia de jogo?</h2>
           <p>Monte uma mensagem para enviar ao seu assistente de IA. Inclua a sensação que procura, o cenário ou uma regra que não pode mudar.</p>
           <p class="access">A Tato é gratuita e de código aberto. Envie o prompt ao assistente ou comece pelo <a href="https://github.com/Gustavof1/Tato-Game-Engine">repositório no GitHub ↗</a></p>
@@ -249,6 +319,20 @@
           </div>
           <label for="style">Estilo e clima <small>Opcional</small></label>
           <input id="style" maxlength="360" placeholder="Luar, tons de bronze e mapas náuticos antigos">
+          <label for="visual">Primeira versão jogável</label>
+          <select id="visual" aria-describedby="visual-note">
+            <option value="ask">Quero ajuda para escolher</option>
+            <option value="graphics">Começar com arte</option>
+            <option value="blocks">Testar com blocos primeiro</option>
+          </select>
+          <small id="visual-note">Blocos testam as regras sem arte final. Escolha começar com arte para pular o teste com blocos.</small>
+          <label for="images">Referências de estilo</label>
+          <select id="images">
+            <option value="ask">Conversar sobre exemplos</option>
+            <option value="generate">Pedir que a IA crie opções</option>
+            <option value="provide">Vou enviar minhas imagens</option>
+            <option value="description">Usar minha descrição</option>
+          </select>
           <fieldset class="targets">
             <legend>Onde você quer jogar?</legend>
             <label><input name="target" type="checkbox" value="Windows" checked> Windows</label>
@@ -270,7 +354,7 @@
     </section>
     <section id="faq" class="faq paper">
       <div class="wrap">
-        <div class="chapter"><span>04</span> Dúvidas</div>
+        <div class="chapter"><span>05</span> Dúvidas</div>
         <h2>Boas perguntas.</h2>
         <div class="answers">
           <details><summary>O que é a Tato Game Engine?</summary>

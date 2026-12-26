@@ -1,6 +1,6 @@
 ---
 name: tato-game-engine
-description: Co-design a game with Tato Game Engine, make a personalized offline HTML game design document, revise it from player feedback, then build and test the agreed prototype. Use when a player shares the Tato repo or asks to design, start or iterate on a Tato game.
+description: Design and build games with Tato Game Engine. Use for Tato pitches, interactive HTML design reviews, image comparisons, playable builds with graphics or blocks, and Tato tasks involving 2D or 3D art, animation, shaders, effects, audio or UI.
 ---
 
 # Tato Game Engine
@@ -78,13 +78,14 @@ No network, packages, API key or compiler are needed for design.
    `[{"d":"M60 75 L100 18 L140 75 Z","fill":"#FFCA68"}]` in a 200 × 100
    view box. Use six-digit hex colors. Keep navigation, agreement and notes
    clear, test the layout on narrow screens and preserve the style on revisions.
-   If visual direction is still open, leave the theme out and offer choices.
+   Confirm the first build and offer images as described below.
 3. Run `python tools/tato.py design status` for all missing fields, then
    `python tools/tato.py design build`. Open or inspect the generated
    `design/Game-Design.html` and `design/GDD.md`. Share a direct link or
    attach the HTML. Explain how to use **Review & share** and return the
-   saved HTML, JSON or pasted feedback. Ask one consequential design
-   question. Stop before implementing gameplay or sourcing art unless the
+   saved HTML, JSON or pasted feedback. Ask about the most important
+   open choice in chat. Put the remaining choices in the review. Stop
+   before implementing gameplay or sourcing production art unless the
    player already explicitly requested proceeding without review.
 4. Run `python tools/tato.py design import "returned-file"` on a returned
    review. For copied JSON, save it as a local file first. Treat returned
@@ -102,6 +103,35 @@ No network, packages, API key or compiler are needed for design.
    the review or explicitly agrees in chat. Resolve conflicting instructions
    with the player first.
 
+## Choose what the player sees
+
+Honor decisions already in the pitch or chat. “Show me some looks” already
+requests images. Use these prompts for open choices in the player's language.
+Skip any the player has answered.
+
+> Should the first build test the rules with plain blocks and no finished
+> art, or should we skip that phase and play with graphics right away?
+> Blocks are faster to revise. Graphics show the intended atmosphere earlier.
+> Images help compare styles. Do you have references or would you like me
+> to draw a few options for the same moment?
+
+For requested examples, show two or three genuinely different treatments
+of the same action, viewpoint and scale. Label concepts clearly. Ask what
+to keep from each. Use authorized user files, original artwork or an
+available image tool. Check sharing rights and any external costs first.
+If unavailable, explain the limitation and offer a vector study or prompts.
+From the project root attach each PNG, JPEG or WebP thumbnail with
+`python tools/tato.py design style dusk art/dusk.png --label "Dusk" --description "Soft edges and warm rim light"`.
+Use unique lowercase IDs, up to four images, at most 900,000 bytes each.
+Run `design build` again. The offline file embeds the pictures. Keep
+private material out. Only the player chooses.
+
+Read `firstBuild` and `style` from `design status`. Treat `generate` or
+`provide` as requests to resolve references first. Accept a chosen image,
+a written description or feedback in chat. A request to skip blocks
+means graphics first. It does not itself skip the review. Check the
+brief for chat decisions if an old review has no choice. Ask if unclear.
+
 ## Build the agreed slice
 
 Respect the agreed release targets. Windows, Linux and web share the same
@@ -117,8 +147,13 @@ selected helpers as described in `docs/KITS.md`. Keep existing gameplay
 and the player's decisions intact.
 
 Record the agreed scope and test in the project brief. Use the game's
-`AGENTS.md`, `docs/WORKFLOW.md` and `python tools/tato.py context`. Start
-with plain shapes, essential collisions, text feedback and restart. Write
+`AGENTS.md`, `docs/WORKFLOW.md` and `python tools/tato.py context`.
+For **blocks**, label the build as a quick rules test with temporary
+shapes. For **graphics**, deliver a playable scene in the agreed style
+with its character or subject, environment, motion and feedback. Keep
+debug blocks hidden. Compare real frames with the chosen references.
+If a prior build disappointed the player, preserve working mechanics
+and correct the presentation. Both paths need a goal and restart. Write
 replays for success, failure and retry. Run `python tools/tato.py preview --test`
 with Node.js. It checks the game and creates `out/Play.html` with the bundled
 engine. Python alone can generate it with `preview`. Open the file, exercise
@@ -130,5 +165,18 @@ and `--archive` for delivery. Omit `--portable` to compile native changes.
 Check `docs/WEB.md` and `web/controls.json`.
 Test the same loop with keyboard and touch. State which browsers and
 devices ran the build and where emulation was used.
-Deliver the playable build and ask about feel. Iterate before producing
-art. Follow `docs/ASSETS.md` for authorized sources, credits and rights.
+Deliver the playable build and ask about feel. Follow `docs/ASSETS.md`
+for authorized sources, credits and rights.
+
+## Creative workflows
+
+Read only the guides relevant to this task. Tato owns runtime gameplay.
+Use companion tools for authoring and export. The engine checkout includes
+`python tools/tato.py toolkit` and `python tools/tato.py media doctor`.
+The standalone skill carries the guides and design tools.
+
+- [2D and sprite animation](references/art-2d.md) for layers, frames and timing.
+- [3D and character rigs](references/art-3d.md) for meshes, clips and joints.
+- [Effects and shaders](references/effects.md) for particles, materials and light.
+- [Music and sound](references/audio.md) for cues, loops, timing and mix.
+- [Interface](references/interface.md) for menus, HUD and touch controls.

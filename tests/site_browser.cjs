@@ -6,7 +6,7 @@ const path = require('node:path');
 const { chromium, firefox, webkit } = require('playwright');
 
 const root = path.resolve(__dirname, '../website');
-const types = { '.html':'text/html', '.xml':'application/xml', '.css':'text/css', '.js':'text/javascript',
+const types = { '.html':'text/html', '.xml':'application/xml', '.css':'text/css', '.js':'text/javascript', '.mp4':'video/mp4',
   '.woff2':'font/woff2', '.svg':'image/svg+xml', '.webp':'image/webp', '.png':'image/png' };
 
 // Serve at the same project prefix as Pages so broken relative paths fail locally.
@@ -18,7 +18,26 @@ function serve(request, response) {
     response.writeHead(404).end();
     return;
   }
-  response.writeHead(200, {'Content-Type': types[path.extname(name)] || 'text/plain'});
+  const headers = {'Content-Type':types[path.extname(name)] || 'text/plain'};
+  // Chrome disables seeking on streamed MP4s without byte ranges.
+  // Serve the same partial responses as the static deployment.
+  if (name.endsWith('.mp4')) {
+    const size = fs.statSync(file).size;
+    headers['Accept-Ranges'] = 'bytes';
+    headers['Content-Length'] = size;
+    const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range || '');
+    if (range) {
+      const start = Number(range[1]);
+      const end = Math.min(size - 1, range[2] ? Number(range[2]) : size - 1);
+      if (start > end) return response.writeHead(416, {'Content-Range':'bytes */'+size}).end();
+      headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
+      headers['Content-Length'] = end - start + 1;
+      response.writeHead(206, headers);
+      fs.createReadStream(file, {start,end}).pipe(response);
+      return;
+    }
+  }
+  response.writeHead(200, headers);
   fs.createReadStream(file).pipe(response);
 }
 
@@ -43,6 +62,29 @@ async function check(browser, base, pt=false) {
   assert.equal(await page.locator('h1').count(), 1);
   assert.equal(await page.locator('#play, #demo, #sound, #jump').count(), 0);
   const cards = page.locator('.scene-card');
+  assert.equal(await page.locator('#toolkit details').count(), 5);
+  for (const key of ['sunset','blocks','moon']) {
+    await page.locator('[data-cut="'+key+'"]').click();
+    assert.equal(await page.locator('[data-look="'+key+'"]').isVisible(), true);
+    assert.equal(await page.locator('#cut video:visible').count(), 1);
+  }
+  // Reduced motion starts on a still. After manual play, switching looks
+  // should show the same instant, even while the comparison is paused.
+  const film = page.locator('#cut video:visible');
+  assert.equal(await film.evaluate(v=>v.paused), true);
+  if (await film.evaluate(v=>v.canPlayType('video/mp4; codecs="avc1.42E01E"'))) {
+    await page.click('#motion');
+    const frame = () => page.waitForFunction(() => {
+      const v = document.querySelector('#cut video:not([hidden])');
+      return v.readyState >= 2 && !v.seeking && v.currentTime > 0.1;
+    });
+    await frame();
+    await page.click('#motion');
+    const time = await film.evaluate(v=>v.currentTime);
+    await page.click('[data-cut="sunset"]');
+    await frame();
+    assert.ok(await film.evaluate((v,t)=>v.paused && Math.abs(v.currentTime-t)<0.05,time));
+  }
   assert.equal(await cards.count(), 6);
   const widths = [320,360,390,480,580,581,650,768,820,821,910,1024,1041,1200,1280,1440,1600,1920,2560];
   for (const width of widths) {
@@ -115,6 +157,7 @@ async function check(browser, base, pt=false) {
   assert.match(await page.inputValue('#style'), /Paper collage.*poly/i);
   await page.click('#maker [type=submit]');
   const prompt = await page.inputValue('#output');
+  assert.ok(prompt.includes(pt ? 'sem arte final' : 'without finished art'));
   assert.ok(prompt.includes(note) && prompt.includes('Paper collage') && prompt.includes('AGENTS.md'));
   assert.ok(prompt.includes('Game-Design.html') && prompt.includes('Play.html'));
   assert.ok(prompt.includes(pt ? 'português do Brasil' : 'Help me design'));
@@ -130,6 +173,19 @@ async function check(browser, base, pt=false) {
   await page.click('#save');
   const download = await event;
   assert.equal(fs.readFileSync(await download.path(),'utf8').replace(/\r\n/g,'\n').trim(),prompt);
+  for (const [build, choice, first, example] of [
+    ['graphics','generate',pt?'Pule o teste':'Skip the block',pt?'duas ou três':'two or three'],
+    ['blocks','provide',pt?'Quero testar':'Start with a block',pt?'Vou enviar':'I will share'],
+    ['graphics','description',pt?'Pule o teste':'Skip the block',pt?'minha descrição':'my written']
+  ]) {
+    await page.selectOption('#visual', build);
+    await page.selectOption('#images', choice);
+    assert.equal(await page.isVisible('.ready'),false);
+    await page.click('#maker [type=submit]');
+    const custom = await page.inputValue('#output');
+    assert.ok(custom.includes(first) && custom.includes(example));
+    if (build === 'graphics') assert(!custom.includes(pt?'Quero testar as regras':'Start with a block'));
+  }
   await page.uncheck('input[value="web"]');
   assert.equal(await page.locator('.ready').isVisible(),false);
   await page.click('#maker [type=submit]');

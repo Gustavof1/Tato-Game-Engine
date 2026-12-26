@@ -1,5 +1,6 @@
 """Exercise the portable design skill without a model, browser or native engine."""
 
+from base64 import b64decode
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
 from io import StringIO
@@ -20,6 +21,11 @@ from tools.pack_agent import NAME, PLUGIN, SKILL, pack
 # processes for the portable archive and Windows console encoding checks.
 with patch.object(sys, "path", [str(SKILL / "scripts"), *sys.path]):
     import tato_design
+
+# Single-pixel fixtures let the standalone skill run these tests in game
+# projects without the engine's website, an image library or network access.
+PNG = b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+WEBP = b64decode("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA")
 
 
 def read(path):
@@ -190,6 +196,7 @@ class DesignTests(unittest.TestCase):
         feedback["answers"] = {t["id"]: {"decision": "agree", "note": "Keep it."}
                                for t in self.plan["topics"] if t["core"] or t["id"] == "world"}
         feedback["message"] = "Start with blocks."
+        feedback["firstBuild"] = "blocks"
         feedback["next"] = "prototype"
         save(self.review, feedback)
         status = json.loads(self.cli("import", self.review))
@@ -200,6 +207,7 @@ class DesignTests(unittest.TestCase):
         self.plan["topics"][1].update(proposal="Try a second route.", reply="Added a choice.")
         revision = self.build()
         self.assertEqual(revision["next"], "")
+        self.assertEqual(revision["firstBuild"], "blocks")
         self.assertNotIn("loop", revision["answers"])
         self.assertIn("world", revision["answers"])
         self.assertIn("Previous response", read(self.gdd))
@@ -216,7 +224,146 @@ class DesignTests(unittest.TestCase):
         self.plan["loop"] = ["Look around", "Walk to the exit"]
         self.assertEqual(set(self.build()["answers"]), {"world"})
         self.plan["idea"] = "A different game"
-        self.assertEqual(self.build()["answers"], {})
+        changed = self.build()
+        self.assertEqual(changed["answers"], {})
+        self.assertEqual(changed["firstBuild"], "undecided")
+
+    def approved_topics(self, feedback):
+        feedback["answers"] = {item["id"]: {"decision": "agree", "note": ""}
+                               for item in self.plan["topics"] if item["core"]}
+        return feedback
+
+    def test_a_first_build_needs_a_choice_and_pending_images_do_not_grant_approval(self):
+        feedback = self.approved_topics(self.build())
+        self.assertEqual(feedback["firstBuild"], "undecided")
+        self.assertEqual(feedback["style"], "undecided")
+        feedback["next"] = "prototype"
+        for change, expected in [
+            ({}, "Choose blocks or graphics"), ({"firstBuild": "yes"}, "Unknown first build"),
+            ({"style": "unknown"}, "Unknown visual style"), ({"style": []}, "Unknown visual style"),
+            ({"firstBuild": "graphics", "style": "generate"}, "Review the requested"),
+            ({"firstBuild": "blocks", "style": "provide"}, "Review the requested"),
+        ]:
+            with self.subTest(change=change):
+                save(self.review, {**feedback, **change})
+                self.assertIn(expected, self.cli("import", self.review, ok=False))
+                self.assertFalse(self.history.exists())
+        feedback.update(firstBuild="graphics", style="description")
+        save(self.review, feedback)
+        status = json.loads(self.cli("import", self.review))
+        self.assertEqual(status["next"], "prototype")
+        self.assertEqual(status["firstBuild"], "graphics")
+        self.assertEqual(status["style"], "description")
+        self.assertIn("player’s description", read(self.gdd))
+
+    def test_older_requests_keep_the_votes_and_ask_what_should_be_visible(self):
+        feedback = self.approved_topics(self.build())
+        del feedback["firstBuild"], feedback["style"]
+        feedback.update(next="prototype", message="Try it!")
+        save(self.review, feedback)
+        status = json.loads(self.cli("import", self.review))
+        self.assertTrue(status["legacyPrototype"])
+        self.assertEqual(status["firstBuild"], "undecided")
+        self.assertEqual(status["next"], "undecided")
+        self.assertEqual(status["answers"], feedback["answers"])
+        self.assertEqual(json.loads(read(self.history / "review-0001.json"))["feedback"], feedback)
+        self.assertIn("An earlier review", read(self.gdd))
+        updated = island(read(self.html), "feedback")
+        self.assertEqual(updated["next"], "")
+        updated.update(firstBuild="blocks", next="prototype")
+        save(self.review, updated)
+        status = json.loads(self.cli("import", self.review))
+        self.assertFalse(status["legacyPrototype"])
+        self.assertEqual(status["firstBuild"], "blocks")
+        self.assertEqual(status["next"], "prototype")
+
+    def test_image_selection_survives_html_handoff_and_reopens_only_on_replacement(self):
+        self.plan["language"] = "pt-BR"
+        initial = self.approved_topics(self.build())
+        initial.update(firstBuild="graphics", style="generate", next="revise")
+        save(self.review, initial)
+        self.assertEqual(json.loads(self.cli("import", self.review))["style"], "generate")
+        image = self.root / "my file.png"
+        image.write_bytes(PNG)
+        args = ["style", "paper", image, "--label", "Papel", "--description", "Luz suave </script>"]
+        self.cli(*args)
+        local = json.loads(read(self.source))
+        copied = self.folder / local["styles"][0]["image"]
+        self.assertEqual(copied.parent, self.folder / "styles")
+        self.assertEqual(copied.read_bytes(), PNG)
+        image.unlink()
+        self.cli("build")
+        page = read(self.html)
+        self.assertIn("data:image/png;base64,", page)
+        self.assertNotIn("Luz suave </script>", page)
+        self.assertNotIn("data:image", read(self.gdd) + self.cli("status") + read(self.source))
+        feedback = island(page, "feedback")
+        self.assertEqual(feedback["style"], "undecided")
+        self.assertEqual(feedback["firstBuild"], "graphics")
+        self.assertEqual(feedback["next"], "")
+        save(self.review, {**feedback, "next": "prototype"})
+        self.assertIn("Choose a picture", self.cli("import", self.review, ok=False))
+        feedback.update(style="paper", next="prototype")
+        save(self.review, feedback)
+        status = json.loads(self.cli("import", self.review))
+        self.assertEqual(status["style"], "paper")
+        self.assertEqual(status["styles"][0]["label"], "Papel")
+        self.assertIn("Arte do jogo** · Papel", read(self.gdd))
+        fresh = self.root / "resumed"
+        fresh.mkdir()
+        os.chdir(fresh)
+        status = json.loads(self.cli("resume", self.html))
+        self.assertEqual(status["style"], "paper")
+        self.assertTrue(status["reviewCurrent"])
+        self.assertEqual(json.loads(read(fresh / "design/plan.json")), local)
+        self.assertEqual((fresh / copied.relative_to(self.root)).read_bytes(), PNG)
+        image.write_bytes(WEBP)
+        self.cli("style", "ink", image, "--label", "Tinta", "--description", "Sombras fortes")
+        self.assertEqual(json.loads(self.cli("status"))["style"], "paper")
+        self.cli(*args, "--replace")
+        reopened = json.loads(self.cli("status"))
+        self.assertFalse(reopened["reviewCurrent"])
+        self.assertEqual(reopened["next"], "undecided")
+        self.assertEqual(reopened["style"], "undecided")
+        self.assertEqual(reopened["firstBuild"], "graphics")
+        self.assertEqual(reopened["answers"], feedback["answers"])
+        self.cli("build")
+        self.assertIn("data:image/webp;base64,", read(fresh / "design/Game-Design.html"))
+
+    def test_style_cli_and_untrusted_packets_reject_bad_images(self):
+        self.cli("init", "--title", "Ink", "--idea", "Read the waves")
+        image = self.root / "local.png"
+        args = [image, "--label", "Ink", "--description", "Read the shadow"]
+        image.write_bytes(PNG)
+        self.cli("style", "ink", *args)
+        original = read(self.source)
+        self.assertIn("--replace", self.cli("style", "ink", *args, ok=False))
+        self.assertIn("lowercase", self.cli("style", "provide", *args, ok=False))
+        self.assertIn("lowercase", self.cli("style", "../up", *args, ok=False))
+        for content in (b"<svg onload='bad()'/>", b"", b"x" * 900_001):
+            image.write_bytes(content)
+            self.cli("style", "ink", *args, "--replace", ok=False)
+        self.assertEqual(read(self.source), original)
+        image.write_bytes(PNG)
+        for key in ("light", "dark", "dawn"):
+            self.cli("style", key, *args)
+        self.assertIn("four", self.cli("style", "extra", *args, ok=False))
+        parsed = json.loads(read(self.source))
+        self.assertEqual(len(json.loads(self.cli("status"))["styles"]), 4)
+        self.plan["styles"] = parsed["styles"][:1]
+        self.build()
+        page = read(self.html)
+        packet = island(page, "packet")
+        bad = self.root / "unsafe.html"
+        for value in ["https://invalid/img", "styles/../../local.png", "data:image/jpeg;base64,YQ==",
+                      "data:image/svg+xml;base64,PHN2Zy8+", "data:image/png;base64,?"]:
+            with self.subTest(value=value):
+                bad.write_text(page.replace(packet["plan"]["styles"][0]["image"], value), encoding="utf-8")
+                self.cli("resume", bad, ok=False)
+                self.plan["styles"][0]["image"] = value
+                save(self.source, self.plan)
+                self.cli("build", ok=False)
+                self.assertEqual(read(self.html), page)
 
     def test_new_assistant_can_resume_with_only_a_saved_page(self):
         # Produce a second-round document, then put it into a different

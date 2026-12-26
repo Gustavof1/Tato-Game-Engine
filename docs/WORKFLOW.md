@@ -44,9 +44,9 @@ site and build outputs stay behind. The game can have its own repository.
 ## A first request
 
 > Read AGENTS.md and docs/PROJECT.md. I want a quiet puzzle game where I
-> guide boats through fog using bells. Show me a playable moment in an
-> interactive HTML design proposal. Compare two ways to control the bells.
-> Let me respond to each idea before you start building.
+> guide boats through fog using bells. Make an interactive HTML design
+> proposal. Compare two ways to control the bells. Show the same crossing
+> in two styles so I can pick the look. Let me respond before you build.
 
 Add your idea, target devices, constraints and any non-negotiable rules.
 An existing project can enter the workflow at its current phase.
@@ -59,35 +59,58 @@ platforms, visuals, sound, references and production constraints. Separate
 the first playtest from later choices. A player can request revisions without
 answering every question. Revise and share again as needed.
 
-After the player requests a prototype, update [PROJECT.md](PROJECT.md)
-with the agreed scope and the questions that can wait.
+**Agree on what the first playable version will look like.** Use the
+player's existing instructions. If the choice is open, ask in the review
+or in chat.
+
+> Would you like a quick test with plain blocks and no finished art, or
+> should we skip that step and play the first scene with graphics?
+
+Images help people compare visual styles. If the direction is still open,
+offer to create two or three examples of the same moment and camera angle.
+The player can also send references or describe the look in words. If they
+request images, show those options and get their response before committing
+to a style. A picture can settle the look while the first playable test
+still uses blocks. See [how to compare styles](TOOLKIT.md).
+
+When the player requests a build, update [PROJECT.md](PROJECT.md) with
+their choice, the agreed scope and the questions that can wait. A saved
+review from an earlier version may lack this choice. If the answer is
+missing from the brief, the review and chat, ask before building.
 
 Write one sentence each for the action, the consequence and the design
-question. Mark choices made without direction
-as assumptions. For example, “Can a player judge a jump with a fixed camera?”
+question. Mark choices made without direction as assumptions.
+For example, “Can a player judge a jump with a fixed camera?”
 can be answered with a block, a barrier and a landing sensor. A turn-based
 game might need just text, selectable cells and an undo action.
 
 Pick the smallest useful loop. Make the primary action work, give immediate
-feedback, surface a result, and provide a restart. Defer title screens,
-progression and asset searches until they help answer the question.
+feedback, surface a result and provide a restart.
 
-## 2. Build the graybox
+## 2. Build the agreed first scene
 
-After editing the loop and tests, run `python tools/tato.py preview --test`
-with Node.js to check it and create [one playable file](PREVIEW.md). Open it,
-check the controls and share `out/Play.html` with one question.
+- **Blocks first.** A graybox is a quick test of the rules using plain
+  geometry, simple colliders and basic text. It is quick to revise. Explain
+  what each shape represents when sharing it. Save production work for the
+  player's next request.
+- **Graphics first.** Go straight to a playable scene with the agreed art,
+  character or pieces, background and readable controls. Allow extra time
+  for creating and revising the art. Keep simple collision shapes behind
+  the visuals. Use [the creative toolkit](TOOLKIT.md) and
+  [credited assets](ASSETS.md). Check a real frame against the chosen
+  look before sharing it. If a key asset is unavailable, explain the gap
+  and agree on a substitute before changing direction.
 
-A graybox uses plain geometry to test the experience before investing in
-art. Replace the removable preview in [scene.json](../assets/scene.json)
-and [main.lua](../assets/scripts/main.lua). Keep the engine reusable.
+Both approaches use the same game files. Adapt [scene.json](../assets/scene.json)
+and [main.lua](../assets/scripts/main.lua) inside the game folder. A
+[starter](KITS.md) can supply controls and a camera for either approach.
 
-| Prototype | Begin with | What to test |
+| Game | Possible starting point | What to test |
 | --- | --- | --- |
-| 3D movement | [Primitives](../source/Scene/README.md#graybox-prototypes), box or capsule bodies, sensors | Scale, acceleration, sight lines, contact and recovery |
-| 2D action | [Sprites and orthographic scenes](AUTHORING.md#example-change-for-a-2d-game), untextured rectangles | Input response, spacing, motion and legibility |
+| 3D movement | [Primitives](../source/Scene/README.md#graybox-prototypes) or [animated meshes](AUTHORING.md#add-an-animated-model), box or capsule bodies, sensors | Scale, acceleration, sight lines, contact and recovery |
+| 2D action | [Sprites and orthographic scenes](AUTHORING.md#example-change-for-a-2d-game), simple rectangles or painted sheets | Input response, spacing, motion and legibility |
 | Puzzle, cards or strategy | [Buttons and labels](UI.md), Lua state, explicit turns | Clear legal actions, state changes and a way to retry |
-| Narrative | [Dialogue and timeline modules](../assets/scripts/tato/README.md) with placeholder text | Choices, transitions, skip behavior and pacing |
+| Narrative | [Dialogue and timeline modules](../assets/scripts/tato/README.md) with text and optional portraits | Choices, transitions, skip behavior and pacing |
 
 Use explicit body dimensions where visuals will change. A visual ramp
 needs its own aligned collider. F2 shows physics even on invisible entities.
@@ -100,15 +123,18 @@ native code and a library.
 1. Adapt [the replay cases](../tests/playtests.json) to the new rules.
    Replace the example inputs with your own. Keep one normal route, one
    boundary or failure and one restart. Use observable results.
-2. Run `python tools/tato.py test`. For a regression, shorten the replay
-   with `simulate --ticks N` to find when the outcome changes.
-3. Use `python tools/tato.py capture` for the first frame, then add
-   `--ticks N --input tests/your-input.json --colliders` to inspect
-   alignment at a particular moment. Run `python tools/tato.py run` to
-   check real controls and sound. See [verification limits](../source/Tools/README.md).
-4. Share a playable [package](BUILD.md#deploy-a-game) or a launch command,
-   the goal, controls and a focused question. Observe what the player tries
-   before explaining the intended solution. Automated checks cannot judge feel.
+2. For game data and scripts, `python tools/tato.py preview --test` uses
+   Python and Node.js to check the game and create [one playable file](PREVIEW.md).
+   Open it, try the controls, inspect the picture and check sound if present.
+   For a regression, shorten a replay with `simulate --portable --ticks N`.
+3. For native changes run `python tools/tato.py test` and try the game with
+   `python tools/tato.py run`. To check contact at a particular moment, use
+   `python tools/tato.py capture --ticks N --input tests/your-input.json --colliders`.
+   See [verification limits](../source/Tools/README.md).
+4. Share `out/Play.html`, a [package](BUILD.md#deploy-a-game) or the
+   requested [web build](WEB.md). Name the chosen approach, goal, controls
+   and one question. Explain what visuals remain temporary. Automated checks
+   cannot judge feel.
 
 ## 4. Iterate on play
 
@@ -118,14 +144,15 @@ Keep the previous good revision available. Update an expectation only when
 the intended behavior changes. Repeat until the player is ready to move on.
 A request for another gameplay change keeps the project in this loop.
 
-## 5. Add art and ship
+## 5. Finish the art and ship
 
-Revisit the proposed visual direction with the player after the playtest.
-Replace one representative placeholder first.
+If the player started with blocks and now wants art, try one representative
+replacement first. If they started with graphics, refine the existing style
+and address feedback before producing more levels or assets.
 Use [the sourcing guide](ASSETS.md) to select supplied files, library assets,
 original work or an authorized third-party generator. Verify dimensions,
 collision, animation names, performance and credits before expanding the set.
-Keep the same replay for the graybox and its replacement to catch changes in
+Replay the same inputs before and after visual changes to catch changes in
 gameplay. Revisit play whenever a visual choice affects readability or timing.
 
 For each target, test an installed copy away from the source tree. Include

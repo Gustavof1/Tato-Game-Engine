@@ -9,6 +9,11 @@
 .agents/skills/tato-game-engine/assets/studio.js
 .agents/skills/tato-game-engine/assets/tato.svg
 .agents/skills/tato-game-engine/assets/topics.json
+.agents/skills/tato-game-engine/references/art-2d.md
+.agents/skills/tato-game-engine/references/art-3d.md
+.agents/skills/tato-game-engine/references/audio.md
+.agents/skills/tato-game-engine/references/effects.md
+.agents/skills/tato-game-engine/references/interface.md
 .agents/skills/tato-game-engine/scripts/review.py
 .agents/skills/tato-game-engine/scripts/studio_theme.py
 .agents/skills/tato-game-engine/scripts/tato_design.py
@@ -48,8 +53,10 @@ docs/BUILD.md
 docs/DESIGN.md
 docs/ENGINE.md
 docs/KITS.md
+docs/MEDIA.md
 docs/PREVIEW.md
 docs/PROJECT.md
+docs/TOOLKIT.md
 docs/UI.md
 docs/WEB.md
 docs/WORKFLOW.md
@@ -165,6 +172,7 @@ tests/test_assets.py
 tests/test_design.py
 tests/test_graphics.py
 tests/test_kits.py
+tests/test_media.py
 tests/test_new_project.py
 tests/test_onboarding.py
 tests/test_preview.py
@@ -179,6 +187,7 @@ tools/build.py
 tools/bundle.py
 tools/kits.py
 tools/kits/play.lua
+tools/media.py
 tools/new_project.py
 tools/pack_agent.py
 tools/playtest.py

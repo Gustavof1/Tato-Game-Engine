@@ -32,6 +32,7 @@ PAGES = {"index.html": "", "guide/index.html": "guide/",
 FILES = {
     *PAGES, "404.html", "README.md", ".nojekyll", "sitemap.xml",
     "assets/site.css", "assets/site.js",
+    *(f"assets/img/leap-{mode}.{ext}" for mode in ("moon", "sunset", "blocks") for ext in ("mp4", "webp")),
     *(f"assets/fonts/{family}{extension}" for family in ("jersey-10", "dm-sans", "lilita-one")
       for extension in (".woff2", "-OFL.txt")),
     *(f"assets/img/{name}.svg" for name in
@@ -84,7 +85,10 @@ class Page(HTMLParser):
                     self.references.append(("srcset", src.split()[0]))
         if "data-preview" in data:
             self.references.append(("preview", data["data-preview"]))
-        if tag in {"link", "img", "script", "a"}:
+        if tag == "video":
+            check(data.get("poster"), f"{self.name} needs a poster for reduced motion")
+            self.references.append(("poster", data["poster"]))
+        if tag in {"link", "img", "script", "a", "video", "source"}:
             target = data.get("href") or data.get("src")
             if target:
                 self.references.append((tag, target))

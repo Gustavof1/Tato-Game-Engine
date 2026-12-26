@@ -16,6 +16,11 @@ through [archive rules](../.gitattributes).
   deployments under `/Tato-Game-Engine/`.
 - The six gallery illustrations show **possible art directions**. Pair
   each with a current, unmodified frame from its [starter](KITS.md).
+- For the first-build comparison, capture the same replay in each look.
+  Keep all three clips silent, 960 × 540, four seconds at 30 fps, with
+  identical timing and framing. Export WebP posters from the same frame.
+  Switch looks while paused and playing. Test the stills with reduced
+  motion enabled. Keep the source game outside the engine checkout.
   Keep real player designs and game content out of these files. See
   [art and type credits](../website/README.md#art-and-type).
 - `assets/site.js` prepares a prompt in the browser. Keep player text out

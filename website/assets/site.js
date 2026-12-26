@@ -37,15 +37,70 @@
 
   const form = one('#maker');
   if (!form) return;
+  // Each capture has the same 120 frames. Carry the playhead across
+  // choices so a visitor can pause on one moment and compare the art.
+  const motion = one('#motion');
+  const quiet = matchMedia('(prefers-reduced-motion: reduce)');
+  let film = one('video:not([hidden])');
+  let automatic = !quiet.matches && !navigator.connection?.saveData;
+  let onScreen = false;
+  function motionLabel() {
+    motion.textContent = film.paused ? '▶' : 'Ⅱ';
+    motion.setAttribute('aria-label', film.paused ? (pt ? 'Reproduzir vídeo' : 'Play clip') :
+      (pt ? 'Pausar vídeo' : 'Pause clip'));
+  }
+  function syncFilm() {
+    if (automatic && onScreen && !document.hidden) film.play().catch(motionLabel);
+    else film.pause();
+    motionLabel();
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(entries => {
+      onScreen = entries.at(-1).isIntersecting;
+      syncFilm();
+    }, {threshold:0.2}).observe(one('#cut'));
+  } else onScreen = true;
+  quiet.addEventListener('change', () => { if (quiet.matches) { automatic=false; syncFilm(); } });
+  document.addEventListener('visibilitychange', syncFilm);
+  motion.addEventListener('click', () => {
+    automatic = film.paused;
+    onScreen = true;
+    syncFilm();
+  });
+  const cuts = [...document.querySelectorAll('[data-cut]')];
+  for (const button of cuts) {
+    const clip = one('[data-look="' + button.dataset.cut + '"]');
+    for (const event of ['pause','play','error']) clip.addEventListener(event, motionLabel);
+    button.addEventListener('click', () => {
+      if (clip === film) return;
+      const time = film.currentTime;
+      const started = film.readyState >= 2;
+      film.pause();
+      film.hidden = true;
+      film = clip;
+      film.hidden = false;
+      if (started) {
+        // Once the viewer has played the comparison, a paused switch
+        // must fetch the matching frame even on preload="none" browsers.
+        if (!film.readyState) {
+          film.preload = 'auto';
+          film.load();
+        }
+        film.currentTime = time;
+      }
+      cuts.forEach(item => item.setAttribute('aria-pressed', String(button === item)));
+      syncFilm();
+    });
+  }
   const chapters = [...document.querySelectorAll('.steps details')];
   const illustrations = document.querySelectorAll('.frames img');
   const captions = pt ? [
     ['Revisão do jogo', 'Uma proposta temática no Tato Design Studio'],
-    ['Primeiro teste', 'Um protótipo de plataforma capturado na Tato'],
+    ['Teste opcional', 'Um teste de plataforma com blocos, capturado na Tato'],
     ['Arte conceitual', 'Uma ideia de direção de arte para o salto']
   ] : [
     ['Design review', 'A themed review in Tato Design Studio'],
-    ['First playtest', 'A platformer prototype captured in Tato'],
+    ['Optional block test', 'A platformer prototype captured in Tato'],
     ['Concept art', 'One way to illustrate a leap']
   ];
   chapters.forEach((item, i) => item.addEventListener('toggle', () => {
@@ -147,6 +202,31 @@
       field.focus({preventScroll:true});
     });
   }
+  const buildText = pt ? {
+    ask: 'Antes de programar, me ajude a escolher entre testar as regras com blocos sem arte final e jogar a primeira versão já com gráficos.',
+    blocks: 'Quero testar as regras com blocos e colisões simples, sem arte final. Vamos ajustar a jogabilidade antes do acabamento.',
+    graphics: 'Pule o teste com blocos. Quero jogar uma cena com arte, cenário, animação e efeitos no estilo escolhido já na primeira versão.'
+  } : {
+    ask: 'Before coding, help me choose between a quick block test without finished art and playing with graphics from the start.',
+    blocks: 'Start with a block test using simple shapes and collisions, without finished artwork. Let me refine the rules before visual polish.',
+    graphics: 'Skip the block preview. Deliver a playable scene with graphics, scenery, animation and effects in my chosen style in the very first build.'
+  };
+  const imageText = pt ? {
+    ask: 'Pergunte se eu quero enviar referências visuais ou se você pode criar exemplos para eu comparar.',
+    generate: 'Crie duas ou três imagens da mesma cena em estilos diferentes para eu comparar na revisão. Se não puder criar imagens, explique as opções disponíveis.',
+    provide: 'Vou enviar imagens de referência. Pergunte o que quero aproveitar de cada uma.',
+    description: 'Use minha descrição como referência visual. Não preciso de imagens de exemplo.'
+  } : {
+    ask: 'Ask if I have reference images or would like you to draw examples for me to compare.',
+    generate: 'Create two or three images of the same moment in different styles for me to compare in the review. If you cannot create images, explain the available options.',
+    provide: 'I will share reference images. Ask which parts of each one I want to use.',
+    description: 'Follow my written art direction. I do not need example images.'
+  };
+  const visual = one('#visual'), images = one('#images');
+  const visualHint = one('#visual-note').textContent;
+  visual.addEventListener('change', () => {
+    one('#visual-note').textContent = visual.value === 'ask' ? visualHint : buildText[visual.value];
+  });
   form.addEventListener('input', reset);
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -167,7 +247,8 @@
       style.value.trim() ? 'Estilo e clima\n' + style.value.trim() : '',
       'Use https://github.com/Gustavof1/Tato-Game-Engine, leia AGENTS.md e trabalhe em uma pasta separada. Se não puder editar arquivos, faça o planejamento comigo na conversa.',
       'Primeiro, entregue o Game-Design.html no estilo que descrevi. Mostre uma situação de jogo, os controles, o que testar e uma alternativa. Quero concordar, discordar e deixar comentários.',
-      'Espere minha resposta antes de programar. Quando eu pedir o protótipo, use o script da Tato para criar e testar uma versão com formas simples. Entregue o Play.html com os controles e teste as plataformas escolhidas. Quero jogar antes de produzir a arte e o som.'
+      imageText[images.value], buildText[visual.value],
+      'Espere minha resposta antes de programar. Quando eu pedir, consulte os guias criativos da Tato e use o script do projeto para criar e testar a versão escolhida. Entregue o Play.html com os controles e verifique as plataformas escolhidas.'
     ] : [
       'Help me design a game with Tato Game Engine.',
       'My idea\n' + idea.value.trim(),
@@ -175,7 +256,8 @@
       style.value.trim() ? 'Look and feel\n' + style.value.trim() : '',
       'Use https://github.com/Gustavof1/Tato-Game-Engine, read AGENTS.md and work in a separate game folder. If you cannot edit files, help me plan the game in chat.',
       'First, give me an interactive Game-Design.html in the style I described. Show a moment of play, controls, what to test and an alternative. Let me agree, disagree and leave notes.',
-      'Wait for my feedback before building. When I ask for a prototype, use the Tato script to build and test it with simple shapes. Send me Play.html with the controls and check my chosen platforms. Let me try it before producing final art and sound.'
+      imageText[images.value], buildText[visual.value],
+      'Wait for my feedback before building. When I ask, use the Tato creative guides and project script to build and test my chosen version. Send me Play.html with the controls and check my chosen platforms.'
     ];
     output.value = sections.filter(Boolean).join('\n\n');
     ready.hidden = false;

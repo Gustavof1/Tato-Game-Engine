@@ -69,6 +69,14 @@ async function run() {
     assert.equal(await page.locator('.row').count(), 2);
     await click('[data-do="filter"][data-key="all"]');
     await page.fill('#message', 'Try it in blocks first.');
+    assert.equal(await page.isDisabled('[data-key="prototype"]'), true);
+    await click('[data-do="build"][data-key="graphics"]');
+    await click('[data-do="style"][data-key="generate"]');
+    assert.equal(await page.isDisabled('[data-key="prototype"]'), true);
+    await click('[data-do="style"][data-key="description"]');
+    await click('[data-key="prototype"]');
+    await click('[data-do="build"][data-key="blocks"]');
+    assert.equal(await page.getAttribute('[data-key="prototype"]','aria-pressed'), 'false');
     await click('[data-key="prototype"]');
     assert.equal(await page.getAttribute('[data-key="prototype"]','aria-pressed'), 'true');
     await save(() => page.keyboard.press('Control+s'), 'review.html');
@@ -77,6 +85,8 @@ async function run() {
     assert.equal(json.answers.vision.note, note);
     assert.equal(json.answers.art.decision, 'alternative');
     assert.equal(json.next, 'prototype');
+    assert.equal(json.firstBuild, 'blocks');
+    assert.equal(json.style, 'description');
     const copy = await open(path.join(folder,'review.html'), true);
     assert.equal(await copy.inputValue('#note'), note);
     assert.equal(await copy.evaluate(() => window.unwanted), undefined);
@@ -109,6 +119,8 @@ async function run() {
     const result = JSON.parse(cli('import', 'review.html'));
     assert.deepEqual(result.answers, json.answers);
     assert.equal(result.next, 'prototype');
+    assert.equal(result.firstBuild, 'blocks');
+    assert.equal(result.style, 'description');
     const fresh = path.join(folder, 'new-assistant');
     fs.mkdirSync(fresh);
     const resumed = execFileSync(process.env.PYTHON || 'python', [studio, 'resume', '../review.html'],
@@ -157,7 +169,39 @@ async function run() {
     }
     assert.deepEqual(errors, []);
     assert.deepEqual(urls, []);
-    console.log('Verified drafts, HTML, JSON, clipboard fallback, handoff, revisions and', widths.length, 'viewport widths.');
+    // Even an offline review sent to a new agent must keep the chosen picture.
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    fs.writeFileSync(path.join(folder,'ink.png'), Buffer.from(png,'base64'));
+    cli('style', 'ink', 'ink.png', '--label','Ink', '--description','Dark outlines');
+    cli('build');
+    const illustrated = await open(path.join(folder,'design/Game-Design.html'),true);
+    await illustrated.click('.nav-item[data-key="controls"]');
+    await illustrated.click('.choice.agree');
+    await illustrated.click('.nav-item[data-key="vision"]');
+    await illustrated.setViewportSize({width:320,height:780});
+    await illustrated.click('.look-link');
+    await illustrated.click('[data-do="enlarge"]');
+    assert.equal(await illustrated.locator('#help img').evaluate(img=>img.naturalWidth),1);
+    await illustrated.keyboard.press('Escape');
+    await illustrated.click('[data-do="build"][data-key="graphics"]');
+    const choice = illustrated.locator('[data-do="style"][data-key="ink"]');
+    await choice.click();
+    await choice.click();
+    assert.ok(await illustrated.isDisabled('[data-key="prototype"]'));
+    await choice.click();
+    assert.equal(await illustrated.evaluate(()=>document.activeElement.dataset.key), 'ink');
+    assert.ok(await illustrated.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
+    await illustrated.click('[data-key="prototype"]');
+    const download = illustrated.waitForEvent('download');
+    await illustrated.keyboard.press('Control+s');
+    await (await download).saveAs(path.join(folder,'art.html'));
+    const picked = JSON.parse(cli('import','art.html'));
+    assert.equal(picked.firstBuild,'graphics');
+    assert.equal(picked.style,'ink');
+    assert.equal(picked.next,'prototype');
+    assert.deepEqual(errors, []);
+    assert.deepEqual(urls, []);
+    console.log('Verified drafts, HTML, JSON, clipboard fallback, image handoff, revisions and', widths.length, 'viewport widths.');
     console.log('Returned feedback fixtures in',folder);
   } finally {
     await browser.close();

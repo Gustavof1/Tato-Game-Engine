@@ -38,7 +38,8 @@ def blank_files() -> dict[str, str]:
             "The movement example in the engine docs is reference material.\n\n"
             "- Action and goal\n- Controls and restart\n- Assumptions and constraints\n"
             "- One question for the player\n\n## Feedback and next change\n\n"
-            "Record observations separately from decisions. Defer art until the player is ready.\n"
+            "Record observations separately from decisions. Note blocks or graphics for the first build, "
+            "the chosen style, reference rights and the next question.\n"
         ),
     }
 
@@ -64,6 +65,8 @@ Give your assistant **this folder** and your idea or latest feedback. Try this m
 > Respect the decisions we've made. Show me what needs my input.
 
 The [project brief](docs/PROJECT.md) records what's agreed and what to try next.
+Choose a quick test with simple blocks or ask for graphics in the first
+playable scene. You can request image examples to compare before choosing.
 When the [design review](docs/DESIGN.md) is ready, open `design/Game-Design.html`
 in a browser. Return your saved review to the assistant or discuss it in chat.
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Como criar seu primeiro jogo com IA | Tato Game Engine</title>
-  <meta name="description" content="Aprenda a criar seu primeiro jogo com inteligência artificial. Copie um prompt, discuta a ideia, teste o protótipo e melhore o jogo com a ajuda de quem joga.">
+  <meta name="description" content="Crie seu primeiro jogo com IA. Copie um prompt, compare estilos de arte e escolha entre testar com blocos ou jogar com gráficos desde a primeira versão.">
   <link rel="canonical" href="https://gustavof1.github.io/Tato-Game-Engine/pt-br/guia/">
   <link rel="alternate" hreflang="en" href="https://gustavof1.github.io/Tato-Game-Engine/guide/">
   <link rel="alternate" hreflang="pt-BR" href="https://gustavof1.github.io/Tato-Game-Engine/pt-br/guia/">
@@ -26,7 +26,7 @@
   <meta property="og:title" content="Como criar seu primeiro jogo com IA">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://gustavof1.github.io/Tato-Game-Engine/pt-br/guia/">
-  <meta property="og:description" content="Experimente um salto entre ilhas e escreva um prompt que explique ao seu assistente de IA o que criar e como testar.">
+  <meta property="og:description" content="Comece com um salto. Compare estilos de arte, escolha o que jogar primeiro e use as impressões de quem jogou para melhorar o jogo.">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -36,7 +36,7 @@
         "headline": "Como criar seu primeiro jogo com IA",
         "url": "https://gustavof1.github.io/Tato-Game-Engine/pt-br/guia/",
         "mainEntityOfPage": "https://gustavof1.github.io/Tato-Game-Engine/pt-br/guia/",
-        "description": "Como planejar e testar um jogo para computador e web com a ajuda da IA a partir de um único salto.",
+        "description": "Como planejar um jogo para computador e web com IA, comparar estilos de arte e testar o primeiro salto com blocos ou gráficos.",
         "image": "https://gustavof1.github.io/Tato-Game-Engine/assets/img/social-pt.png",
         "inLanguage": "pt-BR",
         "author": {
@@ -98,31 +98,36 @@
   <main id="main" class="reading">
     <article>
       <p class="opening">Imagine duas ilhas separadas pelo mar. Para chegar ao outro lado, você segura um botão e solta. Qual é a hora certa de soltar?</p>
-      <p>Comece com um salto. É mais divertido calcular a distância ou controlar a direção no ar? O assistente pode usar o <a href="../#styles">modelo de plataforma</a> e testar as duas regras com blocos simples. A arte do personagem pode vir depois.</p>
+      <p>Na primeira tentativa, você prefere controlar um bloco ou uma lebre saltando numa floresta ao luar? <strong>Você escolhe o visual da primeira versão jogável.</strong> Nos dois casos, o assistente pode usar o <a href="../#styles">modelo de plataforma</a> da Tato para configurar a câmera e os controles.</p>
       <div class="pair">
-        <figure><img src="../../assets/img/kit-platformer.webp" width="1280" height="720" alt="Um bloco verde, um obstáculo e uma meta amarela."><figcaption>O modelo de plataforma na Tato</figcaption></figure>
-        <figure><img src="../../assets/img/platformer-sm.webp" width="640" height="360" alt="Uma lebre desenhada à mão salta entre galhos."><figcaption>Uma direção de arte possível</figcaption></figure>
+        <figure><img src="../../assets/img/kit-platformer.webp" width="1280" height="720" alt="Um bloco verde, um obstáculo e uma meta amarela."><figcaption>Blocos primeiro · Captura do modelo</figcaption></figure>
+        <figure><img src="../../assets/img/platformer-sm.webp" width="640" height="360" alt="Uma lebre desenhada à mão salta entre galhos."><figcaption>Gráficos desde o início · Arte conceitual</figcaption></figure>
       </div>
+      <ul>
+        <li><strong>Blocos primeiro.</strong> Você joga com formas simples e textos básicos, ainda sem a arte final. É rápido mudar o salto ou ajustar a posição de uma plataforma. A arte entra quando você quiser.</li>
+        <li><strong>Gráficos desde o início.</strong> Pule a etapa dos blocos. A primeira cena jogável já traz o personagem, o cenário e os indicadores na tela no estilo escolhido. Criar e ajustar a arte leva mais tempo.</li>
+      </ul>
 
       <h2 id="prompt">1. Descreva uma ação do jogador</h2>
       <p>Conte o que a pessoa faz, o que muda em seguida e o que ela deve sentir. Inclua as restrições que já decidiu. Deixe o assistente sugerir o resto. Experimente enviar esta mensagem.</p>
       <blockquote>
-        Use <a href="https://github.com/Gustavof1/Tato-Game-Engine">https://github.com/Gustavof1/Tato-Game-Engine</a>. Leia AGENTS.md. Quero o mesmo jogo de plataforma para Windows, Linux e web. Segure um botão ou toque na tela para carregar o salto. Solte para pular e tentar pegar três moedas. Imagine uma floresta ao luar com sprites desenhados à mão.<br><br>
-        Primeiro, faça uma proposta interativa em HTML no estilo do jogo. Sugira duas maneiras de avaliar a distância e explique como testar cada uma. Quero poder concordar, discordar e comentar. Espere minha resposta antes de começar a programar.
+        Use <a href="https://github.com/Gustavof1/Tato-Game-Engine">https://github.com/Gustavof1/Tato-Game-Engine</a>. Leia AGENTS.md. Quero um jogo de plataforma para Windows, Linux e web. Controlo uma lebre numa floresta ao luar. Seguro um botão ou mantenho o dedo na tela para carregar o salto. Solto para pular entre ilhas e pegar três moedas.<br><br>
+        Comece com uma proposta interativa em HTML. Sugira duas maneiras de calcular a distância. Crie duas imagens do mesmo salto, uma em aquarela e outra com recortes de papel. Espere minha resposta. Quando eu pedir para jogar, use o estilo que eu escolher já na primeira cena.
       </blockquote>
       <p>Tem outra ideia? Experimente o <a href="../#start">criador de prompts para jogos</a>. Um jogo de investigação pode começar com uma testemunha e duas pistas contraditórias. Em um jogo de fazenda, a primeira escolha pode ser regar uma semente ou guardar a última gota para amanhã.</p>
 
-      <h2>2. Decida como ensinar a regra</h2>
-      <p>O documento de design do jogo, também chamado de GDD, registra as escolhas do projeto. Na Tato, você pode avaliar uma proposta por vez. Para o nosso salto, uma barra mostra o tempo. Uma linha pontilhada indica onde o personagem vai cair. Qual delas deixa mais espaço para aprender?</p>
-      <p>Deixe uma observação como “Quero calcular o salto por conta própria. Mantenha a barra, mas mostre a zona segura só nas primeiras tentativas.” Peça uma revisão. Salve o HTML para guardar a proposta e suas respostas juntas.</p>
+      <h2>2. Compare as ideias lado a lado</h2>
+      <p>Abra o arquivo <strong>Game-Design.html</strong>. Esse documento interativo de design do jogo, também chamado de GDD, registra suas decisões. Quer que a IA crie duas ou três imagens do mesmo momento? Assim fica mais fácil comparar os estilos. Você também pode enviar referências ou descrever o que imaginou só com palavras.</p>
+      <p>Olhe para o ponto de chegada. Dá para distinguir a grama das árvores escuras ao fundo? Uma observação como “Mantenha o céu em aquarela e o contorno forte da versão em papel” ajuda o assistente a entender o que importa.</p>
+      <p>Escolha como calcular o salto. Uma barra indica a hora de soltar o botão. Uma linha pontilhada mostra onde a lebre vai cair. Experimente pedir “Mantenha a barra, mas mostre a zona segura só nas primeiras tentativas.” Salve o HTML e envie de volta ou responda pelo chat.</p>
 
-      <h2>3. Monte um protótipo simples</h2>
-      <p>Quando gostar da direção, peça ao assistente que faça uma cena com formas básicas. Essa técnica é conhecida como graybox. Bastam duas plataformas, um bloco que se move e uma maneira rápida de recomeçar. Deixe menus, personagens e música para depois.</p>
+      <h2>3. Teste o primeiro salto</h2>
+      <p>Na proposta, escolha entre blocos e gráficos e peça a primeira cena jogável. Se preferir, diga isso ao assistente pelo chat. Nos dois casos, comece com um salto, um objetivo claro e uma maneira rápida de recomeçar.</p>
       <p>Peça o arquivo <strong>Play.html</strong>. Baixe e abra no navegador do computador. Dá para jogar sem internet e sem instalar a engine. Recarregar a página reinicia o progresso nessa prévia.</p>
-      <p>O assistente pode usar as <a href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/docs/PREVIEW.md">ferramentas de teste</a> da Tato para repetir os comandos e verificar o resultado. Peça testes que cubram um acerto, uma falha e uma nova tentativa.</p>
+      <p>O assistente pode usar as <a href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/docs/PREVIEW.md">ferramentas de teste</a> da Tato para verificar o que acontece em três situações.</p>
       <ul>
-        <li>Solte o botão na faixa marcada. O bloco aterrissa na segunda plataforma.</li>
-        <li>Solte cedo demais. O bloco cai no vão e volta rapidamente.</li>
+        <li>Solte o botão na faixa marcada. Você chega à segunda plataforma.</li>
+        <li>Solte cedo demais. Você cai no vão e volta rapidamente ao início.</li>
         <li>Reinicie. As moedas reaparecem e a pontuação volta a zero.</li>
       </ul>
 
@@ -131,9 +136,9 @@
       <blockquote>Nos dois primeiros saltos, soltei quando o marcador chegou à faixa, mas caí antes da ilha. Aumente um pouco a zona segura. Mantenha a velocidade e a distância entre as ilhas.</blockquote>
       <p>Compare as versões. Se a mudança ajudar no início e deixar o resto fácil demais, experimente uma zona maior só na primeira ilha. Registre a decisão no resumo do projeto.</p>
 
-      <h2>5. Adicione arte e preserve o salto</h2>
-      <p>Troque o bloco por um personagem e o quadrado pela bandeira. Mantenha o tamanho das formas que detectam as colisões. Peça para repetir o salto que deu certo. Os pés do personagem devem tocar a grama no mesmo instante em que o bloco aterrissava.</p>
-      <p>Use arte original, arquivos fornecidos ou itens de bibliotecas com permissão de uso. Registre as fontes e os créditos. Experimente um som de aterrissagem. Depois confira se a ação continua clara com o áudio desligado.</p>
+      <h2>5. Dê peso à aterrissagem</h2>
+      <p>Se começou com blocos, coloque a lebre e a floresta em cena quando quiser. Se já começou com gráficos, ajuste a pose de aterrissagem. Preserve o tamanho das formas invisíveis que detectam as colisões. Peça ao assistente para repetir o salto. As patas devem tocar a grama no instante em que o jogo registra o contato.</p>
+      <p>O <a href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/docs/TOOLKIT.md">guia de ferramentas criativas</a> da Tato ajuda o assistente a combinar arte, animação, efeitos e som. Experimente uma nuvem de poeira e um som suave de impacto. Ainda dá para perceber a aterrissagem com o som desligado? Use arquivos originais ou licenciados e guarde os créditos.</p>
 
       <h2>6. Compartilhe uma versão</h2>
       <p>Peça ao assistente que crie e teste os pacotes para Windows e Linux. Para compartilhar por link, peça uma <a href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/docs/WEB.md">versão web</a> do mesmo projeto. Teste o salto com o teclado e com o polegar no celular. O ponto de aterrissagem pode ser fácil de ver no monitor e difícil de perceber numa tela pequena.</p>

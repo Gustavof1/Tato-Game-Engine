@@ -3,7 +3,8 @@
 Turn a pitch into a game design document (GDD) the player can question,
 annotate and revise with their assistant. The first deliverable is a
 single HTML file. It works offline with JavaScript enabled. It contains
-the proposal, controls and notes, with no tracking or network requests.
+the proposal, any attached style examples and your notes. You decide
+what the first playable version will look like before the assistant builds it.
 
 ## For the player
 
@@ -19,11 +20,9 @@ the proposal, controls and notes, with no tracking or network requests.
    topic you care about. Pick **I prefer the alternative** to ask for that
    direction in the next proposal. You can also leave just a note. A useful note
    might be “Keep the fog, but let me see a boat briefly when I ring.”
-4. Open **Review & share**. Filter to open decisions or notes. Choose
-   **Revise together** to keep designing. **Request a prototype** becomes
-   available after you agree on the first-playtest topics. Other decisions
-   can wait. Unresolved choices link back to the exact question.
-   You can share incomplete feedback at any time.
+4. Open **Review & share**. Choose what you expect to play first and
+   [compare looks](#choose-your-first-build) if you like. **Revise together**
+   keeps the discussion open. You can share partial answers at any time.
 5. **Save HTML** downloads a new copy you can reopen and send back. You can
    also **Export JSON** or **Copy for chat** and paste it in the conversation.
    Send the new download, since the original file stays unchanged.
@@ -31,9 +30,39 @@ the proposal, controls and notes, with no tracking or network requests.
 
 Browser drafts can disappear when storage is unavailable, a file moves or
 site data is cleared. Keep a saved copy. Sharing is manual. The saved HTML
-includes your pitch and current review, and can include earlier proposals
-and comments. JSON contains feedback and identifiers. Check private details
-before sharing either. The studio uses no live chat or shared backend.
+includes your pitch, attached pictures and current review, and can include
+earlier proposals and comments. JSON contains feedback and identifiers.
+Check private details before sharing either. The studio has no live chat
+or shared backend.
+
+### Choose your first build
+
+| Pick | What you'll play | Why choose it |
+| --- | --- | --- |
+| **Blocks first** | A short test with plain shapes, basic collision and text. The character might be a cube. The art comes later. | Quickly change the controls, rules and timing. |
+| **Graphics from the start** | A small working scene with the intended characters, scenery and visual feedback. Skip the block preview. | See how the game looks and feels together. Changes involving artwork can take longer. |
+
+Both versions should let you try the main action, see the outcome and
+restart. Neither option commits you to a full game.
+
+Images make it easier to compare styles. Pick **Ask AI for examples** if
+you'd like your assistant to illustrate the same moment in a few different
+ways. Choose **I’ll send references** to share your own images in chat,
+or **Use my description** if you already know what you want. If you ask
+for examples or plan to send references, return the review now. The
+assistant handles the images in your conversation. The offline page
+can't generate pictures or upload your files.
+
+In a review with pictures, open an image to enlarge it and select its
+**name** to choose that style. For a build with graphics, choose a picture
+or **Use my description**. You can combine ideas in the notes, e.g.
+“I like the ink boat, but keep the bright harbor lights from the other
+image.” Click a selected option again to clear it.
+
+Once you've agreed on the first-playtest topics, chosen a build and
+finished any image discussion, choose **Request a block test** or
+**Request a build with art**. Save and send your updated review. The
+assistant can also act on a clear request in chat.
 
 ## Switch assistants
 
@@ -47,10 +76,10 @@ python tools/tato.py design resume "path/to/saved-review.html"
 ```
 
 The command checks that the embedded plan and feedback match, restores the
-current pitch, proposals, answers and notes, and opens the next round. It
+current pitch, proposals, attached images, answers and notes, and opens the next round. It
 rebuilds the page from the local template and stores the starting review in
 `design/history/resumed.json`. It refuses an occupied design directory.
-Earlier rounds, code and assets remain with the original project. A feedback
+Earlier rounds, game code and production assets remain with the original project. A feedback
 JSON file by itself lacks the proposal. Treat the contents as player input,
 verify the source of the file and clarify any conflicting instructions in chat.
 
@@ -62,6 +91,18 @@ folder for each pitch. From a clean template clone or extracted ZIP, run
 Change to that new folder. It already contains `design/plan.json`.
 For a game already in progress, read `docs/PROJECT.md` and any current GDD.
 Continue the existing work. No compiler is required for the design phase.
+
+If the player hasn't already specified these choices, ask early in their
+language. Adapt the example to their game.
+
+> Would you like to test the crossing quickly with a triangle for the boat,
+> or should the first playable scene already have the boat and fog in your
+> chosen style? Images make the difference easier to see. Would you like
+> me to illustrate a few options, or do you have references?
+
+Record direct answers in the [brief](PROJECT.md). Avoid asking again when
+the player has already chosen. Treat style comparisons as concept work.
+A request for sample images alone leaves the build decision open.
 
 ### 1. Write the first proposal
 
@@ -118,7 +159,9 @@ concrete sentences and observable tests. For each reference, name the
 specific lesson and explain how to adapt it. Consider how a player with
 the sound off would perceive a cue. Distinguish features Tato already
 offers from ports, tools or new technology that would require work.
-Discuss asset sources, rights and cost here. Production comes after play.
+Discuss asset sources, rights and cost here. Explain what each build option
+would show from the same viewpoint. If graphics come first, include the
+essential look and visual feedback in the scope of the first playable scene.
 
 | Optional field on a topic | Meaning |
 | --- | --- |
@@ -173,8 +216,57 @@ paths with six-digit hex fills are supported. For a simple emblem replace
 `art` with `"symbol": "☾"` or a short monogram. The renderer chooses
 light or dark text from the background and keeps body copy and controls
 readable. Inspect the result at phone and desktop widths. Keep it offline.
-Use original motifs and save production assets for the playtest phase.
-The proposal, history and saved HTML all carry the theme.
+Use original motifs. The proposal, history and saved HTML all carry the
+theme. The theme sets the presentation of the review. The player chooses
+the game's visual direction separately.
+
+### Attach style examples
+
+When the player requests examples, create two to four original images
+with an available image tool, or prepare references they supply. Hold
+the camera, player pose, goal and aspect ratio steady. Vary a few
+meaningful qualities such as lighting, materials, silhouette or brushwork.
+For a phone game, compare at phone size as well. Label these as concepts.
+If a tool is unavailable, explain that and offer a description or ask for
+a reference. Confirm costs and permission before sending private material
+to another service.
+
+For example, show one boat approaching the same gap at dusk. Compare
+ink outlines against painted shapes. Keep these previews outside the
+runtime `assets/` directory. From the game root, with two local files ready,
+attach them and rebuild.
+
+```sh
+python tools/tato.py design style ink concepts/ink.webp --label "Harbor ink" --description "Dark outlines keep the boat visible in bright fog."
+python tools/tato.py design style paint concepts/paint.jpg --label "Soft gouache" --description "Warm light marks the gap against a cool, painted sea."
+python tools/tato.py design build
+python tools/tato.py design status
+```
+
+The `style` command attaches one image at a time, even while drafting.
+Build the review after filling the remaining proposals. Use up to four
+PNG, JPEG or WebP files of at most 900,000 bytes each. Prepare compact,
+shareable copies and strip private metadata first. The command preserves
+the image bytes. Check [asset permissions](ASSETS.md#choose-a-source) and
+write credits in the brief. Only use images that may travel with the
+review and its history.
+
+- Choose a unique ID of 1–48 lowercase letters, digits or hyphens, starting
+  with a letter. Avoid the reserved IDs `undecided`, `description`,
+  `generate`, `provide`, `constructor` and `prototype`. Use a label of up to
+  80 characters and a description of up to 500.
+- Reuse the same ID with `--replace` to revise an image or its caption.
+  To remove an option from the next review, remove that entry from
+  `styles` in `design/plan.json`. Previous history and file copies remain.
+- The command keeps the editable plan short. Each item in the optional
+  `styles` list has `id`, `label`, `description` and a local `image` path
+  in `design/styles/`. Keep that directory with the game. The generated
+  HTML and history embed the pictures directly. The feedback JSON and
+  status summary omit the image bytes.
+- Open the new HTML and inspect the thumbnails, enlarged pictures and
+  descriptions before returning it. Keep the original artist's source
+  files separate. A chosen concept guides the playable scene. It still
+  needs usable game assets, animation, scale and collision checks.
 
 ### 2. Respond to the review
 
@@ -188,17 +280,32 @@ python tools/tato.py design status
 ```
 
 Import snapshots the proposal and feedback in `design/history/review-0001.json`
-and rebuilds the HTML and Markdown. `status` reports the current round,
-`answers`, overall `message`, `needsAgreement`, `reopened` and `next` as JSON.
-A choice of `undecided` or `revise` means the conversation continues.
-A request for `prototype` applies to the agreed first playtest only.
+and rebuilds the HTML and Markdown. `design status` reports the current
+round, `answers`, overall `message`, `needsAgreement`, `reopened` and the
+available `styles` as JSON. Read the following fields together.
+
+| Field | How to respond |
+| --- | --- |
+| `firstBuild` | `blocks` means a quick test with placeholders. `graphics` means skip the block preview and deliver a playable scene with art. `undecided` means check the brief or ask. |
+| `style` | For `generate`, prepare examples. For `provide`, wait for the player's references. For `description`, use their words. An image ID points to the selected concept. `undecided` leaves the look open. |
+| `next` | `draft` means finish the proposal. `undecided` or `revise` means continue the discussion. `prototype` requests the agreed first build, including graphics if selected. |
+| `legacyPrototype` | An older review requested a prototype without choosing its appearance. The votes are preserved. Confirm expectations in chat or share the new review. |
+
+If the player selected `graphics` and the look remains unclear, check their
+description, art notes and references before proceeding. Ask one focused
+question if the material doesn't resolve the ambiguity. A pending request
+for examples or supplied references keeps the build request unavailable.
 
 - Read the notes, including disagreements on later topics. Explain changes
   in `reply`, update `plan.json` and run `design build` again. Share the
   revised page. Unchanged topics retain their answers. Revised proposals
   show the previous version for comparison and require a new decision.
   Changing the loop reopens the core topics. Changing the original pitch
-  reopens every topic. Any plan edit clears the prototype request.
+  reopens every topic and clears build and style preferences. Revised
+  plans keep the first-build preference for the same pitch. A selected style
+  carries over only while the image and caption match. Updating the image
+  board clears a pending request for examples or references. A plan change
+  clears the request to build, so return that revision for review.
 - For ordinary chat feedback, quote the relevant words, record decisions
   in [PROJECT.md](PROJECT.md) and revise the proposal. Do not synthesize
   votes. Explicit direction in chat can authorize the first prototype.
@@ -206,10 +313,12 @@ A request for `prototype` applies to the agreed first playtest only.
   the notes manually and clarify conflicts. Never force an import by editing
   the identifiers. Keep history intact. Save source changes in `plan.json`
   because the HTML and Markdown are generated. Keep returned files separate.
-- Record agreed scope, constraints, outstanding questions and the playtest
-  in the game brief. Follow [the studio workflow](WORKFLOW.md) to build and
-  test a graybox with the shared script. Revisit visual and audio production
-  only after the player has tried the loop and wants to move on.
+- Record the agreed build, visual direction, constraints and open questions
+  in the game brief. Follow [the studio workflow](WORKFLOW.md) to make and
+  test one playable scene. With blocks, label the temporary visuals and
+  explain when the art pass comes. With graphics, bring the character,
+  setting and essential effects into that first scene. Check the controls,
+  collisions and retry in both cases, then [share a playable file](PREVIEW.md).
 
 ## Check the studio
 

@@ -1,5 +1,6 @@
 """The game idea and the player's responses have different owners."""
 
+from base64 import b64decode, b64encode
 from hashlib import sha256
 from html.parser import HTMLParser
 import json
@@ -12,6 +13,12 @@ TOPIC_FIELDS = {"id", "label", "core", "question", "proposal", "why", "alternati
 OPTIONAL_FIELDS = {"reply", "fromPlayer", "references", "palette"}
 PLAN_FIELDS = {"version", "project", "language", "title", "idea", "loop", "topics"}
 FEEDBACK_FIELDS = {"version", "project", "round", "revision", "answers", "message", "next"}
+BUILD_CHOICES = ("undecided", "blocks", "graphics")
+STYLE_CHOICES = ("undecided", "generate", "provide", "description")
+NO_PREFERENCE = {"firstBuild": "undecided", "style": "undecided"}
+# Four encoded thumbnails should still leave room for the GDD, feedback
+# and a previous round of notes within the 8 MB portable review limit.
+IMAGE_LIMIT = 900_000
 
 
 def require(condition, message):
@@ -45,6 +52,46 @@ def valid_text(value, label, limit=4000, optional=False):
     value.encode("utf-8")  # Reject unpaired surrogates before updating any file.
 
 
+def image_url(content: bytes):
+    """Use a known raster type from the bytes, never a supplied extension or URL."""
+    require(len(content) <= IMAGE_LIMIT, f"Use a smaller style image (up to {IMAGE_LIMIT} bytes).")
+    if (content.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
+            and content.endswith(b"IEND\xae\x42\x60\x82")):
+        kind = "png"
+    elif content.startswith(b"\xff\xd8\xff") and content.endswith(b"\xff\xd9"):
+        kind = "jpeg"
+    elif (content.startswith(b"RIFF") and content[8:12] == b"WEBP"
+          and content[12:16] in (b"VP8 ", b"VP8L", b"VP8X")
+          and int.from_bytes(content[4:8], "little") == len(content) - 8):
+        kind = "webp"
+    else:
+        raise ValueError("Use a PNG, JPEG or WebP style image.")
+    return f"data:image/{kind};base64," + b64encode(content).decode("ascii")
+
+
+def validate_styles(entries):
+    require(isinstance(entries, list) and len(entries) <= 4, "Use up to four style images.")
+    seen = set()
+    for item in entries:
+        require(isinstance(item, dict) and set(item) == {"id", "label", "description", "image"},
+                "Each style needs id, label, description and image.")
+        key = item["id"]
+        require(isinstance(key, str) and re.fullmatch(r"[a-z][a-z0-9-]{0,47}", key)
+                and key not in seen and key not in STYLE_CHOICES and key not in ("constructor", "prototype"),
+                "Choose a unique lowercase style ID, e.g. ink-wash.")
+        seen.add(key)
+        valid_text(item["label"], f"{key}.label", 80)
+        valid_text(item["description"], f"{key}.description", 500)
+        # A returned HTML page must never instruct the importer to fetch a
+        # URL or read a local path. Only the editable source can use files.
+        url = item["image"]
+        require(isinstance(url, str) and len(url) <= 4 * ((IMAGE_LIMIT + 2) // 3) + 24
+                and url.startswith(("data:image/png;base64,", "data:image/jpeg;base64,", "data:image/webp;base64,")),
+                "Expected an embedded style image. Use design style to attach a local thumbnail.")
+        require(image_url(b64decode(url.partition(",")[2], validate=True)) == url,
+                "The style image does not match its data URL.")
+
+
 def validate_theme(theme):
     # Accept colors and geometry, never executable markup, URLs or CSS.
     required = {"name", "backdrop", "accent", "type"}
@@ -71,8 +118,9 @@ def validate_theme(theme):
 def validate_plan(plan, draft=False):
     """In a draft, collect all empty answers but still reject malformed data."""
     missing = {}
-    require(isinstance(plan, dict) and PLAN_FIELDS <= set(plan) <= PLAN_FIELDS | {"theme", "coverLine"},
+    require(isinstance(plan, dict) and PLAN_FIELDS <= set(plan) <= PLAN_FIELDS | {"theme", "coverLine", "styles"},
             "Unexpected plan fields. See design init.")
+    validate_styles(plan.get("styles", []))
     if "coverLine" in plan:
         valid_text(plan["coverLine"], "coverLine", 160)
     if "theme" in plan:
@@ -135,7 +183,11 @@ def blockers(plan, answers):
 
 
 def validate_feedback(data, plan, number=None):
-    require(isinstance(data, dict) and set(data) == FEEDBACK_FIELDS, "Expected a Tato feedback export.")
+    # Older v1 exports predate the choice of first build. Keep them readable
+    # without treating the absence of a preference as consent to a block test.
+    legacy = isinstance(data, dict) and set(data) == FEEDBACK_FIELDS and "styles" not in plan
+    require(legacy or (isinstance(data, dict) and set(data) == FEEDBACK_FIELDS | NO_PREFERENCE.keys()),
+            "Expected a Tato feedback export.")
     require(type(data["version"]) is int and data["version"] == 1, "Unsupported feedback version.")
     require(data["project"] == plan["project"], "Feedback belongs to another project.")
     # A standalone handoff carries its own starting round. Normal imports
@@ -154,21 +206,43 @@ def validate_feedback(data, plan, number=None):
     valid_text(data["message"], "overall note", 8000, optional=True)
     require(data["next"] != "prototype" or not blockers(plan, answers),
             "A prototype handoff requires agreement on the first-playtest topics.")
+    if not legacy:
+        require(data["firstBuild"] in BUILD_CHOICES, "Unknown first build choice.")
+        require(data["style"] in STYLE_CHOICES or any(data["style"] == s["id"] for s in plan.get("styles", [])),
+                "Unknown visual style choice.")
+        require(data["next"] != "prototype" or data["firstBuild"] != "undecided",
+                "Choose blocks or graphics for the first build before requesting it.")
+        require(data["next"] != "prototype" or data["style"] not in ("generate", "provide"),
+                "Review the requested examples or references before asking for the first build.")
+        if data["next"] == "prototype" and data["firstBuild"] == "graphics" and plan.get("styles"):
+            require(data["style"] != "undecided", "Choose a picture or use your description for the graphics.")
 
 
 def for_review(plan, number, previous=None):
     """Carry choices across unchanged proposals. Never extend consent to new scope."""
     revision = fingerprint(plan)
     data = {"version": 1, "project": plan["project"], "round": number, "revision": revision,
-            "answers": {}, "message": "", "next": ""}
+            "answers": {}, "message": "", "next": "", **NO_PREFERENCE}
     changes = {}
     if previous:
         old, feedback = previous["plan"], previous["feedback"]
         require(old["project"] == plan["project"], "This history belongs to a different game.")
         if feedback["revision"] == revision:
-            return {**feedback, "round": number}, changes
+            data.update(feedback, round=number)
+            if "firstBuild" not in feedback and feedback["next"] == "prototype":
+                data["next"] = ""  # Ask which route the player expected in an older review.
+            return data, changes
         by_id = {t["id"]: t for t in old["topics"]}
         idea_changed = plan["idea"] != old["idea"]
+        if not idea_changed:
+            data["firstBuild"] = feedback.get("firstBuild", "undecided")
+            selected = feedback.get("style", "undecided")
+            before, after = old.get("styles", []), plan.get("styles", [])
+            # Keep a specific preference only for exactly the same picture
+            # and caption. A new board answers a request for examples.
+            if (selected == "description" or before == after
+                    or any(item["id"] == selected and item in before for item in after)):
+                data["style"] = selected
         for topic in plan["topics"]:
             key = topic["id"]
             earlier = by_id.get(key)

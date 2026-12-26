@@ -17,6 +17,12 @@ express the idea and keep the engine reusable for the next project.
 ## Choose how to implement a feature
 
 First look for a Tato function, schema field or [reusable Lua module](../assets/scripts/tato/README.md).
+For creative work, run `python tools/tato.py toolkit` or add one topic
+such as `python tools/tato.py toolkit effects`. Choose from `2d`, `3d`,
+`effects`, `audio` and `ui`. The [creative toolkit](TOOLKIT.md) shows
+how artists and agents can exchange work through supported file formats.
+Use [local media tools](MEDIA.md) to prepare assets when needed.
+
 If a capability is missing, decide who should own the complexity.
 
 | Situation | Approach | Example |
@@ -34,6 +40,12 @@ when another project can use it without knowing a character, level or game rule.
 
 ## Give an agent reliable context
 
+- Read [the brief](PROJECT.md) and the current design. For a new game,
+  confirm whether the player wants a fast block test with no finished art
+  or wants to skip blocks and play with graphics in the first scene.
+  If the look is open, offer two or three example images of the same
+  moment, invite references or work from a description. Keep collision
+  shapes independent of the visible art.
 - Open the root in a Lua Language Server editor. [The workspace config](../.luarc.json)
   resolves `require("tato.ui")` against `assets/scripts/tato/ui.lua` and includes
   the engine declarations. Never import the editor declarations at runtime.
@@ -51,9 +63,10 @@ when another project can use it without knowing a character, level or game rule.
 
 ## Add an animated model
 
-When the game is ready for art, place a [credited](ASSETS.md) rigged GLB under
-`assets/models/`. Check clip and node names with
-`python tools/tato.py model assets/models/rig.glb`. Use
+For a first scene with graphics or a later art pass, place a
+[credited](ASSETS.md) rigged GLB under `assets/models/`. Check clip and
+node names with `python tools/tato.py model --portable assets/models/rig.glb`
+using Node.js, or omit `--portable` for the native importer. Use
 [the scene example](../source/Scene/README.md#animation-and-joint-attachments)
 to set an initial clip or attach an object to a joint. For a transition,
 call this function once when the desired animation changes.
@@ -114,8 +127,9 @@ Attach a `mesh` visual to import GLB or OBJ files. See the
 > Read AGENTS.md and docs/PROJECT.md. I want a top-down game where I rescue
 > lost hikers with a radio. Give me an interactive HTML design review first.
 > Show how a controller would work and let me compare a fixed camera with a
-> scrolling view. After we agree on a first playtest, use simple geometry,
-> write the rules in Lua and build and test with tools/tato.py.
+> scrolling view. Show the same rescue in two styles so I can choose.
+> Once I ask to play, skip the block test and use that style in the first
+> scene. Write the rules in Lua and build and test with tools/tato.py.
 
 Include any fixed requirements. Use the [GDD](DESIGN.md) to explore open
 choices like controls, camera, platforms and win conditions. Check the spelling

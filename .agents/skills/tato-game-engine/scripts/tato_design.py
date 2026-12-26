@@ -1,6 +1,8 @@
 """Build an offline Tato design review in the current game folder. Requires Python 3.10+."""
 
 import argparse
+from base64 import b64decode
+from hashlib import sha256
 from html import escape
 import json
 from pathlib import Path
@@ -8,8 +10,8 @@ import re
 import sys
 from uuid import uuid4
 
-from review import (blockers, for_review, parse, read, read_feedback, read_handoff, require, valid_text,
-                    validate_feedback, validate_plan)
+from review import (IMAGE_LIMIT, NO_PREFERENCE, blockers, for_review, image_url, parse, read, read_feedback,
+                    read_handoff, require, valid_text, validate_feedback, validate_plan)
 from studio_theme import artwork, styles
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -19,6 +21,7 @@ HTML = FOLDER / "Game-Design.html"
 GDD = FOLDER / "GDD.md"
 HISTORY = FOLDER / "history"
 HANDOFF = HISTORY / "resumed.json"
+PICTURES = FOLDER / "styles"
 
 
 def initial(title, idea, language):
@@ -40,8 +43,8 @@ def embedded(value):
             .replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e"))
 
 
-def render(plan, feedback, changes, last_message=""):
-    packet = {"plan": plan, "changes": changes, "lastMessage": last_message}
+def render(plan, feedback, changes, last_message="", legacy_prototype=False):
+    packet = {"plan": plan, "changes": changes, "lastMessage": last_message, "legacyPrototype": legacy_prototype}
     theme = plan.get("theme")
     parts = {
         "LANG": plan["language"], "TITLE": escape(plan["title"]),
@@ -60,7 +63,7 @@ def md(value):
     return re.sub(r"([\\`*_[\]~|#])", r"\\\1", escape(value, quote=False)).replace("\n", "<br>")
 
 
-def document(plan, feedback, changes, last_message=""):
+def document(plan, feedback, changes, last_message="", legacy_prototype=False):
     pt = plan["language"] == "pt-BR"
     def t(en, br):
         return br if pt else en
@@ -79,6 +82,25 @@ def document(plan, feedback, changes, last_message=""):
     if theme := plan.get("theme"):
         lines.extend(["**" + t("Review style", "Estilo da revisão") + "** · " + md(theme["name"]),
                       "", f"{theme['backdrop']} · {theme['accent']} · {theme['type']}", ""])
+    builds = {
+        "undecided": t("Ask before building", "Perguntar antes de criar"),
+        "blocks": t("Test the rules with simple shapes before the art",
+                    "Testar as regras com formas simples antes da arte"),
+        "graphics": t("Show the chosen graphics in the first playable version",
+                      "Mostrar os gráficos escolhidos já na primeira versão jogável"),
+    }
+    choices = {"undecided": t("Open", "Em aberto"),
+               "description": t("Use the player’s description", "Usar a descrição do jogador"),
+               "generate": t("Ask the AI for examples", "Pedir exemplos à IA"),
+               "provide": t("The player will send references", "O jogador enviará referências")}
+    choices.update({s["id"]: md(s["label"]) for s in plan.get("styles", [])})
+    lines.extend(["**" + t("First build", "Primeira versão") + "** · " + builds[feedback["firstBuild"]], "",
+                  "**" + t("Game art", "Arte do jogo") + "** · " + choices[feedback["style"]], ""])
+    if legacy_prototype:
+        lines.extend([t("An earlier review requested a prototype. Confirm whether it should include graphics.",
+                        "Uma revisão anterior pediu um protótipo. Confirme se ele deve incluir gráficos."), ""])
+    for style in plan.get("styles", []):
+        lines.extend([f"- `{style['id']}` · **{md(style['label'])}** — {md(style['description'])}", ""])
     if feedback["message"]:
         lines.extend(["> " + md(feedback["message"]), ""])
     if last_message:
@@ -148,6 +170,70 @@ def publish(path, content):
     temp.replace(path)
 
 
+def local_image(path):
+    require(path.is_file() and not path.is_symlink(), f"Expected an ordinary image at {path}.")
+    with path.open("rb") as source:
+        return image_url(source.read(IMAGE_LIMIT + 1))
+
+
+def source_plan():
+    """Only an editable local plan can reference files, and only under design/styles."""
+    require(SOURCE.is_file(), "Start with design init --title ... --idea ... in the game folder.")
+    plan = parse(read(SOURCE))
+    entries = plan.get("styles", []) if isinstance(plan, dict) else []
+    require(isinstance(entries, list) and len(entries) <= 4, "Use up to four style images.")
+    for item in entries:
+        image = item.get("image") if isinstance(item, dict) else None
+        if isinstance(image, str) and image.startswith("styles/"):
+            require(re.fullmatch(r"styles/[a-z0-9-]{1,80}\.(png|jpeg|webp)", image),
+                    "Use design style to attach a local image.")
+            path = FOLDER / image
+            require(path.resolve() == Path.cwd() / path, "Expected an unlinked style image.")
+            item["image"] = local_image(path)
+    return plan
+
+
+def editable_plan(plan):
+    """Keep image bytes out of the file agents edit. Reviews and history stay portable."""
+    if not plan.get("styles"):
+        return plan
+    checked_directory(PICTURES)
+    entries = []
+    for item in plan["styles"]:
+        header, encoded = item["image"].split(",")
+        kind = header.split("/")[1].split(";")[0]
+        content = b64decode(encoded, validate=True)
+        name = f"{item['id']}-{sha256(content).hexdigest()[:16]}.{kind}"
+        path = PICTURES / name
+        # Preserve original files when a player requests another direction.
+        if path.exists() or path.is_symlink():
+            require(local_image(path) == item["image"], f"Preserve or move the existing {path}.")
+        else:
+            with path.open("xb") as output:
+                output.write(content)
+        entries.append({**item, "image": "styles/" + name})
+    return {**plan, "styles": entries}
+
+
+def attach(args):
+    checked_directory(FOLDER)
+    require(not SOURCE.is_symlink(), f"Expected an ordinary file at {SOURCE}.")
+    plan = source_plan()
+    validate_plan(plan, draft=True)
+    entries = plan.setdefault("styles", [])
+    old = next((entry for entry in entries if entry["id"] == args.id), None)
+    require(old is None or args.replace, "This style exists. Use --replace to revise it.")
+    require(old is not None or not args.replace, "Unknown style ID. Omit --replace to add it.")
+    entry = {"id": args.id, "label": args.label, "description": args.description, "image": local_image(args.file)}
+    if old is None:
+        entries.append(entry)
+    else:
+        old.update(entry)
+    validate_plan(plan, draft=True)
+    publish(SOURCE, json.dumps(editable_plan(plan), ensure_ascii=False, indent=2) + "\n")
+    print(f"Attached {args.id}. Record image credits in the brief and run design build when ready.")
+
+
 def snapshot(path, number=None):
     last = parse(read(path))
     require(isinstance(last, dict) and set(last) == {"plan", "feedback"}, "Invalid review history.")
@@ -156,10 +242,10 @@ def snapshot(path, number=None):
     return last
 
 
-def load_round():
-    require(SOURCE.is_file(), "Start with design init --title ... --idea ... in the game folder.")
-    plan = parse(read(SOURCE))
-    validate_plan(plan)
+def load_round(plan=None):
+    if plan is None:
+        plan = source_plan()
+        validate_plan(plan)
     # A saved HTML file contains one review, never the full project history.
     # Keep its round number without creating placeholder approvals or files.
     last = snapshot(HANDOFF) if HANDOFF.exists() else None
@@ -172,29 +258,39 @@ def load_round():
         last = snapshot(HISTORY / f"review-{count:04}.json", count)
     feedback, changes = for_review(plan, count + 1, last)
     last_message = last["feedback"]["message"] if last and last["plan"] != plan else ""
-    return plan, feedback, changes, last_message
+    legacy_prototype = bool(last and last["plan"] == plan and "firstBuild" not in last["feedback"]
+                            and last["feedback"]["next"] == "prototype")
+    return plan, feedback, changes, last_message, legacy_prototype
+
+
+def preferences(plan, feedback):
+    # Keep status useful for small context windows, even with several pictures.
+    return {"firstBuild": feedback["firstBuild"], "style": feedback["style"],
+            "styles": [{k: entry[k] for k in ("id", "label", "description")} for entry in plan.get("styles", [])]}
 
 
 def summary(plan, feedback, changes):
     answers = feedback["answers"]
     return {"title": plan["title"], "round": feedback["round"], "next": feedback["next"] or "undecided",
             "needsAgreement": blockers(plan, answers), "reopened": list(changes),
-            "message": feedback["message"], "answers": answers}
+            "message": feedback["message"], "answers": answers, **preferences(plan, feedback)}
 
 
 def status():
-    require(SOURCE.is_file(), "Start with design init --title ... --idea ... in the game folder.")
-    plan = parse(read(SOURCE))
+    plan = source_plan()
     missing = validate_plan(plan, draft=True)
     if missing:
-        return {"title": plan["title"], "next": "draft", "missing": missing, "reviewCurrent": False}
-    plan, current, changes, last_message = load_round()
+        return {"title": plan["title"], "next": "draft", "missing": missing, "reviewCurrent": False,
+                "legacyPrototype": False,
+                **preferences(plan, NO_PREFERENCE)}
+    review = load_round(plan)
+    plan, current, changes, last_message, legacy_prototype = review
     result = summary(plan, current, changes)
+    result["legacyPrototype"] = legacy_prototype
     # Timestamps don't survive cloning or moving a project. Compare generated
     # text so a stale handoff or a player-saved copy never looks ready to send.
     result["reviewCurrent"] = (HTML.is_file() and GDD.is_file()
-                               and read(HTML) == render(plan, current, changes, last_message)
-                               and read(GDD) == document(plan, current, changes, last_message))
+                               and read(HTML) == render(*review) and read(GDD) == document(*review))
     return result
 
 
@@ -205,9 +301,9 @@ def check_outputs():
 
 
 def build():
-    plan, feedback, changes, last_message = load_round()
-    html = render(plan, feedback, changes, last_message)
-    markdown = document(plan, feedback, changes, last_message)
+    review = load_round()
+    html = render(*review)
+    markdown = document(*review)
     check_outputs()
     publish(HTML, html)
     publish(GDD, markdown)
@@ -223,6 +319,12 @@ def main(argv=None):
     pitch.add_argument("--idea", help="player's original pitch")
     pitch.add_argument("--idea-file", type=Path, help="read a multiline pitch from a UTF-8 text file")
     first.add_argument("--language", choices=("en", "pt-BR"), default="en", help="interface language")
+    style = commands.add_parser("style", help="attach a local visual reference to the design review")
+    style.add_argument("id", help="unique lowercase ID, e.g. ink-wash")
+    style.add_argument("file", type=Path, help=f"shareable PNG, JPEG or WebP up to {IMAGE_LIMIT} bytes")
+    style.add_argument("--label", required=True, help="short name shown on the style board")
+    style.add_argument("--description", required=True, help="what the player should compare in this image")
+    style.add_argument("--replace", action="store_true", help="revise an existing style with this ID")
     commands.add_parser("build", help="render the filled plan to portable HTML and Markdown")
     commands.add_parser("status", help="report agreements, notes and open first-playtest choices as JSON")
     receive = commands.add_parser("import", help="record a returned JSON or HTML review and refresh the GDD")
@@ -248,6 +350,8 @@ def main(argv=None):
         idea = read(args.idea_file).rstrip("\r\n") if args.idea_file else args.idea
         create_json(SOURCE, initial(args.title, idea, args.language))
         print(f"Fill in {SOURCE} from the player's idea, then run design build. See the skill's SKILL.md.")
+    elif args.command == "style":
+        attach(args)
     elif args.command == "build":
         build()
     elif args.command == "status":
@@ -259,22 +363,22 @@ def main(argv=None):
             require(not any(FOLDER.iterdir()), "Design folder is in use. Use design import for an existing review.")
             checked_directory(HISTORY)
             create_json(HANDOFF, handoff)
-            create_json(SOURCE, handoff["plan"])
+            create_json(SOURCE, editable_plan(handoff["plan"]))
             print("Restored the current proposal and feedback. Earlier review history stays with the original game.",
                   file=sys.stderr)
             build()
-        plan, current, changes, last_message = load_round()
         if args.command == "import":
+            plan, current, *_ = load_round()
             feedback = read_feedback(args.file)
             validate_feedback(feedback, plan, current["round"])
-            require(feedback != current, "No changes in this review. Return a saved HTML copy or feedback JSON.")
+            require({**NO_PREFERENCE, **feedback} != current,
+                    "No changes in this review. Return a saved HTML copy or feedback JSON.")
             check_outputs()
             checked_directory(HISTORY)
             path = HISTORY / f"review-{current['round']:04}.json"
             create_json(path, {"plan": plan, "feedback": feedback})
             print(f"Recorded {path}", file=sys.stderr)
             build()
-            plan, current, changes, last_message = load_round()
         print(json.dumps(status(), ensure_ascii=False, separators=(",", ":")))
 
 
