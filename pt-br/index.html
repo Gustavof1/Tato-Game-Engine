@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="../assets/img/tato.svg">
   <link rel="preload" href="../assets/fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../assets/site.css">
+  <link rel="stylesheet" href="../assets/site.css?v=3">
   <meta name="theme-color" content="#43d1f9">
   <meta property="og:site_name" content="Tato Game Engine">
   <meta property="og:image" content="https://gustavof1.github.io/Tato-Game-Engine/assets/img/social-pt.png">
@@ -80,10 +80,11 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="../assets/arcade.css?v=2">
-  <script defer src="../assets/site.js?v=2"></script>
-  <script defer src="../assets/sounds.js"></script>
-  <script defer src="../assets/arcade.js?v=2"></script>
+  <link rel="stylesheet" href="../assets/arcade.css?v=3">
+  <script defer src="../assets/routes.js?v=3"></script>
+  <script defer src="../assets/site.js?v=3"></script>
+  <script defer src="../assets/sounds.js?v=3"></script>
+  <script defer src="../assets/arcade.js?v=3"></script>
   <script defer src="../assets/workbench.js"></script>
 </head>
 <body>
@@ -134,8 +135,8 @@
         <div class="arcade-heading">
           <div class="take"><i></i> Demos jogáveis · Feitas na Tato</div>
           <div class="games" role="group" aria-label="Escolha um jogo">
-            <button id="sunwake" data-game="sunwake" aria-pressed="true" type="button"><img src="../assets/img/flight-pro.webp" width="100" height="56" alt=""><span>Sunwake</span><b>3D</b></button>
-            <button id="skyspool" data-game="skyspool" aria-pressed="false" type="button"><img src="../assets/img/leap-moon.webp?v=2" width="100" height="56" alt=""><span>Skyspool</span><b>2D</b></button>
+            <button id="sunwake" data-game="sunwake" aria-pressed="true" type="button"><img src="../assets/img/flight-pro.webp?v=3" width="100" height="56" alt=""><span>Sunwake</span><b>3D</b></button>
+            <button id="skyspool" data-game="skyspool" aria-pressed="false" type="button"><img src="../assets/img/leap-moon.webp?v=3" width="100" height="56" alt=""><span>Skyspool</span><b>2D</b></button>
           </div>
         </div>
         <div class="leap-grid">
@@ -156,21 +157,22 @@
             <path fill="#f8ffdd" d="M312 41L315 50L324 53L315 56L312 65L309 56L300 53L309 50ZM98 3L100 10L107 12L100 14L98 21L96 14L89 12L96 10Z"/>
           </svg>Skyspool</span>
             </h2>
-            <p class="flight-only">Voe por 18 arcos em uma costa tropical. Atravesse um arco girando para ganhar pontos extras e troque os blocos por um mundo com texturas em pleno voo.</p>
-            <p class="fox-only">Corra por 13 ilhas flutuantes. Siga o rastro de estrelas e guarde o segundo pulo para os vãos maiores. Consegue pegar as 48?</p>
+            <p class="flight-only">Atravesse 18 arcos. Gire no brilho azul e passe de cabeça para baixo para ganhar 300 pontos extras. Mude os gráficos em pleno voo.</p>
+            <p class="fox-only">Pegue as 48 estrelas entre 13 ilhas. Complete duas trilhas de estrelas seguidas para ganhar uma asa que salva você de uma queda.</p>
             <button class="text-link" type="button" id="remix">Crie a sua versão <span aria-hidden="true">↘</span></button>
           </div>
           <figure id="cut" data-mode="reel" data-skin="pro" data-player="../skyspool/player.html" aria-label="Sunwake">
             <div class="leap-film">
-            <video data-reel="flight" data-look="blocks" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="../assets/img/flight-blocks.webp" src="../assets/img/flight-blocks.mp4" aria-label="Blocos" hidden></video>
-            <video data-reel="flight" data-look="low" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="../assets/img/flight-low.webp" src="../assets/img/flight-low.mp4" aria-label="Low poly" hidden></video>
-            <video data-reel="flight" data-look="pro" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="../assets/img/flight-pro.webp" src="../assets/img/flight-pro.mp4" aria-label="Texturas"></video>
-            <video data-reel="leap" data-look="blocks" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="../assets/img/leap-blocks.webp?v=2" src="../assets/img/leap-blocks.mp4?v=2" aria-label="Blocos" hidden></video>
-            <video data-reel="leap" data-look="sunset" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="../assets/img/leap-sunset.webp?v=2" src="../assets/img/leap-sunset.mp4?v=2" aria-label="Pôr do sol" hidden></video>
-            <video data-reel="leap" data-look="moon" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="../assets/img/leap-moon.webp?v=2" src="../assets/img/leap-moon.mp4?v=2" aria-label="Luar" hidden></video>
+            <video data-reel="flight" data-look="blocks" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="../assets/img/flight-blocks.webp?v=3" src="../assets/img/flight-blocks.mp4?v=3" aria-label="Blocos" hidden></video>
+            <video data-reel="flight" data-look="low" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="../assets/img/flight-low.webp?v=3" src="../assets/img/flight-low.mp4?v=3" aria-label="Low poly" hidden></video>
+            <video data-reel="flight" data-look="pro" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="../assets/img/flight-pro.webp?v=3" src="../assets/img/flight-pro.mp4?v=3" aria-label="Texturas"></video>
+            <video data-reel="leap" data-look="blocks" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="../assets/img/leap-blocks.webp?v=3" src="../assets/img/leap-blocks.mp4?v=3" aria-label="Blocos" hidden></video>
+            <video data-reel="leap" data-look="sunset" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="../assets/img/leap-sunset.webp?v=3" src="../assets/img/leap-sunset.mp4?v=3" aria-label="Pôr do sol" hidden></video>
+            <video data-reel="leap" data-look="moon" width="960" height="540" preload="none" loop playsinline muted disablepictureinpicture poster="../assets/img/leap-moon.webp?v=3" src="../assets/img/leap-moon.mp4?v=3" aria-label="Luar" hidden></video>
               <div id="mount"></div>
               <div id="readout" hidden>
                 <span id="score"></span><span id="count"></span>
+                <span id="skill"></span>
                 <div id="distance"><i></i></div>
               </div>
               <div class="hud">
@@ -406,9 +408,26 @@
           <select id="images">
             <option value="ask">Conversar sobre exemplos</option>
             <option value="generate">Pedir que a IA crie opções</option>
+            <option value="local">Comparar estilos com IA local</option>
             <option value="provide">Vou enviar minhas imagens</option>
             <option value="description">Usar minha descrição</option>
           </select>
+          <div id="local-art" hidden>
+            <label for="model">Modelo local</label>
+            <select id="model">
+              <option value="ask">Escolher de acordo com meu computador</option>
+              <option value="flux-schnell">FLUX.1 [schnell] · Apache 2.0</option>
+              <option value="z-image-turbo">Z-Image-Turbo · Apache 2.0</option>
+              <option value="sdxl">SDXL 1.0 · Open RAIL++</option>
+            </select>
+            <small>A página cria um pedido. O assistente pode usar um modelo instalado ou preparar descrições para o Krita ou o ComfyUI.
+              <a href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/.agents/skills/tato-game-engine/references/images.md" target="_blank" rel="noopener">Ver opções ↗</a></small>
+          </div>
+          <section id="picks" aria-labelledby="picks-title" hidden>
+            <h3 id="picks-title">Ferramentas para a sua ideia</h3>
+            <small>Sugestões opcionais. Toque para incluir ou remover do pedido.</small>
+            <div id="pick-list"></div>
+          </section>
           <fieldset class="targets">
             <legend>Onde você quer jogar?</legend>
             <label><input name="target" type="checkbox" value="Windows" checked> Windows</label>

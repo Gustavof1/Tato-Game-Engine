@@ -11,7 +11,7 @@
     report({phase:'error'});
   };
   const read = async file => {
-    const response = await fetch('../' + game.toLowerCase() + '/' + file + '?v=2');
+    const response = await fetch('../' + game.toLowerCase() + '/' + file + '?v=3');
     if (!response.ok) throw new Error(file + ' ' + response.status);
     return response;
   };
