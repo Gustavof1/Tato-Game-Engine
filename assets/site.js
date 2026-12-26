@@ -37,61 +37,6 @@
 
   const form = one('#maker');
   if (!form) return;
-  // Each capture has the same 120 frames. Carry the playhead across
-  // choices so a visitor can pause on one moment and compare the art.
-  const motion = one('#motion');
-  const quiet = matchMedia('(prefers-reduced-motion: reduce)');
-  let film = one('video:not([hidden])');
-  let automatic = !quiet.matches && !navigator.connection?.saveData;
-  let onScreen = false;
-  function motionLabel() {
-    motion.textContent = film.paused ? '▶' : 'Ⅱ';
-    motion.setAttribute('aria-label', film.paused ? (pt ? 'Reproduzir vídeo' : 'Play clip') :
-      (pt ? 'Pausar vídeo' : 'Pause clip'));
-  }
-  function syncFilm() {
-    if (automatic && onScreen && !document.hidden) film.play().catch(motionLabel);
-    else film.pause();
-    motionLabel();
-  }
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(entries => {
-      onScreen = entries.at(-1).isIntersecting;
-      syncFilm();
-    }, {threshold:0.2}).observe(one('#cut'));
-  } else onScreen = true;
-  quiet.addEventListener('change', () => { if (quiet.matches) { automatic=false; syncFilm(); } });
-  document.addEventListener('visibilitychange', syncFilm);
-  motion.addEventListener('click', () => {
-    automatic = film.paused;
-    onScreen = true;
-    syncFilm();
-  });
-  const cuts = [...document.querySelectorAll('[data-cut]')];
-  for (const button of cuts) {
-    const clip = one('[data-look="' + button.dataset.cut + '"]');
-    for (const event of ['pause','play','error']) clip.addEventListener(event, motionLabel);
-    button.addEventListener('click', () => {
-      if (clip === film) return;
-      const time = film.currentTime;
-      const started = film.readyState >= 2;
-      film.pause();
-      film.hidden = true;
-      film = clip;
-      film.hidden = false;
-      if (started) {
-        // Once the viewer has played the comparison, a paused switch
-        // must fetch the matching frame even on preload="none" browsers.
-        if (!film.readyState) {
-          film.preload = 'auto';
-          film.load();
-        }
-        film.currentTime = time;
-      }
-      cuts.forEach(item => item.setAttribute('aria-pressed', String(button === item)));
-      syncFilm();
-    });
-  }
   const chapters = [...document.querySelectorAll('.steps details')];
   const illustrations = document.querySelectorAll('.frames img');
   const captions = pt ? [
@@ -223,6 +168,25 @@
     description: 'Follow my written art direction. I do not need example images.'
   };
   const visual = one('#visual'), images = one('#images');
+  one('#remix').addEventListener('click', () => {
+    // Transferring the demo shouldn't silently replace a player's own pitch.
+    if ((idea.value.trim() || style.value.trim()) &&
+        !confirm(pt ? 'Trocar seu rascunho por uma ideia inspirada em Skyspool?' : 'Replace your draft with a Skyspool idea?')) return;
+    const look = one('#cut').dataset.skin;
+    const label = one('[data-cut="'+look+'"] .look-name').textContent;
+    const download = one('a[download][href$="Skyspool.zip"]').href;
+    idea.value = (pt ?
+      'Quero criar uma nova versão de Skyspool. Vamos trocar a raposa e criar um desafio diferente para cada ilha. Mantenha um só botão e a troca de visuais no ar. Arquivos do jogo ' :
+      'Let’s remix Skyspool. Help me choose a new hero and a different challenge for each island. Keep one-button jumps and midair style changes. Game files ') + download;
+    style.value = label + (pt ? ' em Skyspool. Preserve o contraste entre o personagem e as ilhas.' :
+      ' in Skyspool. Keep the strong contrast between the hero and the islands.');
+    visual.value = look === 'blocks' ? 'blocks' : 'graphics';
+    images.value = 'generate';
+    visual.dispatchEvent(new Event('change'));
+    reset();
+    one('#start').scrollIntoView();
+    idea.focus({preventScroll:true});
+  });
   const visualHint = one('#visual-note').textContent;
   visual.addEventListener('change', () => {
     one('#visual-note').textContent = visual.value === 'ask' ? visualHint : buildText[visual.value];
