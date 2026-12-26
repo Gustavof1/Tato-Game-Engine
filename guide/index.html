@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>How to Make Your First Game with AI | Tato Game Engine</title>
-  <meta name="description" content="Start with one jump. Use a copyable AI game prompt, review the design, test a simple prototype and turn player feedback into a better first game.">
+  <meta name="description" content="Make a first game with AI. Copy a prompt, compare art styles and choose a quick test with blocks or a playable scene with graphics from the start.">
   <link rel="canonical" href="https://gustavof1.github.io/Tato-Game-Engine/guide/">
   <link rel="alternate" hreflang="en" href="https://gustavof1.github.io/Tato-Game-Engine/guide/">
   <link rel="alternate" hreflang="pt-BR" href="https://gustavof1.github.io/Tato-Game-Engine/pt-br/guia/">
@@ -26,13 +26,13 @@
   <meta property="og:title" content="How to make your first game with AI">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://gustavof1.github.io/Tato-Game-Engine/guide/">
-  <meta property="og:description" content="Try the one-jump experiment, then write a game prompt that gives your assistant something specific to build and test.">
+  <meta property="og:description" content="Start with one jump. Compare art styles, decide what to play first and turn feedback into a better game.">
   <script type="application/ld+json">
   {
     "@context":"https://schema.org","@graph":[
       {"@type":"Article","headline":"How to make your first game with AI",
        "url":"https://gustavof1.github.io/Tato-Game-Engine/guide/","mainEntityOfPage":"https://gustavof1.github.io/Tato-Game-Engine/guide/",
-       "description":"A practical guide to planning and playtesting an game for desktop and web with AI, starting with a single jump.",
+       "description":"Plan a desktop and web game with AI, compare art styles and try the first jump with blocks or graphics.",
        "image":"https://gustavof1.github.io/Tato-Game-Engine/assets/img/social.png","inLanguage":"en",
        "author":{"@type":"Organization","name":"Tato Game Engine","url":"https://gustavof1.github.io/Tato-Game-Engine/"}},
       {"@type":"BreadcrumbList","itemListElement":[
@@ -75,31 +75,36 @@
   <main id="main" class="reading">
     <article>
       <p class="opening">Imagine a gap between two islands. You can reach the next one by holding a button and letting go. When should you release it?</p>
-      <p>Start with a single jump. Will people have more fun judging the distance or steering in the air? Your assistant can start with the <a href="../#styles">platformer starter</a> and test both rules using plain blocks. A finished character can come later.</p>
+      <p>Would you like to try that jump as a block, or as a hare leaping through a moonlit forest? <strong>You choose what the first playable version looks like.</strong> Either way, your assistant can use Tato’s <a href="../#styles">platformer starter</a> for the camera and controls.</p>
       <div class="pair">
-        <figure><img src="../assets/img/kit-platformer.webp" width="1280" height="720" alt="A teal block, a low barrier and a yellow goal."><figcaption>The platformer starter in Tato</figcaption></figure>
-        <figure><img src="../assets/img/platformer-sm.webp" width="640" height="360" alt="A hand-drawn hare jumps between branches."><figcaption>One possible art direction</figcaption></figure>
+        <figure><img src="../assets/img/kit-platformer.webp" width="1280" height="720" alt="A teal block, a low barrier and a yellow goal."><figcaption>Blocks first · Starter screenshot</figcaption></figure>
+        <figure><img src="../assets/img/platformer-sm.webp" width="640" height="360" alt="A hand-drawn hare jumps between branches."><figcaption>Graphics first · Concept illustration</figcaption></figure>
       </div>
+      <ul>
+        <li><strong>Blocks first.</strong> Play with simple shapes and basic text. There’s no finished art yet. It’s quick to change the jump or move a platform. Add graphics when you’re ready.</li>
+        <li><strong>Graphics first.</strong> Skip the block test. Your first playable scene includes the character, scenery and on-screen cues in your chosen style. It takes more time to make and revise the art.</li>
+      </ul>
 
       <h2 id="prompt">1. Give the AI one moment of play</h2>
       <p>Say what the player does, what changes as a result and how it should feel. Name any constraints you care about. An assistant can suggest the rest. Try copying this first message.</p>
       <blockquote>
-        Use <a href="https://github.com/Gustavof1/Tato-Game-Engine">https://github.com/Gustavof1/Tato-Game-Engine</a>. Read AGENTS.md. I want the same little platformer on Windows, Linux and the web. Hold a button or touch the screen to charge a jump, release to leap and collect three coins. Give it a moonlit forest and hand-drawn sprites.<br><br>
-        First, give me an interactive HTML design review in that style. Propose two ways to judge the distance and explain how we can test them. Let me agree, disagree or leave notes. Wait for my feedback before you build.
+        Use <a href="https://github.com/Gustavof1/Tato-Game-Engine">https://github.com/Gustavof1/Tato-Game-Engine</a>. Read AGENTS.md. I want a platformer for Windows, Linux and the web. Hold a button or touch the screen to charge a jump. Release to leap between islands and collect three coins as a hare in a moonlit forest.<br><br>
+        Start with an interactive HTML design review. Show two ways to judge the distance. Make two pictures of the same jump, one in watercolor and one in cut paper. Wait for my feedback. When I ask to play, use the style I pick in the first scene.
       </blockquote>
       <p>Making something different? Try the <a href="../#start">game prompt builder</a>. A detective game might start with one witness and two conflicting clues. A farming game could begin with a choice between watering a seed and saving the last drop for tomorrow.</p>
 
-      <h2>2. Decide how a player learns the rule</h2>
-      <p>A game design document, or GDD, records the decisions behind a game. In Tato you can read the assistant’s proposals one at a time. For our jump, a moving bar makes timing visible. A dotted path previews the landing point more precisely. Which one leaves room for the player to learn?</p>
-      <p>Write a note like “I want to judge the jump myself. Keep the bar, but show the safe zone for the first few tries.” Ask for a revision. Save the HTML to keep the current design and your answers together.</p>
+      <h2>2. Compare the ideas side by side</h2>
+      <p>Open <strong>Game-Design.html</strong>. This interactive game design document, or GDD, keeps track of your decisions. Would you like the AI to create two or three images of the same moment? They make it easier to compare styles. You can also send references or use your description alone.</p>
+      <p>Look at the landing spot. Can you see the grass against the dark trees? A note like “Keep the watercolor sky and the strong outline from the paper version” tells the assistant what matters.</p>
+      <p>Decide how the player judges the jump. A moving bar shows the timing. A dotted path reveals the landing point. Try “Keep the bar, but show the safe zone only on the first few tries.” Save the HTML and send it back, or reply in chat.</p>
 
-      <h2>3. Build the smallest playable test</h2>
-      <p>Once the direction feels right, ask your coding assistant to build one scene with plain shapes. This is often called a graybox. Two platforms, a movable block and a quick restart are enough. Leave menus, characters and music for later.</p>
+      <h2>3. Play the first jump</h2>
+      <p>Choose blocks or graphics in the review and ask for the first playable scene. You can also tell your assistant directly. Either way, start with one jump, a clear goal and a quick restart.</p>
       <p>Ask for <strong>Play.html</strong>. Download it and open it in your desktop browser. You can play offline without installing an engine. Reloading this preview resets your progress.</p>
-      <p>Your assistant can use Tato’s <a href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/docs/PREVIEW.md">playtest tools</a> to repeat the same inputs and check the result. Give it a success case, a failure case and a recovery case.</p>
+      <p>Your coding assistant can run Tato’s <a href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/docs/PREVIEW.md">playtest tools</a> to check what happens in three situations.</p>
       <ul>
-        <li>Release in the marked zone. The block lands on the second platform.</li>
-        <li>Release too soon. The block falls short and comes back quickly.</li>
+        <li>Release in the marked zone. You land on the second platform.</li>
+        <li>Release too soon. You fall short and return to the start quickly.</li>
         <li>Restart. The coins return and the previous score clears.</li>
       </ul>
 
@@ -108,9 +113,9 @@
       <blockquote>On the first two jumps I released as the marker reached the stripe, but I landed short. Widen the safe zone a little. Keep the speed and the gap the same.</blockquote>
       <p>Compare both versions. If the change helps the first jump but makes the rest too easy, try a wider zone for the first island only. Record what you decided in the project brief.</p>
 
-      <h2>5. Add art without changing the jump</h2>
-      <p>Trade the first block for a character and the landing square for a flag. Keep the shapes used to detect contact the same size. Ask the assistant to replay the successful jump. The character’s boots should meet the grass at the same moment the block landed.</p>
-      <p>Bring original assets, player-provided files or library assets you have permission to use. Keep a record of sources and credits. Try a landing sound, then check that the game is still clear with audio muted.</p>
+      <h2>5. Make the landing feel right</h2>
+      <p>If you started with blocks, swap in the hare and the forest when you’re ready. If you started with graphics, fine-tune the landing pose. Keep the invisible shapes that detect contact the same size. Ask the assistant to replay the jump. The hare’s paws should touch the grass just as the game registers a landing.</p>
+      <p>Tato’s <a href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/docs/TOOLKIT.md">creative toolkit</a> helps your assistant combine art, animation, effects and sound. Try a puff of dust and a soft thump. Does the landing still read clearly with the sound off? Use original or licensed files and keep their credits.</p>
 
       <h2>6. Share a build</h2>
       <p>Ask your assistant to build and test Windows and Linux packages. For a link you can share, have it make a <a href="https://github.com/Gustavof1/Tato-Game-Engine/blob/main/docs/WEB.md">browser build</a> from the same project. Check the jump with a keyboard and with a thumb on a phone. A landing that feels obvious on a big monitor may be hard to read on a small screen.</p>

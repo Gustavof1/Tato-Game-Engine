@@ -369,3 +369,58 @@ footer{background:#42cff9;border-top:3px solid}
   .reading blockquote{padding:18px}
   .reading h2{margin-top:44px}
 }
+/* A four-second move captured with the same input across three treatments. */
+#first-look{background:#b7f4e1;border-bottom:var(--edge);padding:clamp(50px,5vw,84px) 0}
+.leap-grid,.workshop .wrap{display:grid;grid-template-columns:36% minmax(0,1fr);gap:6%;align-items:center}
+.take{display:flex;align-items:center;gap:10px;letter-spacing:.11em;text-transform:uppercase;font-weight:900;font-size:13px;margin-bottom:15px}
+.take i{width:13px;height:13px;border:2px solid;background:var(--red);border-radius:50%}
+.leap-grid p{margin:16px 0;line-height:1.5}
+#cut{background:var(--navy);color:white;border:3px solid var(--navy);border-radius:18px;overflow:hidden;box-shadow:7px 8px 0 #0a5749}
+.leap-film{aspect-ratio:16/9;background:#142039}
+.leap-film video{width:100%;height:100%;display:block}
+#cut figcaption,.takes{display:flex;align-items:center;gap:6px}
+#cut figcaption{padding:11px 13px;justify-content:space-between}
+#cut button{border-radius:9px;padding:8px 17px;font-size:16px;font-weight:800;min-height:44px}
+#cut button:hover{background:#344166}
+#cut button:focus-visible{outline-color:white;outline-offset:2px}
+#cut button[aria-pressed=true]{background:var(--sun);color:var(--navy)}
+#cut #motion{border:1px solid #a0afcd;line-height:1;width:46px;flex-shrink:0;padding:0}
+.workshop{background:#ffda63;border-bottom:var(--edge);padding-block:clamp(64px,7vw,118px)}
+.workshop .wrap{align-items:start;grid-template-columns:39% minmax(0,1fr);gap:9%}
+.workshop .chapter span{background:var(--paper)}
+.workshop .lead{margin:20px 0}
+.disciplines summary b{font:25px var(--display);min-width:51px;background:var(--navy);color:#ffda63;border-radius:9px;text-align:center;padding:7px 0}
+.disciplines summary{padding:14px 0}
+.disciplines details p,.disciplines details .text-link{margin:0 0 12px 66px;padding:0;line-height:1.5}
+.disciplines details .text-link{font-size:16px;margin-bottom:21px}
+.disciplines .app-list{font-size:15px;font-weight:780}
+.prompt-card select{width:100%;min-height:49px;border:2px solid;border-radius:9px;background:var(--light);color:var(--navy);font:inherit;padding:8px 11px}
+.prompt-card label[for=visual],.prompt-card label[for=images]{margin-top:19px}
+#visual-note{margin-top:7px;font-size:14px}
+@media(min-width:821px) and (max-width:1200px){
+  .hero #navigation{gap:clamp(10px,1.7vw,19px)}
+  .hero #navigation a{font-size:14px}
+  .hero:lang(pt-BR) a[href="#faq"]{display:none}
+  #cut button{padding-inline:9px;font-size:14px}
+}
+@media(min-width:821px) and (prefers-reduced-motion:no-preference){
+  .glints{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .glints i{position:absolute;width:2.6vw;aspect-ratio:1;background:#fffde7;clip-path:polygon(49% 0,58% 41%,100% 50%,59% 59%,50% 100%,42% 58%,0 50%,41% 42%);opacity:0;animation:glint 3.6s infinite ease-in-out}
+  .glints i:first-child{left:63.4%;top:21%}
+  .glints i:nth-child(2){left:71.15%;top:16%;animation-delay:.27s}
+  .glints i:last-child{left:78.7%;top:11%;animation-delay:.54s}
+  @keyframes glint{0%,30%,100%{transform:scale(.1) rotate(0);opacity:0}15%{transform:scale(1.05) rotate(90deg);opacity:1}}
+}
+@media(max-width:820px){
+  .leap-grid,.workshop .wrap{grid-template-columns:minmax(0,1fr);gap:30px}
+  .leap-grid br{display:none}
+  .disciplines details p,.disciplines details .text-link{margin-left:0}
+}
+@media(max-width:580px){
+  #cut figcaption{padding:5px 4px;gap:3px}
+  #cut button{font-size:clamp(12px,3.3vw,15px);padding-inline:clamp(5px,2vw,13px)}
+  #cut #motion{width:38px;min-height:38px}
+  .takes{gap:2px}
+  .prompt-card select{font-size:16px}
+  .workshop h2,.leap-grid h2{font-size:clamp(41px,10.8vw,56px)}
+}

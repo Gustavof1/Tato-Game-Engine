@@ -15,6 +15,12 @@ possible art directions. The gallery art, coastal header and promotional
 images stay out of game exports. The design review screenshots come from
 Tato Design Studio. Tato's icons are original SVGs.
 
+The three **Skyspool** clips under `assets/img/leap-*` show a single
+jump replayed with the same inputs in Tato. Original vector scenery,
+sprite frames and plain shapes were captured at 30 fps and encoded
+as silent H.264 videos with FFmpeg. The WebP posters show the same
+instant in each take. Only the recordings and posters ship on the site.
+
 Local fonts use the SIL Open Font License. Each file includes its authors
 and redistribution terms.
 
